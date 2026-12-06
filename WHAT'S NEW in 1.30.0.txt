@@ -1,0 +1,30 @@
+MONEY PLANNER 1.30.0 - WHAT'S NEW (One-handed entry, script 31)
+
+Before installing: Settings > Save a backup file. Your data carries over;
+nothing needs to be re-entered.
+
+WHAT CHANGED AND WHERE
+- Every form (bills, spending, income, debts, savings, mortgage...): the
+  keyboard's key now says Next, and tapping it moves to the next box. On
+  the last box it says Done and adds or saves. New items keep going with
+  "Add & add another". The button the keyboard will press gets a ring and
+  a small return arrow while you're in the last box.
+- Settings > Display > One-handed mode (off until you turn it on):
+  the form buttons stay pinned just above the keyboard, the form starts in
+  the first box with the keyboard up, and a Next button moves you through
+  amount boxes (the iPhone number pad has no Next key). Works in every
+  theme and text size.
+- A short typing tip shows on the first 5 forms ("Got it" hides it).
+  Settings > Display > "Show typing tips again" brings it back. On a phone,
+  the first form also suggests One-handed mode once.
+
+CHECK YOUR WORK (on your iPhone)
+1. Settings > Display > turn on One-handed mode.
+2. Spending > Add: type a name, tap Next, type an amount, tap the Next
+   button above the keyboard, and so on. On the last box, tap "Add & add
+   another": the form clears and the keyboard stays up. Add three items
+   this way with one thumb.
+3. Check the buttons are visible above the keyboard without scrolling.
+4. Edit a bill: Next through to the end; Done saves and closes.
+5. The typing tip shows on new forms, then stops after 5 (or "Got it").
+6. Turn One-handed mode off: forms look like before, Next still works.

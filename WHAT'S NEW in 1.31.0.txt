@@ -1,0 +1,87 @@
+MONEY PLANNER 1.31.0 - WHAT'S NEW ("Clean and clear")
+Approved by D on Dec 6, 2026. Built from the polish check
+(budget-app/polish-check-1.30.0/). Includes 1.30.0 (One-handed entry),
+which goes live with it.
+
+Before installing: Settings > Save a backup file. Your data carries over.
+
+FIXES
+- One spending total. "Quick spend" is now "Log spending" and is the one
+  way to log a purchase: the Overview button, the round + (Log spending),
+  the Spending page, Quick look, the side buttons and the Today keypad all
+  add to the category you pick. Spending, Today, the Overview, Quick look
+  and the icon badge all show the same "left to spend".
+  If you had "Count daily spending toward Spending" turned off, entries
+  start counting from next month, so this month isn't counted twice
+  (Today says from when). The setting is gone.
+- The round + is hidden on Overview, Today, Search and Settings (they have
+  their own buttons), stays out of the way near the top of pages with an
+  Add button, and tucks away while you scroll down.
+- Insights only compare finished months: no false "spikes", no "everything
+  dropped" mid-month. "vs last month", Health snapshot and Debt share use
+  the plan until the month is over.
+- "Bills that went up" compares actual with actual.
+- Debt share shows once. The Overview card and the Bill calendar both say
+  "Bills and debt payments".
+- Mortgage: a warning when your payment and the amortization you entered
+  don't match.
+
+CLEANER LAYOUT
+- Overview: Left over; Log spending / + Bill / + Income; Spending to watch
+  (only when needed); Bills and debt payments with the next 3 to pay and
+  Mark paid; the month table; Coming up; Goals and debts (debt-free date,
+  goals, net worth); a link to Insights.
+- Insights page now starts with this month: left-over ideas, Debt share,
+  Top 3, vs last month, Health snapshot, Where the money goes.
+  "Choose what shows" opens right there (moved out of Settings).
+- Spending, Bills, Debts and Savings show one insight line (only when there
+  is something worth saying) that links to Insights.
+- Bills: tap a bill to edit it. Delete (bin) and "Add to my calendar" are
+  inside. Cards show Mark paid only.
+- Settings in 6 groups you open with a tap: Budget, Display, Sharing and
+  privacy, Home screen, Backup and data, Help and about. Extra debt payment
+  and Insights link to their pages.
+- Mortgage: one "Count in my budget" switch with the bill link under it,
+  "Renewal to calendar" with the other buttons, one folded "Learn" section
+  at the bottom (with Words to know), no "payment x 12 / 12" row.
+- Fewer repeats on Spending, Debts and Savings cards.
+- The month switcher is hidden on Settings, Mortgage, Net worth and Search.
+- A new budget shows only the setup steps and cards with data.
+- Search shows this month's items until you type or pick a filter.
+
+EASIER TO TAP AND READ
+- Buttons, chips, switches and month arrows are at least 44 points.
+- Extra-large text keeps the words in the bottom bar.
+- The More sheet fits on one screen (3 across).
+- One-handed mode: the form footer is Next / Add another / Add (close
+  with the X).
+- "Bill calendar" in sentence case; "Home value"; the Debts note now says
+  "above"; the welcome card no longer repeats goals.
+
+THEMES
+- Standard, Professional, Marathon and Cat (approved), one style each.
+  90s jazz cup, Windows 95, Real tree camo and Plant are removed; anyone on
+  one moves to Standard once, with a message.
+  PENDING D's DECISION: 3 styles per theme (script 40). This can change.
+- Green / yellow / red mean the same in every theme (Cat and Marathon bars
+  fixed).
+- The app name fits on one line on Professional and Marathon.
+
+BILL COMPARISONS OFF
+- No "Typical in Alberta" or saving-tips lines on bills, no Bill
+  comparisons setting, no Bill type box on the bill form. The figures and
+  saved bill types are kept in the code and data for later.
+
+CHECK YOUR WORK (on your iPhone)
+1. Save a backup, install, open. Your data is all there.
+2. Log spending $10 for Groceries. Spending, Overview, Today and Quick look
+   all show the same total.
+3. Scroll each main page. The round + never sits on a button you need.
+4. Overview: Mark paid on a bill in "Bills and debt payments".
+5. Insights: This month section at the top; no Gas "spike" every month.
+6. Bills: tap a bill to edit; bin and Add to my calendar are inside.
+7. Settings: groups open and close and stay open while you change things.
+8. Theme picker shows 4 themes. Cat dark: on-track bars are green.
+9. Extra large text: bottom bar keeps its words; More shows Settings.
+10. One-handed mode on: 3 buttons in the form footer.
+11. Mortgage: one budget switch; Learn opens at the bottom.
