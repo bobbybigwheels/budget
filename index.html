@@ -245,7 +245,7 @@ table.sched th:first-child { background: var(--surface-2); z-index: 2; }
 .field[hidden] { display: none; }
 .field label { display: block; font-weight: 650; font-size: .92rem; margin-bottom: 6px; }
 .field .hint { font-size: .8rem; color: var(--muted); margin-top: 4px; }
-.field input[type=text], .field select {
+.field input[type=text], .field input[type=date], .field select {
   width: 100%; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--line);
   background: #fffbea; color: #1a2a6c; font-size: 1.05rem;
 }
@@ -557,11 +557,15 @@ const Calc = (() => {
 
   /* ---------- Month summary ---------- */
   // extraSpend: amounts tracked elsewhere (daily tracker) that count toward Spending actual.
-  function summary(month, debts, goals, extra, extraSpend = 0) {
+  // opts.setAside = { planned, actual }: money put aside for yearly costs (counts as outgoing).
+  // opts.skipIrreg: leave yearly-cost bills (irregId) out of Bills, because they're paid from the set-aside money.
+  function summary(month, debts, goals, extra, extraSpend = 0, opts = {}) {
     const s = (arr, k) => r2((arr || []).reduce((a, x) => a + num(x[k]), 0));
     const da = month.debtActual || {}, sa = month.saveActual || {};
     const income = { planned: s(month.income, 'planned'), actual: s(month.income, 'actual') };
-    const bills = { planned: s(month.bills, 'planned'), actual: s(month.bills, 'actual') };
+    const billList = opts.skipIrreg ? (month.bills || []).filter((b) => !b.irregId) : month.bills;
+    const bills = { planned: s(billList, 'planned'), actual: s(billList, 'actual') };
+    const setaside = { planned: r2(num(opts.setAside && opts.setAside.planned)), actual: r2(num(opts.setAside && opts.setAside.actual)) };
     const spending = { planned: s(month.spending, 'planned'), actual: r2(s(month.spending, 'actual') + num(extraSpend)) };
     const debt = {
       planned: r2(s(debts, 'minimum') + num(extra)),
@@ -569,10 +573,10 @@ const Calc = (() => {
     };
     const savings = { planned: s(goals, 'monthly'), actual: r2(goals.reduce((a, g) => a + num(sa[g.id]), 0)) };
     const left = {
-      planned: r2(income.planned - bills.planned - spending.planned - debt.planned - savings.planned),
-      actual: r2(income.actual - bills.actual - spending.actual - debt.actual - savings.actual),
+      planned: r2(income.planned - bills.planned - spending.planned - debt.planned - savings.planned - setaside.planned),
+      actual: r2(income.actual - bills.actual - spending.actual - debt.actual - savings.actual - setaside.actual),
     };
-    return { income, bills, spending, debt, savings, left };
+    return { income, bills, spending, debt, savings, setaside, left };
   }
 
   /* ---------- List order ---------- */
@@ -691,7 +695,25 @@ const Calc = (() => {
     return { byCat, other: r2(other), total: r2(total) };
   }
 
-  return { r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress, dayKey, parseDay, addDays, weekDays, dayTotal, dailyMonth };
+  /* ---------- Yearly and irregular costs ---------- */
+  // Whole months from month ym until the month of date due ('YYYY-MM-DD'), at least 1 (the due month counts).
+  function monthsUntil(ym, due) {
+    if (!due) return 1;
+    const [y1, m1] = ym.split('-').map(Number), [y2, m2] = due.slice(0, 7).split('-').map(Number);
+    return Math.max(1, (y2 * 12 + m2) - (y1 * 12 + m1));
+  }
+  // Monthly amount to set aside (rounded up to the dollar) so the cost is covered by its due date.
+  function setAsidePerMonth(it, ym) {
+    const need = num(it.amount) - num(it.set);
+    return need > 0 ? Math.ceil(need / monthsUntil(ym, it.nextDue) - 1e-9) : 0;
+  }
+  // Moves a 'YYYY-MM-DD' date forward n months, keeping the day (or the last day of a shorter month).
+  function addMonthsDate(date, n) {
+    const ym = addMonths(date.slice(0, 7), n);
+    return `${ym}-${String(Math.min(+date.slice(8, 10), daysInYm(ym))).padStart(2, '0')}`;
+  }
+
+  return { monthsUntil, setAsidePerMonth, addMonthsDate, r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress, dayKey, parseDay, addDays, weekDays, dayTotal, dailyMonth };
 })();
 if (typeof module !== 'undefined') module.exports = Calc;
 
@@ -753,7 +775,7 @@ function benchCompare(amount, b) {
 if (typeof module !== 'undefined') module.exports = { guessBillType, benchCompare, ALBERTA_BENCHMARKS };
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -800,6 +822,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (![0.7, 0.8, 0.9].includes(S.settings.warnAt)) S.settings.warnAt = 0.8;
     if (!S.daily || typeof S.daily !== 'object' || Array.isArray(S.daily)) S.daily = {};
     if (typeof S.settings.dailyToSpending !== 'boolean') S.settings.dailyToSpending = true;
+    if (!Array.isArray(S.irregular)) S.irregular = [];
+    if (typeof S.settings.irregInBudget !== 'boolean') S.settings.irregInBudget = true;
   }
   normalize();
   const SEARCH_DEFAULT = { q: '', type: 'all', range: 'all', from: null, to: null, bill: 'any', amt: 'any', amtVal: null };
@@ -893,9 +917,27 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function startMonth(ym, copyFrom) {
     const src = copyFrom ? S.months[copyFrom] : null;
     const clone = (arr) => (arr || []).map((x) => { const y = { ...x, actual: null, ...(x.paid !== undefined ? { paid: false } : {}) }; delete y.recFilled; return y; });
-    S.months[ym] = { income: clone(src && src.income), bills: clone(src && src.bills), spending: clone(src && src.spending), debtActual: {}, saveActual: {}, extraActual: null };
+    S.months[ym] = { income: clone(src && src.income), bills: clone(src && src.bills).filter((b) => !b.irregId).map((b) => { delete b.irregPrev; return b; }), spending: clone(src && src.spending), debtActual: {}, saveActual: {}, extraActual: null };
     lastFilled = fillRecurring(ym);
+    syncIrregular(ym);
     save();
+  }
+  // Adds each yearly/irregular cost as a bill in the month it's due (once per due date, even if that bill is later deleted).
+  function syncIrregular(ym) {
+    const m = S.months[ym]; if (!m || !Array.isArray(m.bills)) return;
+    m.irregAdded = m.irregAdded || {};
+    for (const it of S.irregular) {
+      if (!it.nextDue || it.nextDue.slice(0, 7) !== ym) continue;
+      if (m.irregAdded[it.id] === it.nextDue || m.bills.some((b) => b.irregId === it.id)) continue;
+      m.bills.push({ id: uid('b'), name: it.name, due: +it.nextDue.slice(8, 10), planned: it.amount, actual: null, paid: false, irregId: it.id, pay: null, btype: null });
+      m.irregAdded[it.id] = it.nextDue; fillChanged = true;
+    }
+  }
+  // Paying a yearly-cost bill moves its next due date forward and resets the money set aside; un-paying puts it back.
+  function irregOnPaid(b, paid) {
+    const it = b.irregId && S.irregular.find((x) => x.id === b.irregId); if (!it) return;
+    if (paid && !b.irregPrev) { b.irregPrev = { nextDue: it.nextDue, set: it.set }; it.nextDue = Calc.addMonthsDate(it.nextDue, num(it.every) || 12); it.set = 0; }
+    else if (!paid && b.irregPrev) { it.nextDue = b.irregPrev.nextDue; it.set = b.irregPrev.set; delete b.irregPrev; }
   }
   let lastFilled = 0, fillChanged = false;
   // Recurring spending: fills in the actual amount for items marked "Same amount every month".
@@ -963,7 +1005,12 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   const trackedOf = (x, ym = S.current) => tracked(ym).byCat[String(x.name ?? '').trim().toLowerCase()] || 0;
   const spentOf = (x, ym = S.current) => r2(num(x.actual) + trackedOf(x, ym));
-  const monthSummary = (ym = S.current) => Calc.summary(S.months[ym], S.debts, S.goals, S.settings.extraDebt, tracked(ym).total);
+  // Planned set-aside for month ym, worked out from the balance before anything was set aside that month (so it stays steady).
+  const setAsideTotal = (ym = S.current) => { const by = ((S.months[ym] || {}).setAsideBy) || {}; return S.irregular.reduce((a, it) => a + Calc.setAsidePerMonth({ ...it, set: num(it.set) - num(by[it.id]) }, ym), 0); };
+  const monthSummary = (ym = S.current) => {
+    const m = S.months[ym], on = S.settings.irregInBudget && S.irregular.length > 0;
+    return Calc.summary(m, S.debts, S.goals, S.settings.extraDebt, tracked(ym).total, on ? { setAside: { planned: setAsideTotal(ym), actual: m.setAsideActual }, skipIrreg: true } : {});
+  };
   const catState = (x, ym = S.current) => Calc.catProgress(x.planned, spentOf(x, ym), S.settings.warnAt, daysLeftIn(ym));
   const STATE_LABEL = { ok: 'On track', warn: 'Close to limit', over: 'Over limit' };
   function catBar(x) {
@@ -1021,12 +1068,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const rows = [
       ['Total income', sm.income, 'income', true], ['Fixed bills', sm.bills, 'bills'], ['Variable spending', sm.spending, 'spending'],
       ['Debt payments', sm.debt, 'debts'], ['Savings', sm.savings, 'savings'],
+      ...(sm.setaside.planned || sm.setaside.actual ? [['Set aside for yearly costs', sm.setaside, 'bills']] : []),
     ];
-    const actualEntered = sm.income.actual || sm.bills.actual || sm.spending.actual || sm.debt.actual || sm.savings.actual;
+    const actualEntered = sm.income.actual || sm.bills.actual || sm.spending.actual || sm.debt.actual || sm.savings.actual || sm.setaside.actual;
     // donut of planned outflows
     const parts = [
       ['Bills', sm.bills.planned, 'var(--c1)'], ['Spending', sm.spending.planned, 'var(--c2)'],
-      ['Debt', sm.debt.planned, 'var(--c3)'], ['Savings', sm.savings.planned, 'var(--c4)'], ['Left over', Math.max(0, L.planned), 'var(--c5)'],
+      ['Debt', sm.debt.planned, 'var(--c3)'], ['Savings', sm.savings.planned, 'var(--c4)'], ['Yearly costs', sm.setaside.planned, 'var(--c2)'], ['Left over', Math.max(0, L.planned), 'var(--c5)'],
     ].filter((p) => p[1] > 0);
     const tot = parts.reduce((a, p) => a + p[1], 0);
     let acc = 0; const R = 15.9155;
@@ -1093,6 +1141,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
           </div>
           ${catWatchCard()}
           ${dailyCard()}
+          ${upcomingCard()}
         </div>
       </div>
       <button class="btn block" data-act="next-month" style="margin-top:6px">${icon('calendar')} Go to next month (${ymLabel(Calc.addMonths(S.current, 1))})</button>`;
@@ -1175,14 +1224,52 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const sorted = mine ? list : [...list].sort((a, b) => (has(a.due) ? a.due : 99) - (has(b.due) ? b.due : 99));
     const cards = orderedCards('bills', sorted, (b, acts) => {
       const od = isOverdue(b.due, b.paid);
-      const pc = payChip(b);
+      const pc = payChip(b) + (b.irregId ? `<span class="chip blue">${(() => { const it = S.irregular.find((x) => x.id === b.irregId); return it ? (+it.every === 12 ? 'Yearly' : EVERY(it.every)) : 'Yearly'; })()}</span>` : '');
       return `<div class="card"><div class="item"><div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div>${pc ? `<div class="badges">${pc}</div>` : ''}</div>
         <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${reorderOn === 'bills' ? '' : benchLine(b)}${acts}</div>`;
     });
     const sortSeg = list.length > 1 ? `<div class="seg" role="group" aria-label="Sort bills"><button data-act="billsort" data-m="due" aria-pressed="${!mine}">By due date</button><button data-act="billsort" data-m="mine" aria-pressed="${mine}">My order</button></div>` : '';
     return head('Bills', 'Fixed bills that are about the same every month', `<div class="reorder-tools">${sortSeg}${reorderBtn('bills', list.length)}</div>`) + reorderNote('bills', ' Bills now show in <b>My order</b>.') + addBtn('bills', 'Add a bill') +
       (list.length ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div>${paySplit(list)}</div>` + cards : empty('bills', 'No bills yet. Tap <b>+ Add a bill</b> to start.')) +
-      `<p class="muted small">Debt minimum payments are listed on the Debts tab and appear on the Bill Calendar automatically.</p>`;
+      `<p class="muted small">Debt minimum payments are listed on the Debts tab and appear on the Bill Calendar automatically.</p>` + irregSection();
+  }
+  const EVERY = (n) => (+n === 12 ? 'Once a year' : +n === 1 ? 'Every month' : `Every ${n} months`);
+  const dateLabel = (d) => { if (!d) return '—'; const x = Calc.parseDay(d); return `${MONTHS[x.getMonth()].slice(0, 3)} ${x.getDate()}, ${x.getFullYear()}`; };
+  function irregSection() {
+    const list = S.irregular, ym = todayYm();
+    const tot = list.reduce((a, it) => a + Calc.setAsidePerMonth(it, ym), 0);
+    const cards = orderedCards('irregular', list, (it, acts) => {
+      const per = Calc.setAsidePerMonth(it, ym), p = num(it.amount) ? Math.min(100, (num(it.set) / num(it.amount)) * 100) : 0;
+      return `<div class="card"><div class="item"><div class="main"><div class="title">${esc(it.name)}</div><div class="meta">${EVERY(it.every)} · next due ${dateLabel(it.nextDue)}</div></div><div class="amt num">${money(it.amount)}</div></div>
+        <div class="bar blue" role="img" aria-label="${Math.round(p)}% set aside"><span style="width:${p}%"></span></div><div class="row between small"><span>${money(it.set, { blank: '$0.00' })} set aside</span><span class="${per ? '' : 'good-t'}" style="font-weight:650">${per ? `Set aside ${money(per)} a month` : 'Fully set aside'}</span></div>${acts}</div>`;
+    });
+    return `<h2 style="margin-top:28px">Yearly and irregular costs</h2><p class="muted small" style="margin-top:-6px">Costs that don't come every month, like car insurance, registration or memberships. Each one shows up as a bill in the month it's due.</p>
+      <div class="row wrap" style="gap:8px;margin-bottom:10px"><button class="btn primary grow" data-act="add" data-c="irregular">${icon('plus')} Add a yearly cost</button>${reorderBtn('irregular', list.length)}</div>${reorderNote('irregular')}
+      ${list.length ? `<div class="totals"><div class="row between"><span class="label">Set aside each month for these</span><strong class="num">${money(tot)}</strong></div>
+        ${M() ? `<div class="row between"><span class="label">Set aside in ${ymLabel(S.current)}</span><span class="num">${money(M().setAsideActual, { blank: '—' })}</span></div><button class="btn sm block" data-act="setaside" style="margin-top:10px">${icon('check')} Mark set aside this month</button>` : ''}</div>` + cards : empty('calendar', 'Nothing yet. Add things like car insurance or a yearly membership.')}
+      ${list.length && S.settings.irregInBudget ? `<p class="muted small">The monthly set-aside amount counts as "Set aside for yearly costs" on the Overview. When a yearly cost comes due, its bill is paid from that money, so it isn't counted a second time in Bills there. Change this in Settings.</p>` : ''}`;
+  }
+  function markSetAside() {
+    const m = M(); if (!m || !S.irregular.length) return;
+    const ym = todayYm();
+    openForm({ title: `Set aside in ${ymLabel(S.current)}`, saveLabel: 'Save', undoLabel: 'Set aside',
+      fields: S.irregular.map((it) => ({ k: it.id, label: `${esc(it.name)} (${money(it.set, { blank: '$0.00' })} of ${money(it.amount)})`, type: 'money' })),
+      values: Object.fromEntries(S.irregular.map((it) => [it.id, Calc.setAsidePerMonth(it, ym)])),
+      onSave: (o) => {
+        let tot = 0;
+        m.setAsideBy = m.setAsideBy || {};
+        for (const it of S.irregular) { const a = num(o[it.id]); if (a) { it.set = r2(num(it.set) + a); m.setAsideBy[it.id] = r2(num(m.setAsideBy[it.id]) + a); tot += a; } }
+        if (!tot) return false;
+        m.setAsideActual = r2(num(m.setAsideActual) + tot);
+        toast(`${money(tot)} set aside`, { undo: true });
+      } });
+  }
+  function upcomingCard() {
+    const t = Calc.dayKey(new Date()), lim = Calc.addMonthsDate(t, 3);
+    const up = S.irregular.filter((it) => it.nextDue && it.nextDue <= lim).sort((a, b) => (a.nextDue < b.nextDue ? -1 : 1));
+    if (!up.length) return '';
+    return `<div class="card tap" data-act="go" data-v="bills"><strong>Coming up in the next 3 months</strong>
+      ${up.map((it) => { const r = num(it.amount) ? num(it.set) / num(it.amount) : 1; const st = r >= 1 ? ['good', 'Ready'] : r >= 0.5 ? ['warn', 'Partly set aside'] : ['bad', 'Not enough set aside']; return `<div class="row between small" style="margin-top:10px"><span><b>${esc(it.name)}</b><br><span class="muted">${dateLabel(it.nextDue)} · ${money(it.set, { blank: '$0.00' })} of ${money(it.amount)}</span></span><span class="chip ${st[0]}">${st[1]}</span></div>`; }).join('')}</div>`;
   }
 
   function vDebts() {
@@ -1307,6 +1394,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       </div></div>
       <h2>Bill comparisons</h2>
       <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Alberta typical costs</div><div class="v">Figures last updated ${ymLabel(BENCH_AS_OF)}. Only rent has a solid public figure so far; other bill types show saving tips. Kept inside the app, nothing is looked up online.</div></div></div></div></div>
+      <h2>Yearly costs</h2>
+      <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Count set-aside money in the budget</div><div class="v">Adds "Set aside for yearly costs" to the Overview, so Left over goes down by that amount each month.</div></div>
+        <span class="switch"><input type="checkbox" data-act="irreg-toggle" aria-label="Count set-aside money in the budget" ${S.settings.irregInBudget ? 'checked' : ''}><span></span></span></div></div></div>
       <h2>Daily tracker</h2>
       <div class="settings-list"><div class="card">
         <div class="setting"><div class="grow"><div class="k">Count daily spending toward Spending</div><div class="v">Entries with a category add to that category; others show as "Everyday". What you type on Spending isn't changed.</div></div>
@@ -1504,6 +1594,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
 
   function render() {
+    syncIrregular(S.current);
     const nf = fillRecurring(S.current) + (S.current !== todayYm() ? fillRecurring(todayYm()) : 0);
     if (fillChanged) { fillChanged = false; save(); }
     if (nf) setTimeout(() => toast(filledMsg(nf)), 0);
@@ -1612,6 +1703,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function fieldHtml_(f, v) {
     const id = `f_${f.k}`;
     if (f.type === 'toggle') return `<div class="field"><div class="toggle-field"><label for="${id}" style="margin:0">${f.label}</label><span class="switch"><input type="checkbox" id="${id}" name="${f.k}" ${v ? 'checked' : ''}><span></span></span></div>${f.hint ? `<div class="hint">${f.hint}</div>` : ''}</div>`;
+    if (f.type === 'date') return `<div class="field" data-f="${f.k}"><label for="${id}">${f.label}</label><input type="date" id="${id}" name="${f.k}" value="${esc(v || '')}">${f.hint ? `<div class="hint">${f.hint}</div>` : ''}</div>`;
     if (f.type === 'select') return `<div class="field"><label for="${id}">${f.label}</label><select id="${id}" name="${f.k}">${f.options.map(([val, l]) => `<option value="${val}" ${val === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
     let display = v;
     if (f.type === 'percent' && has(v)) display = +(num(v) * 100).toFixed(6);
@@ -1634,7 +1726,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const syncShow = () => form.querySelectorAll('[data-showif]').forEach((el) => { el.hidden = !shownBy(el.dataset.showif); });
     form.addEventListener('change', (e) => { if (e.target.type === 'checkbox' || e.target.tagName === 'SELECT') syncShow(); });
     let added = 0;
-    const inputs = () => [...form.querySelectorAll('input[type=text], select')];
+    const inputs = () => [...form.querySelectorAll('input[type=text], input[type=date], select')];
     const resetForm = () => {
       for (const f of fields) {
         if (f.section || keep.includes(f.k)) continue;
@@ -1673,6 +1765,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         if (f.showIf && !shownBy(f.showIf)) { out[f.k] = null; continue; }
         if (f.type === 'toggle') v = el.checked;
         else if (f.type === 'select') v = el.value;
+        else if (f.type === 'date') { v = el.value || null; if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) { err(f.k, 'Pick a date.'); continue; } }
         else if (f.type === 'text') v = el.value.trim();
         else if (f.type === 'money') v = parseMoney(el.value);
         else if (f.type === 'percent') v = parsePct(el.value);
@@ -1701,7 +1794,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     debts: [{ k: 'name', label: 'Debt name', type: 'text', req: true, ph: 'e.g. Credit card' }, { k: 'balance', label: 'Balance owed', type: 'money', hint: 'Leave blank to keep it out of the payoff plan.' }, { k: 'apr', label: 'Interest rate (APR)', type: 'percent', ph: 'e.g. 19.99' }, { k: 'minimum', label: 'Minimum monthly payment', type: 'money', req: true }, { k: 'due', label: 'Due day of the month (1–31)', type: 'day' }],
     goals: [{ k: 'name', label: 'Goal name', type: 'text', req: true, ph: 'e.g. Emergency fund' }, { k: 'target', label: 'Target amount', type: 'money', req: true }, { k: 'saved', label: 'Saved so far', type: 'money' }, { k: 'monthly', label: 'Monthly contribution', type: 'money' }, { k: 'rate', label: 'Yearly interest rate (optional)', type: 'percent', hint: 'Leave blank or 0 to ignore interest.' }, { k: 'wantMonths', label: 'I want it in (months), optional', type: 'int', hint: 'Shows how much to save each month to hit this deadline.' }],
   };
-  const TITLES = { income: 'income', bills: 'bill', spending: 'spending category', debts: 'debt', goals: 'savings goal' };
+  F.irregular = [{ k: 'name', label: 'Name', type: 'text', req: true, ph: 'e.g. Car insurance, registration' }, { k: 'amount', label: 'Amount each time', type: 'money', req: true },
+    { k: 'every', label: 'How often', type: 'select', options: [['12', 'Once a year'], ['6', 'Every 6 months'], ['3', 'Every 3 months (quarterly)'], ...[1, 2, 4, 5, 7, 8, 9, 10, 11, 18, 24].map((n) => [String(n), `Every ${n} month${n > 1 ? 's' : ''}`])] },
+    { k: 'nextDue', label: 'Next due date', type: 'date', req: true }, { k: 'set', label: 'Already set aside', type: 'money', hint: 'Money you have already put away for this.' }];
+  const TITLES = { income: 'income', bills: 'bill', spending: 'spending category', debts: 'debt', goals: 'savings goal', irregular: 'yearly cost' };
   const isMonthly = (c) => ['income', 'bills', 'spending'].includes(c);
   const listOf = (c) => (isMonthly(c) ? M()[c] : S[c]);
 
@@ -1723,6 +1819,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         { k: '_rDay', label: 'Usually charged on day (optional)', type: 'day', showIf: '_rOn', hint: 'This month, it fills in once this day has passed.' });
       values._rOn = !!r.on; values._rAmt = r.amount; values._rDay = r.day;
     }
+    if (coll === 'irregular') values.every = String(values.every || 12);
     if (coll === 'bills') {
       values.pay = values.pay || ''; values.btype = values.btype || '';
       const cards = S.debts.filter((d) => has(d.name));
@@ -1748,6 +1845,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         else { target = { id: uid(coll[0]), ...out }; if (coll === 'bills' && target.paid === undefined) target.paid = false; list.push(target); }
         if (coll === 'debts' && M()) { M().debtActual = M().debtActual || {}; M().debtActual[target.id] = { paid: !!extra._paid, amount: extra._amount }; }
         if (coll === 'goals' && M()) { M().saveActual = M().saveActual || {}; M().saveActual[target.id] = extra._added; }
+        if (coll === 'irregular') { target.every = +target.every || 12; }
+        if (coll === 'bills' && target.irregId) irregOnPaid(target, !!target.paid);
         if (coll === 'bills') { target.pay = target.pay || null; target.btype = target.btype || null; target.payCard = target.pay === 'credit' ? target.payCard || null : null; }
         if (coll === 'spending') {
           const was = target.recurring;
@@ -1776,6 +1875,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (kind === 'bill') {
       const b = m.bills.find((x) => x.id === id); if (!b) return false;
       b.paid = !b.paid;
+      irregOnPaid(b, b.paid);
       if (b.paid && !has(b.actual)) b.actual = b.planned;
       toast(b.paid ? `${b.name} marked paid` : `${b.name} marked not paid`, { undo: true });
     } else {
@@ -1923,7 +2023,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (m) {
       const sm = monthSummary();
       add('OVERVIEW', 'Planned', 'Actual');
-      [['Total income', sm.income], ['Fixed bills', sm.bills], ['Variable spending', sm.spending], ['Debt payments', sm.debt], ['Savings', sm.savings], ['Left over', sm.left]].forEach(([l, v]) => add(l, n(v.planned), n(v.actual)));
+      [['Total income', sm.income], ['Fixed bills', sm.bills], ['Variable spending', sm.spending], ['Debt payments', sm.debt], ['Savings', sm.savings], ['Set aside for yearly costs', sm.setaside], ['Left over', sm.left]].forEach(([l, v]) => add(l, n(v.planned), n(v.actual)));
       add(''); add('INCOME', 'Planned', 'Actual'); m.income.forEach((x) => add(x.name, n(x.planned), n(x.actual)));
       add(''); add('BILLS', 'Due day', 'Planned', 'Actual', 'Paid?', 'Paid with'); m.bills.forEach((x) => { const d = x.payCard && S.debts.find((y) => y.id === x.payCard); add(x.name, x.due ?? '', n(x.planned), n(x.actual), x.paid ? 'Yes' : 'No', x.pay === 'debit' ? 'Debit' : x.pay === 'credit' ? `Credit${d ? ` (${d.name})` : ''}` : ''); });
       const tk = tracked();
@@ -1940,6 +2040,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     [['Avalanche', sm2.avalanche], ['Snowball', sm2.snowball]].forEach(([l, r]) => add(l, r.months === 'over' ? 'Over 10 years' : r.months, r.date ? ymLabel(r.date) : '', n(r.totalInterest), n(r.totalPaid)));
     add(''); add('SAVINGS GOALS', 'Target', 'Saved so far', 'Monthly', 'Interest %', 'Months to goal', 'Reach-by', 'Want it in (months)', 'Monthly needed');
     S.goals.forEach((g) => { const c = Calc.goal(g, S.current); add(g.name, n(g.target), n(g.saved), n(g.monthly), has(g.rate) ? +(g.rate * 100).toFixed(4) : '', c.status === 'add-monthly' ? 'Add monthly amount' : c.months ?? '', c.status === 'reached' ? 'Reached' : c.date ? ymLabel(c.date) : '', g.wantMonths ?? '', c.needed !== null ? n(c.needed) : ''); });
+    if (S.irregular.length) {
+      add(''); add('YEARLY AND IRREGULAR COSTS', 'Amount', 'Every (months)', 'Next due', 'Set aside', 'Set aside per month');
+      S.irregular.forEach((it) => add(it.name, n(it.amount), it.every, it.nextDue || '', n(it.set), n(Calc.setAsidePerMonth(it, todayYm()))));
+      if (m) add('Set aside this month (actual)', n(m.setAsideActual));
+    }
     if (m) {
       const cal = Calc.calendar(calItems(), S.settings.payday1, S.settings.payday2);
       add(''); add('BILL CALENDAR', 'Due day', 'Amount', 'Paid?', 'Pay from'); cal.list.forEach((x) => add(x.name, x.due ?? '', n(x.amount), x.paid ? 'Yes' : 'No', x.from));
@@ -1978,6 +2083,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'schedule': showSchedule(); break;
       case 'recurring-list': showRecurring(); break;
       case 'bench': showBench(t.dataset.t); break;
+      case 'setaside': markSetAside(); break;
+      case 'irreg-toggle': S.settings.irregInBudget = !S.settings.irregInBudget; save(); render(); break;
       case 'pad': padPress(t.dataset.k); break;
       case 'padcat': { padCat = padCat === t.dataset.cat ? '' : t.dataset.cat; const r = padRoot(); if (r) r.querySelectorAll('[data-act=padcat]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === padCat))); break; }
       case 'pad-add': padAdd(t.dataset.day); break;
