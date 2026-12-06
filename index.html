@@ -174,6 +174,7 @@ mark.tag { background: var(--good-soft); color: var(--good); border-radius: 3px;
 @keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
 body.locked .topbar, body.locked .shell, body.locked .bottomnav, body.locked .fab { visibility: hidden; }
 body.privacy .shell, body.privacy .scrim { filter: blur(18px); }
+.chip.by { margin-left: 6px; padding: 1px 7px; font-size: .7rem; vertical-align: 2px; background: var(--primary-soft); color: var(--primary); }
 .ins-card { border-left: 5px solid var(--c3); }
 .ins-card strong svg { width: 18px; height: 18px; vertical-align: -3px; color: var(--c3); }
 .chart { width: 100%; height: auto; display: block; margin-top: 8px; }
@@ -1293,8 +1294,128 @@ const Vault = (() => {
   return { ITER, b64, unb64, supported, deriveKey, newSalt, seal, open };
 })();
 
+/* ---------- Shared budget: merging a partner's share file (pure) ----------
+   Every income, bill, spending item, debt, goal (and other lists) carries updatedAt (ms) and by (name).
+   Deletes leave a tombstone in state.deleted[key] = deletedAt. Keys: 'debts:<id>', 'm:<YYYY-MM>:bills:<id>', 'd:<YYYY-MM-DD>:<id>'.
+   merge(mine, theirs, lastSync, choices) rules:
+   - Item only in theirs: added, unless I deleted it at or after their last change.
+   - Item only in mine: kept, unless they deleted it at or after my last change.
+   - In both and different: the newer updatedAt wins. If both changed since lastSync, it's a conflict:
+     choices[key] = 'mine' | 'theirs' decides (default: the newer one).
+   - A month only they have is added whole. Month-level amounts (debt paid, saved, set aside) follow the newer metaUpdatedAt.
+   - Settings (paydays, currency, display) stay as they are on this device.
+   Test cases (checked when this was written):
+   1. mine {debts:[A(t1)]}, theirs {debts:[A(t1), B(t2)]} -> B added, 1 new.
+   2. mine A(t3, name 'Visa 2'), theirs A(t2, 'Visa'), lastSync t1 -> both changed after t1: conflict; default mine (newer).
+   3. mine A(t1), theirs deleted A at t2 -> A removed from mine, 1 deleted.
+   4. mine deleted A at t3, theirs A(t2) -> stays deleted. Theirs A(t4) -> comes back (changed after my delete).
+   5. theirs has month 2027-01, mine doesn't -> month added. */
+const Sync = (() => {
+  const SHARED = ['debts', 'goals', 'irregular', 'assets', 'otherDebts'];
+  const MONTHLY = ['income', 'bills', 'spending'];
+  const META = ['debtActual', 'saveActual', 'extraActual', 'setAsideActual', 'setAsideBy', 'irregAdded'];
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const strip = (x) => { const { updatedAt, by, ...rest } = x; return rest; };
+  const same = (a, b) => JSON.stringify(strip(a)) === JSON.stringify(strip(b));
+  // Every item with its key and the list it lives in.
+  function entries(st) {
+    const out = new Map();
+    for (const c of SHARED) (st[c] || []).forEach((x) => x && x.id && out.set(`${c}:${x.id}`, { x, list: () => (st[c] = st[c] || []) }));
+    for (const [ym, m] of Object.entries(st.months || {})) for (const c of MONTHLY) (m[c] || []).forEach((x) => x && x.id && out.set(`m:${ym}:${c}:${x.id}`, { x, ym }));
+    for (const [d, l] of Object.entries(st.daily || {})) (l || []).forEach((x) => x && x.id && out.set(`d:${d}:${x.id}`, { x }));
+    return out;
+  }
+  // Where an item with this key lives in state st (creates the list if needed).
+  function listFor(st, key) {
+    const p = key.split(':');
+    if (p[0] === 'm') { const m = st.months[p[1]]; if (!m) return null; return (m[p[2]] = m[p[2]] || []); }
+    if (p[0] === 'd') { st.daily = st.daily || {}; return (st.daily[p[1]] = st.daily[p[1]] || []); }
+    return (st[p[0]] = st[p[0]] || []);
+  }
+  const metaHash = (m) => JSON.stringify(META.map((k) => m[k] ?? null));
+  // A phone with nothing entered yet (only blank months) simply takes the partner's budget.
+  const isBlank = (st) => !SHARED.some((c) => (st[c] || []).length) && !Object.values(st.daily || {}).some((l) => l && l.length) && Object.values(st.months || {}).every((m) => MONTHLY.every((c) => !(m[c] || []).length));
+  function merge(mine, theirs, lastSync = 0, choices = {}) {
+    if (isBlank(mine)) {
+      const res = clone(theirs); let added = 0;
+      for (const m of Object.values(res.months || {})) for (const c of MONTHLY) added += (m[c] || []).length;
+      for (const c of SHARED) added += (res[c] || []).length;
+      return { state: res, stats: { added, changed: 0, deleted: 0, months: 0 }, conflicts: [] };
+    }
+    const res = clone(mine);
+    const del = { ...(mine.deleted || {}) };
+    for (const [k, v] of Object.entries(theirs.deleted || {})) del[k] = Math.max(del[k] || 0, v);
+    const stats = { added: 0, changed: 0, deleted: 0, months: 0 };
+    const conflicts = [];
+    // Months only they have
+    for (const [ym, m] of Object.entries(theirs.months || {})) {
+      if (res.months[ym] || (mine.deleted && mine.deleted['month:' + ym] >= (m.metaUpdatedAt || 0))) continue;
+      res.months[ym] = clone(m); stats.months++;
+      for (const c of MONTHLY) stats.added += (m[c] || []).length;
+    }
+    // Month-level amounts
+    for (const [ym, m] of Object.entries(theirs.months || {})) {
+      const r = res.months[ym]; if (!r || !mine.months[ym]) continue;
+      if ((m.metaUpdatedAt || 0) > (r.metaUpdatedAt || 0) && metaHash(m) !== metaHash(r)) { for (const k of META) if (k in m) r[k] = clone(m[k]); r.metaUpdatedAt = m.metaUpdatedAt; stats.changed++; }
+    }
+    const M = entries(mine), T = entries(theirs), R = entries(res);
+    for (const [key, { x: t }] of T) {
+      if (key.startsWith('m:') && !mine.months[key.split(':')[1]]) continue; // came with a whole new month
+      const m = M.get(key), tu = t.updatedAt || 0;
+      if (!m) {
+        if ((mine.deleted || {})[key] >= tu) continue;
+        const list = listFor(res, key); if (!list) continue;
+        list.push(clone(t)); stats.added++; continue;
+      }
+      if (same(m.x, t)) continue;
+      const mu = m.x.updatedAt || 0;
+      let take = tu > mu;
+      if (mu > lastSync && tu > lastSync) {
+        const ch = choices[key] || (tu > mu ? 'theirs' : 'mine');
+        conflicts.push({ key, mine: m.x, theirs: t, choice: ch });
+        take = ch === 'theirs';
+      }
+      if (take) { const list = listFor(res, key); const i = list.findIndex((y) => y.id === t.id); if (i >= 0) { list[i] = clone(t); stats.changed++; } }
+    }
+    for (const [key, { x: m }] of R) {
+      const td = (theirs.deleted || {})[key];
+      if (td && td >= (m.updatedAt || 0) && !T.has(key)) { const list = listFor(res, key); const i = list.findIndex((y) => y.id === m.id); if (i >= 0) { list.splice(i, 1); stats.deleted++; } }
+    }
+    res.deleted = del;
+    res.nextId = Math.max(mine.nextId || 1, theirs.nextId || 1);
+    res.recapSeen = { ...(theirs.recapSeen || {}), ...(mine.recapSeen || {}) };
+    res.netWorth = { ...(theirs.netWorth || {}), ...(mine.netWorth || {}) };
+    res.importRules = [...(mine.importRules || [])]; for (const r of theirs.importRules || []) if (!res.importRules.some((x) => x.contains === r.contains)) res.importRules.push(r);
+    res.imported = { ...(mine.imported || {}) }; for (const [ym, l] of Object.entries(theirs.imported || {})) res.imported[ym] = [...new Set([...(res.imported[ym] || []), ...l])];
+    for (const d of Object.keys(res.daily || {})) if (!res.daily[d].length) delete res.daily[d];
+    return { state: res, stats, conflicts };
+  }
+  // Stamping: a fingerprint of every item and month so save() can tell what changed.
+  function fingerprints(st) {
+    const f = new Map();
+    for (const [k, { x }] of entries(st)) f.set(k, JSON.stringify(strip(x)));
+    for (const [ym, m] of Object.entries(st.months || {})) f.set('month:' + ym, metaHash(m));
+    return f;
+  }
+  // Marks changed items (updatedAt, by), and leaves tombstones for removed ones. Returns the new fingerprints.
+  function stamp(st, prev, now, by) {
+    const cur = fingerprints(st), all = entries(st);
+    st.deleted = st.deleted || {};
+    for (const [k, h] of cur) {
+      if (prev.get(k) === h) continue;
+      if (k.startsWith('month:')) { const m = st.months[k.slice(6)]; if (m) m.metaUpdatedAt = now; continue; }
+      const e = all.get(k); if (e) { e.x.updatedAt = now; if (by) e.x.by = by; }
+      delete st.deleted[k];
+    }
+    for (const k of prev.keys()) if (!cur.has(k)) st.deleted[k] = now;
+    return cur;
+  }
+  return { merge, stamp, fingerprints, entries, SHARED, MONTHLY };
+})();
+if (typeof module !== 'undefined') module.exports = Sync;
+
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.19.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1333,7 +1454,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   let lockBox = null; try { lockBox = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (e) { lockBox = null; }
   let lockKey = null;           // AES key in memory while unlocked
   let writeChain = Promise.resolve();
+  let stampPrev = null; // fingerprints of the last saved state (shared budget: tells what changed)
   function save() {
+    if (stampPrev) { try { stampPrev = Sync.stamp(S, stampPrev, Date.now(), (S.settings && S.settings.me) || null); } catch (e) {} }
     if (lockBox) {
       if (!lockKey) return; // locked: never write anything
       const text = JSON.stringify(S), key = lockKey, salt = lockBox.salt, kind = lockBox.kind;
@@ -1362,6 +1485,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (typeof S.ui.showInsights !== 'boolean') S.ui.showInsights = true;
     S.settings.badge = !!S.settings.badge;
     if (![0, 1, 5, 15].includes(S.settings.autoLockMin)) S.settings.autoLockMin = 5;
+    if (!S.deleted || typeof S.deleted !== 'object' || Array.isArray(S.deleted)) S.deleted = {};
+    if (!S.sync || typeof S.sync !== 'object') S.sync = { last: 0 };
+    S.settings.shared = !!S.settings.shared;
     if (!Array.isArray(S.settings.scrubWords)) S.settings.scrubWords = [];
     if (!Array.isArray(S.importRules)) S.importRules = [];
     if (!S.importMaps || typeof S.importMaps !== 'object') S.importMaps = {};
@@ -1373,12 +1499,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     S.settings.remindOnDay = !!S.settings.remindOnDay; S.settings.icsPaydays = !!S.settings.icsPaydays;
   }
   normalize();
+  if (!lockBox) stampPrev = Sync.fingerprints(S);
   const SEARCH_DEFAULT = { q: '', type: 'all', range: 'all', from: null, to: null, bill: 'any', amt: 'any', amtVal: null };
   const sState = () => { const cur = S.ui.search && typeof S.ui.search === 'object' ? S.ui.search : {}; S.ui.search = { ...SEARCH_DEFAULT, ...cur }; return S.ui.search; };
   sState();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 
-  const uid = (p) => `${p}${S.nextId++}`;
+  // New ids carry a short device tag once sharing is set up, so two phones never make the same id.
+  const uid = (p) => `${p}${S.nextId++}${S.settings && S.settings.deviceId ? '_' + S.settings.deviceId.slice(0, 4) : ''}`;
   const M = () => S.months[S.current];
 
   /* ================= Formatting ================= */
@@ -2147,7 +2275,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       const text = await Vault.open(key, lockBox);
       const d = JSON.parse(text);
       localStorage.removeItem(TRIES);
-      lockKey = key; S = d; normalize();
+      lockKey = key; S = d; normalize(); stampPrev = Sync.fingerprints(S);
       document.body.classList.remove('locked'); const el = document.getElementById('lock'); if (el) el.remove();
       boot();
     } catch (e) {
@@ -2247,6 +2375,83 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         return false;
       } });
     const inp = sheetOpen && sheetOpen.querySelector('#f_p'); if (inp) { inp.type = 'password'; if (!phrase) inp.setAttribute('inputmode', 'numeric'); }
+  }
+
+  /* ---------- Shared budget with a partner (by file, no server) ---------- */
+  const byChip = (x) => (S.settings.shared && x && x.by ? ` <span class="chip by" title="Last changed by ${esc(x.by)}">${esc(String(x.by).trim().slice(0, 1).toUpperCase())}</span>` : '');
+  function editMe() {
+    openForm({ title: 'Your name on this device', fields: [{ k: 'me', label: 'Name or initial', type: 'text', req: true, ph: 'e.g. D', hint: 'Shown on things you add or change, once you share the budget.' }], values: { me: S.settings.me || '' },
+      onSave: (o) => { S.settings.me = o.me; if (!S.settings.deviceId) S.settings.deviceId = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join(''); toast('Saved'); } });
+  }
+  function sharePass(title, label, onOk, confirmTwice) {
+    const fields = [{ k: 'p', label, type: 'text', req: true, hint: 'A phrase you both know, at least 8 characters. Never send it in the same message as the file.' }];
+    if (confirmTwice) fields.push({ k: 'p2', label: 'Type it again', type: 'text', req: true });
+    openForm({ title, saveLabel: 'Next', fields, onSave: (o) => { if (o.p.length < 8) return 'p|Use at least 8 characters.'; if (confirmTwice && o.p !== o.p2) return "p2|Those don't match."; setTimeout(() => onOk(o.p), 0); return false; } });
+    sheetOpen.querySelectorAll('#f_p, #f_p2').forEach((i) => { i.type = 'password'; i.autocomplete = 'off'; });
+  }
+  function shareOut() {
+    if (!Vault.supported()) { toast("This browser can't encrypt. Open the app from its https web address."); return; }
+    if (!S.settings.me) { editMe(); toast('Add your name first'); return; }
+    sharePass('Share with partner', 'Passphrase for the share file', async (pass) => {
+      const salt = Vault.newSalt(); const key = await Vault.deriveKey(pass, salt);
+      S.settings.shared = true; S.sync.last = Date.now(); save();
+      const data = { ...S }; delete data.ui;
+      const box = await Vault.seal(key, Vault.b64(salt), JSON.stringify(data));
+      const text = JSON.stringify({ moneyPlannerShare: 1, from: S.settings.me, at: new Date().toISOString(), ...box });
+      const name = `Money Planner share from ${S.settings.me} ${new Date().toISOString().slice(0, 10)}.json`;
+      const file = typeof File === 'function' ? new File([text], name, { type: 'application/json' }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Money Planner share' }); toast('Share file sent'); render(); return; } catch (e) { if (e && e.name === 'AbortError') { render(); return; } } }
+      download(name, text, 'application/json'); toast('Share file saved. Send it with AirDrop, Messages or email.'); render();
+    }, true);
+  }
+  function shareIn() {
+    let f = document.getElementById('shareFile');
+    if (!f) { f = document.createElement('input'); f.type = 'file'; f.id = 'shareFile'; f.accept = '.json,application/json'; f.className = 'visually-hidden'; f.tabIndex = -1; document.body.appendChild(f); }
+    f.value = '';
+    f.onchange = () => { const file = f.files[0]; if (!file) return; const rd = new FileReader(); rd.onload = () => {
+      let box; try { box = JSON.parse(rd.result); } catch (e) { box = null; }
+      if (!box || !box.moneyPlannerShare) { toast("That isn't a Money Planner share file."); return; }
+      sharePass(`Changes from ${esc(box.from || 'partner')}`, 'Passphrase you agreed on', async (pass) => {
+        try { const key = await Vault.deriveKey(pass, Vault.unb64(box.salt), box.iter || Vault.ITER); const theirs = JSON.parse(await Vault.open(key, box)); mergePreview(theirs, box.from); }
+        catch (e) { toast("That passphrase doesn't open this file."); }
+      });
+    }; rd.readAsText(file); };
+    f.click();
+  }
+  function mergePreview(theirs, from) {
+    const choices = {}; let useSettings = false;
+    const label = (key, x) => { const p = key.split(':'); return `${esc(x.name || x.label || '(no name)')} <span class="muted small">${p[0] === 'm' ? `${ymLabel(p[1], true)} ${p[2]}` : p[0] === 'd' ? 'daily entry' : p[0]}</span>`; };
+    const desc = (x) => ['planned', 'actual', 'balance', 'minimum', 'target', 'saved', 'monthly', 'value', 'amount'].filter((k) => has(x[k])).map((k) => `${k} ${money(x[k])}`).join(', ') + (x.paid ? ', paid' : '');
+    const draw = () => {
+      const r = Sync.merge(S, theirs, S.sync.last || 0, choices);
+      const st = r.stats;
+      const html = `${sheetHead(`Changes from ${esc(from || 'partner')}`)}
+        <div class="card"><b>${st.added} new, ${st.changed} changed, ${st.deleted} deleted${st.months ? `, ${st.months} new month${st.months > 1 ? 's' : ''}` : ''}.</b> ${r.conflicts.length ? `<span class="warn-t" style="font-weight:700">${r.conflicts.length} conflict${r.conflicts.length > 1 ? 's' : ''}</span>` : 'No conflicts.'}</div>
+        ${r.conflicts.length ? `<h2>Both of you changed these</h2>${r.conflicts.map((c) => `<div class="card"><div>${label(c.key, c.mine)}</div><div class="seg" style="margin-top:8px;flex-wrap:wrap"><button data-cf="${esc(c.key)}" data-v="mine" aria-pressed="${c.choice === 'mine'}">Keep mine</button><button data-cf="${esc(c.key)}" data-v="theirs" aria-pressed="${c.choice === 'theirs'}">Use theirs</button></div>
+          <div class="small" style="margin-top:6px"><b>Mine:</b> ${esc(desc(c.mine))}<br><b>Theirs:</b> ${esc(desc(c.theirs))}</div></div>`).join('')}` : ''}
+        <div class="field"><div class="toggle-field"><label for="mgSet" style="margin:0">Also use their settings (paydays, currency, extra debt payment, payoff plan)</label><span class="switch"><input type="checkbox" id="mgSet" ${useSettings ? 'checked' : ''}><span></span></span></div></div>
+        <div class="sheet-actions"><button class="btn" data-act="close">Cancel</button><button class="btn primary" id="mgGo">Merge</button></div>
+        <p class="muted small">You can undo the merge right after.</p>`;
+      const sh = sheetOpen && sheetOpen.querySelector('#mgGo') ? sheetOpen.querySelector('.sheet') : null;
+      if (sh) sh.innerHTML = '<div class="grab"></div>' + html; else openSheet(html);
+      sheetOpen.querySelectorAll('[data-cf]').forEach((b) => (b.onclick = () => { choices[b.dataset.cf] = b.dataset.v; draw(); }));
+      sheetOpen.querySelector('#mgSet').onchange = (e) => { useSettings = e.target.checked; };
+      sheetOpen.querySelector('#mgGo').onclick = () => {
+        withUndo('Merge', () => {
+          const keep = { ...S.settings }, ui = S.ui;
+          S = r.state; S.ui = ui;
+          S.settings = useSettings ? { ...keep, ...['payday1', 'payday2', 'extraDebt', 'method', 'warnAt'].reduce((o, k) => ((o[k] = theirs.settings ? theirs.settings[k] : keep[k]), o), {}), currency: undefined } : keep;
+          if (useSettings && theirs.currency) S.currency = theirs.currency;
+          delete S.settings.currency;
+          S.settings.shared = true; S.sync = { last: Date.now() };
+          if (!S.months[S.current]) S.current = Object.keys(S.months).sort().pop();
+          normalize();
+        });
+        stampPrev = Sync.fingerprints(S);
+        closeSheet(); save(); render(); toast(`Merged changes from ${from || 'partner'}`, { undo: true });
+      };
+    };
+    draw();
   }
 
   function vOverview() {
@@ -2354,7 +2559,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (coll === 'spending' && x.recurring && x.recurring.on) chip += `<span class="chip blue">Repeats monthly${has(x.recurring.day) ? ` · ${ordinal(x.recurring.day)}` : ''}</span>`;
       const trk = coll === 'spending' ? trackedOf(x) : 0;
       const shown = trk ? spentOf(x) : x.actual;
-      return `<div class="card"><div class="item"><div class="main"><div class="title">${esc(x.name)}</div><div class="meta">Planned ${money(x.planned)}${trk ? ` · Typed ${money(x.actual, { blank: '$0.00' })} + Tracked ${money(trk)}` : ''}</div>${chip ? `<div class="badges">${chip}</div>` : ''}</div>
+      return `<div class="card"><div class="item"><div class="main"><div class="title">${esc(x.name)}${byChip(x)}</div><div class="meta">Planned ${money(x.planned)}${trk ? ` · Typed ${money(x.actual, { blank: '$0.00' })} + Tracked ${money(trk)}` : ''}</div>${chip ? `<div class="badges">${chip}</div>` : ''}</div>
         <div class="amt num ${varianceClass(x.planned, shown, isIncome)}">${has(shown) ? money(shown) : '—'}<span class="sub">${trk ? 'spent' : 'actual'}</span></div></div>${coll === 'spending' ? catBar(x) : ''}${acts}</div>`;
     });
     let catSum = '';
@@ -2487,7 +2692,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const cards = orderedCards('bills', sorted, (b, acts) => {
       const od = isOverdue(b.due, b.paid);
       const pc = payChip(b) + (b.irregId ? `<span class="chip blue">${(() => { const it = S.irregular.find((x) => x.id === b.irregId); return it ? (+it.every === 12 ? 'Yearly' : EVERY(it.every)) : 'Yearly'; })()}</span>` : '');
-      return `<div class="card"><div class="item"><div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div>${pc ? `<div class="badges">${pc}</div>` : ''}</div>
+      return `<div class="card"><div class="item"><div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}${byChip(b)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div>${pc ? `<div class="badges">${pc}</div>` : ''}</div>
         <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${reorderOn === 'bills' ? '' : benchLine(b)}${reorderOn === 'bills' || !has(b.due) ? acts : acts.replace('<div class="item-actions">', `<div class="item-actions"><button class="icon-btn" data-act="ics-one" data-id="${b.irregId ? 'irr:' + b.irregId : b.id}" aria-label="Add ${esc(b.name)} to calendar">${icon('calplus')} Calendar</button>`)}</div>`;
     });
     const sortSeg = list.length > 1 ? `<div class="seg" role="group" aria-label="Sort bills"><button data-act="billsort" data-m="due" aria-pressed="${!mine}">By due date</button><button data-act="billsort" data-m="mine" aria-pressed="${mine}">My order</button></div>` : '';
@@ -2617,7 +2822,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       const noBal = !(num(d.balance) > 0);
       const act = da[d.id] || {};
       const chip = (k, o) => `<span class="chip ${method === k ? 'blue' : ''}">${METHOD_NAME[k]} #${o.get(d.id)}</span>`;
-      return `<div class="card"><div class="item"><div class="main"><div class="title">${esc(d.name)}</div>
+      return `<div class="card"><div class="item"><div class="main"><div class="title">${esc(d.name)}${byChip(d)}</div>
         <div class="meta">${pct(d.apr)} APR · Min ${money(d.minimum)} · ${dueText(d.due)}</div>
         <div class="badges">${noBal ? `<span class="chip warn">${icon('warn')} Add balance to include in payoff plan</span>` : chip('avalanche', aOrder) + chip('snowball', bOrder) + (method === 'custom' ? chip('custom', cOrder) : '')}${act.paid ? '<span class="chip good">Paid this month</span>' : ''}</div></div>
         <div class="amt num">${noBal ? '<span class="gray-t">—</span>' : money(d.balance)}<span class="sub">balance</span></div></div>${acts.replace('data-act="edit" data-c="debts"', 'data-act="debt-edit" data-c="debts"')}</div>`;
@@ -2675,7 +2880,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       const c = Calc.goal(g, S.current);
       const p = num(g.target) ? Math.min(100, (num(g.saved) / num(g.target)) * 100) : 0;
       const reach = c.status === 'reached' ? '<span class="chip good">Goal reached 🎉</span>' : c.status === 'add-monthly' ? '<span class="chip warn">Add a monthly amount</span>' : c.months ? `<span class="chip blue">${c.months} months · by ${ymLabel(c.date)}</span>` : '';
-      return `<div class="card"><div class="item"><div class="goal-icon" aria-hidden="true">${esc(goalIcon(g))}</div><div class="main"><div class="title">${esc(g.name)}</div><div class="meta">${money(g.monthly)} a month${has(g.rate) && num(g.rate) ? ` · ${pct(g.rate)} interest` : ''}${has(sa[g.id]) ? ` · Added this month: ${money(sa[g.id])}` : ''}</div></div>
+      return `<div class="card"><div class="item"><div class="goal-icon" aria-hidden="true">${esc(goalIcon(g))}</div><div class="main"><div class="title">${esc(g.name)}${byChip(g)}</div><div class="meta">${money(g.monthly)} a month${has(g.rate) && num(g.rate) ? ` · ${pct(g.rate)} interest` : ''}${has(sa[g.id]) ? ` · Added this month: ${money(sa[g.id])}` : ''}</div></div>
         <div class="amt num">${Math.round(p)}%<span class="sub">saved</span></div></div>
         <div class="bar blue"><span style="width:${p}%"></span></div><div class="row between small"><span>${money(g.saved)} saved</span><span class="muted">Target ${money(g.target)}</span></div>
         <div class="badges" style="margin-top:8px">${reach}</div>
@@ -2751,6 +2956,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       </div></div>
       <h2>Bill comparisons</h2>
       <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Alberta typical costs</div><div class="v">Figures last updated ${ymLabel(BENCH_AS_OF)}. Only rent has a solid public figure so far; other bill types show saving tips. Kept inside the app, nothing is looked up online.</div></div></div></div></div>
+      <h2>Shared budget</h2>
+      <div class="settings-list"><div class="card">
+        <div class="setting"><div class="grow"><div class="k">Your name on this device</div><div class="v">${S.settings.me ? esc(S.settings.me) : 'Not set'}</div></div><button class="icon-btn" data-act="edit-me">Change</button></div>
+        <div class="setting"><div class="grow"><div class="k">Share with partner</div><div class="v">Makes an encrypted file of the whole budget to send with AirDrop, Messages or email.${S.sync.last ? ` Last shared or merged ${new Date(S.sync.last).toLocaleDateString('en-CA')}.` : ''}</div></div><button class="icon-btn" data-act="share-out">Share</button></div>
+        <div class="setting"><div class="grow"><div class="k">Get partner's changes</div><div class="v">Open their share file to merge their changes into yours.</div></div><button class="icon-btn" data-act="share-in">Open</button></div>
+      </div></div>
+      <p class="muted small">How it works: you each keep the budget on your own phone. Share a file after making changes; your partner opens it with "Get partner's changes", and the other way round. The newest change to each item wins, and you choose when you both changed the same thing. Setting up a second phone: open the share file there first. Nothing goes through a server.</p>
       <h2>Privacy</h2>
       <div class="settings-list"><div class="card">
         ${Vault.supported() ? `<div class="setting"><div class="grow"><div class="k">Lock the app with a passcode</div><div class="v">${lockBox ? `On (${lockBox.kind === 'phrase' ? 'passphrase' : '6-digit passcode'}). Your data is saved encrypted on this device.` : 'Off. Asks for a passcode to open the app and saves your data encrypted.'}</div></div>
@@ -3530,6 +3742,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'ics': showIcsSheet(); break;
       case 'goal-ideas': showIdeas(); break;
       case 'badge-toggle': toggleBadge(); break;
+      case 'edit-me': editMe(); break;
+      case 'share-out': shareOut(); break;
+      case 'share-in': shareIn(); break;
       case 'lock-toggle': e.preventDefault(); if (lockBox) lockDisable(); else lockSetup(); break;
       case 'lock-now': writeChain.then(lockNow); break;
       case 'autolock': S.settings.autoLockMin = +t.dataset.v; save(); render(); break;
