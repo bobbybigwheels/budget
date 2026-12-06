@@ -1,4 +1,4 @@
-MONEY PLANNER (version 1.1.1) — HOW TO PUT IT ONLINE AND INSTALL IT
+MONEY PLANNER (version 1.19.0) — HOW TO PUT IT ONLINE AND INSTALL IT
 ====================================================
 
 Money Planner is a web app. You put this folder online once (it's free),
@@ -9,6 +9,8 @@ Your budget data is saved only on the device you enter it on. Nothing is
 sent anywhere. To move your data to another device, use
 Settings > "Save a backup file", then "Restore from a backup file" on the
 other device.
+To keep a budget with a partner on two phones, use Settings > Shared budget
+(encrypted share files you swap with AirDrop, Messages or email).
 
 
 STEP 1 — PUT THE APP ONLINE (one time, about 5 minutes, free)
