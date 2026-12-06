@@ -1,5 +1,5 @@
 // Offline support: keeps a copy of the app on the device.
-const CACHE = 'money-planner-v1.19.0';
+const CACHE = 'money-planner-v1.20.0';
 const WIDGET_CACHE = 'money-planner-widget'; // small "left to spend" summary written by the app for the Windows widget
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'widgets/left-to-spend.json', 'widgets/left-to-spend-data.json'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
