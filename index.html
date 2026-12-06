@@ -208,6 +208,15 @@ body.privacy .shell, body.privacy .scrim { filter: blur(18px); }
 .mgrid .k { font-size: .76rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; font-weight: 700; }
 .mgrid .v { font-weight: 750; font-size: 1.05rem; }
 .msplit { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--gray-soft); margin: 10px 0 6px; }
+.slide-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.slide-row .range { flex: 1; min-width: 0; min-height: 44px; accent-color: var(--primary); }
+.slide-box { width: 112px; flex: 0 0 auto; }
+.slide-box input { width: 100%; box-sizing: border-box; min-height: 48px; border: 2px solid var(--line); border-radius: 12px; background: var(--field-bg); color: var(--field-ink); font: inherit; font-size: 1.05rem; padding: 0 10px; }
+:root[data-theme="dark"] .slide-box input { background: var(--surface-2); color: var(--text); }
+.slide-big { font-size: 1.15rem; font-weight: 800; margin: 12px 0 6px; }
+.slide-h { margin: 18px 0 8px; font-size: 1rem; }
+.ratechip { border: 0; cursor: pointer; min-height: 32px; font-family: inherit; }
+.ratechip[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
 details.mdetails > summary { list-style: none; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 details.mdetails > summary::-webkit-details-marker { display: none; }
 details.mdetails > summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); }
@@ -1720,11 +1729,12 @@ const Mortgage = (() => {
       const principal = r2(pay - interest);
       const afterReg = r2(bal - principal);
       let lump = 0;
-      if (afterReg > 0) {
+      const inWin = !opts.until || date <= opts.until; // opts.until: extra payments stop after this date
+      if (afterReg > 0 && inWin) {
         if (one && !one.done && date >= one.date) { one.done = true; lump += take('one', date, one.amount); }
         if (yearly && +date.slice(5, 7) === yearly.month && !yearly.doneYears[date.slice(0, 4)]) { yearly.doneYears[date.slice(0, 4)] = true; lump += take('yearly', date, yearly.amount); }
       }
-      const extra = r2(Math.min(per + lump, afterReg));
+      const extra = r2(Math.min((inWin ? per : 0) + lump, afterReg));
       bal = r2(afterReg - extra);
       rows.push({ n: k + 1, date, payment: pay, interest, principal, extra, balance: bal });
       totInt += interest; totPaid += pay + extra; totExtra += extra;
@@ -1867,7 +1877,44 @@ const Mortgage = (() => {
     const app = atDate(sch, date), diff = r2(num(balance) - app);
     return { app, diff, match: Math.abs(diff) <= 5 };
   }
-  return { effectiveRate, triggerRate, crossover, milestones, renewalWhatIf, statementCheck, taxPart, totalPayment, taxPerYear, monthlyTotal, monthlyTax, splitTotal, taxCheck, PER, FREQ_NAME, perYear, periodicRate, regularPayment, paymentOf, monthlyCost, amortLeft, dateStepper, monthsBetween, daysBetween, schedule, atDate, compare, byYear, renewal, roomThisYear, yearKey, yearSpan, penalty };
+  /* Payoff date and the "pay it off sooner" slider (1.27.0) */
+  // Amortization from a payoff (last payment) date: count the payment dates from the first one up to that date.
+  function amortFromDate(first, end, freq) {
+    if (!first || !end || end < first) return null;
+    const st = dateStepper(first, freq); let k = 0;
+    while (st(k) <= end && k < 5000) k++;
+    const months = Math.round((k * 12) / perYear(freq));
+    return { payments: k, months, years: Math.floor(months / 12), extraMonths: months % 12 };
+  }
+  // Future value on date `to` of amounts on dates, growing at `rate` a year (compounded yearly, by days).
+  const fvOn = (flows, rate, to) => r2(flows.reduce((a, f) => a + (f.date <= to && f.amount ? f.amount * Math.pow(1 + rate, daysBetween(f.date, to) / 365.25) : 0), 0));
+  // Pay extra on the mortgage vs invest it, with the same money going out on every payment date, up to the no-extra payoff date D1.
+  // plan: { perPayment, yearly: { month, amount }, until: date or null }.
+  function versusCore(m, plan) {
+    const base = schedule(m), A = schedule(m, { extraPerPayment: plan.perPayment, yearly: plan.yearly, until: plan.until });
+    if (base.error || !base.totals.payoffDate) return null;
+    const aRows = new Map(A.rows.map((r) => [r.date, r])), seen = {}, invA = [], invB = [];
+    for (const r of base.rows) {
+      let budget = 0;
+      if (!plan.until || r.date <= plan.until) {
+        budget += num(plan.perPayment);
+        if (plan.yearly && num(plan.yearly.amount) > 0 && +r.date.slice(5, 7) === +plan.yearly.month && !seen[r.date.slice(0, 4)]) { seen[r.date.slice(0, 4)] = 1; budget += num(plan.yearly.amount); }
+      }
+      const a = aRows.get(r.date), outA = a ? a.payment + a.extra : 0;
+      invA.push({ date: r.date, amount: r2(r.payment + budget - outA) }); invB.push({ date: r.date, amount: r2(budget) });
+    }
+    return { base, A, invA, invB, D1: base.totals.payoffDate };
+  }
+  function versus(m, plan, rate) {
+    const c = versusCore(m, plan); if (!c) return null;
+    const fvPay = fvOn(c.invA, rate, c.D1), fvInvest = fvOn(c.invB, rate, c.D1), diff = r2(fvInvest - fvPay);
+    let lo = 0, hi = 0.2; // break-even return, by bisection
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (fvOn(c.invB, mid, c.D1) > fvOn(c.invA, mid, c.D1)) hi = mid; else lo = mid; }
+    return { D1: c.D1, D2: c.A.totals.payoffDate, interestSaved: r2(c.base.totals.interest - c.A.totals.interest), extraPaid: c.A.totals.extra, putIn: r2(c.invB.reduce((a, f) => a + f.amount, 0)),
+      fvPay, fvInvest, diff, ahead: Math.abs(diff) <= 100 ? 'even' : diff > 0 ? 'invest' : 'pay', breakEven: Math.round(((lo + hi) / 2) * 1e4) / 1e4, notes: c.A.notes, base: c.base, A: c.A,
+      sameCash: c.base.rows.every((r, k) => Math.abs(c.invA[k].amount + (c.A.rows[k] ? c.A.rows[k].payment + c.A.rows[k].extra : 0) - (r.payment + c.invB[k].amount)) < 0.011) };
+  }
+  return { amortFromDate, versus, effectiveRate, triggerRate, crossover, milestones, renewalWhatIf, statementCheck, taxPart, totalPayment, taxPerYear, monthlyTotal, monthlyTax, splitTotal, taxCheck, PER, FREQ_NAME, perYear, periodicRate, regularPayment, paymentOf, monthlyCost, amortLeft, dateStepper, monthsBetween, daysBetween, schedule, atDate, compare, byYear, renewal, roomThisYear, yearKey, yearSpan, penalty };
 })();
 if (typeof module !== 'undefined') module.exports = Mortgage;
 
@@ -2035,12 +2082,17 @@ const Sync = (() => {
 if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.26.0';
+const APP_VERSION = '1.27.0';
 /* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
    the top of UPDATES for the new version (plain words, 2-4 items,
    no dates). The app shows the newest 5. Keep at most 10 entries;
    delete the oldest when adding past that. */
 const UPDATES = [
+  { v: '1.27.0', title: 'Mortgage: payoff date and pay it off sooner', items: [
+    'Mortgage > Edit: enter your amortization as the date it will be paid off, instead of years and months.',
+    'New "Pay it off sooner" slider on the Mortgage page: slide an extra amount, monthly or once a year, and see how much sooner it is paid off and the interest saved.',
+    '"Or invest it instead?" compares paying down the mortgage with investing the same money, at a return and for a time you choose. An estimate, not advice.',
+  ] },
   { v: '1.26.0', title: 'Mortgage: bank-accurate and easier to understand', items: [
     'Mortgage page: "Compare with my statement" checks the app against your bank, and "My rate changed" handles variable rate changes.',
     'New "How your mortgage works" card with your own numbers, and a "Renewal what-if" to see a new payment at a different rate.',
@@ -2226,6 +2278,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (!Array.isArray(mo.taxHistory)) mo.taxHistory = [];
       mo.taxRemind = mo.taxRemind === true;
       if (!Array.isArray(mo.rateHistory)) mo.rateHistory = [];
+      if (mo.amortBy !== 'date') mo.amortBy = 'years';
+      if (mo.amortEnd === undefined) mo.amortEnd = null;
       if (!Array.isArray(mo.stmtChecks)) mo.stmtChecks = [];
     }
     if (typeof S.ui.showInsights !== 'boolean') S.ui.showInsights = true;
@@ -2239,6 +2293,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     // Latest updates: last version this device has seen (per device, never merged or backed up).
     if (!Updates.valid(S.ui.seenVersion)) S.ui.seenVersion = freshInstall ? APP_VERSION : '1.22.0';
     if (typeof S.ui.whatsNewPopup !== 'boolean') S.ui.whatsNewPopup = true;
+    { const o = S.ui.mortSlide && typeof S.ui.mortSlide === 'object' ? S.ui.mortSlide : {};
+      S.ui.mortSlide = { mode: o.mode === 'yearly' ? 'yearly' : 'monthly', amount: Number.isFinite(o.amount) && o.amount > 0 ? o.amount : null,
+        month: Number.isInteger(o.month) && o.month >= 1 && o.month <= 12 ? o.month : 4, years: [5, 10, 15, 20, 25].includes(o.years) ? o.years : 'payoff',
+        rate: Number.isFinite(o.rate) && o.rate >= 0 && o.rate <= 0.15 ? o.rate : 0.06 }; }
     S.settings.badge = !!S.settings.badge;
     if (![0, 1, 5, 15].includes(S.settings.autoLockMin)) S.settings.autoLockMin = 5;
     if (!S.deleted || typeof S.deleted !== 'object' || Array.isArray(S.deleted)) S.deleted = {};
@@ -3897,6 +3955,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <div><div class="k">Renewal</div><div class="v">${mo.termEnd ? dateLabel(mo.termEnd) : '—'}</div><div class="muted small">${ren ? (ren.days >= 0 ? `in ${ren.months ? durLabel(ren.months) : `${ren.days} days`}` : 'passed') : 'Add it with Edit'}</div></div>
         <div><div class="k">Monthly cost</div><div class="v num">${money(cost)}</div><div class="muted small">${tax ? `mortgage ${money(Mortgage.monthlyCost(mo))} + tax ${money(Mortgage.monthlyTax(mo))}` : `payment × ${sch.n} ÷ 12`}</div></div>
       </div>
+      ${mo.amortBy === 'date' && mo.amortEnd && has(mo.payment) && tot.payoffDate && Math.abs(Mortgage.monthsBetween(mo.amortEnd < tot.payoffDate ? mo.amortEnd : tot.payoffDate, mo.amortEnd < tot.payoffDate ? tot.payoffDate : mo.amortEnd)) > 2 ? `<p class="muted small" style="margin:8px 0 0">Your statement says ${dateLabel(mo.amortEnd)}; at this payment it works out to ${dateLabel(tot.payoffDate)}. Check the payment and rate.</p>` : ''}
       <div class="row wrap" style="gap:8px;margin-top:12px"><button class="btn sm" data-act="mort-stmt" data-id="${esc(mo.id)}">${icon('check')} Compare with my statement</button><button class="btn sm" data-act="mort-rate" data-id="${esc(mo.id)}">${icon('edit')} My rate changed</button></div>
       <p class="muted small" style="margin:6px 0 0">${pct(mo.rate)} ${mo.compounding === 'monthly' ? 'compounded monthly' : 'compounded twice a year'} works out to ${effPct(mo)} a year. That's why Canadian and US calculators can give slightly different payments.</p>${budgetRow}</div>`;
     const whole = r2(first.payment + tax), ip = whole ? Math.round((first.interest / whole) * 100) : 0, tp = tax && whole ? Math.round((tax / whole) * 100) : 0, pp = 100 - ip - tp;
@@ -3947,7 +4006,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       (Mortgage.amortLeft(mo) > 360 ? `<div class="notice info">${icon('info')}<div>Amortization over 30 years is unusual in Canada today (insured mortgages: 25 years, or 30 for first-time buyers and new builds). Check it against your statement.</div></div>` : '') +
       (sch.triggerAt ? `<div class="notice warn">${icon('warn')}<div><b>Trigger rate reached on ${dateLabel(sch.triggerAt)}.</b> After your logged rate change, the payment no longer covers the interest. Your lender will usually raise the payment; ask them what it will be and log it with "My rate changed".</div></div>` : '') +
       (sch.capped50 ? `<div class="notice warn">${icon('warn')}<div>At this payment it would take over 50 years to pay off. Check the payment and rate.</div></div>` : '') +
-      mortTaxDupHtml() + mortLearnHtml(mo, sch) + `<div class="grid-2"><div>${split}${lump}${mortTaxCard(mo)}</div><div>${calc}${mortRenewHtml(mo)}${equity}${link}${pen}</div></div>` + mortHints() + mortNote() +
+      mortTaxDupHtml() + mortLearnHtml(mo, sch) + `<div class="grid-2"><div>${split}${lump}${mortTaxCard(mo)}</div><div>${mortSlideHtml(mo)}${calc}${mortRenewHtml(mo)}${equity}${link}${pen}</div></div>` + mortHints() + mortNote() +
       `<button class="btn block" data-act="mort-add" style="margin-top:8px">${icon('plus')} Add another mortgage</button>`;
   }
   function mortTaxDupHtml() {
@@ -3982,6 +4041,72 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         mortBillsSync(); toast('Tax part updated', { undo: true });
       },
     });
+  }
+  /* "Pay it off sooner" slider and "Or invest it instead?" (per device: S.ui.mortSlide) */
+  const slideIn = () => S.ui.mortSlide;
+  const slideMax = (mo, ms) => (ms.mode === 'yearly' ? 50000 : Math.max(2000, Math.ceil(Mortgage.monthlyCost(mo) / 100) * 100));
+  const slidePlan = (mo, ms) => {
+    const amt = num(ms.amount), n = Mortgage.perYear(mo.frequency);
+    const until = ms.years === 'payoff' ? null : (() => { const d = Calc.parseDay(mo.nextPayDate || ymd()); d.setFullYear(d.getFullYear() + +ms.years); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+    return ms.mode === 'yearly' ? { perPayment: 0, yearly: { month: +ms.month, amount: amt }, until } : { perPayment: r2((amt * 12) / n), yearly: null, until };
+  };
+  function mortSlideHtml(mo) {
+    const ms = slideIn(), max = slideMax(mo, ms), step = ms.mode === 'yearly' ? 500 : 25, v = Math.min(max, num(ms.amount));
+    const quick = [['50', '+$50 a month'], ['100', '+$100 a month'], ['250', '+$250 a month'], ['y2000', 'My tax refund every April']];
+    return `<div class="card slide-card"><strong>Pay it off sooner</strong><p class="muted small" style="margin:2px 0 10px">Slide to try an extra payment. Nothing changes until you use it in the calculator and save it as your plan.</p>
+      <div class="seg" role="group" aria-label="How often"><button data-act="ms-mode" data-m="monthly" aria-pressed="${ms.mode === 'monthly'}">Extra each month</button><button data-act="ms-mode" data-m="yearly" aria-pressed="${ms.mode === 'yearly'}">Extra once a year</button></div>
+      <div class="slide-row"><input type="range" id="msRange" class="range" data-ms="amount" min="0" max="${max}" step="${step}" value="${v}" aria-label="Extra payment" aria-valuetext="${money(v)} extra ${ms.mode === 'yearly' ? 'once a year' : 'each month'}">
+        <div class="prefix slide-box"><span>$</span><input type="text" id="msBox" inputmode="decimal" data-ms="box" value="${v ? v : ''}" placeholder="0" autocomplete="off" aria-label="Extra amount"></div></div>
+      ${ms.mode === 'yearly' ? `<div class="field" style="margin-top:8px"><label for="msMonth">Paid in</label><select id="msMonth" data-ms="month">${MONTH_OPTS.map(([k, l]) => `<option value="${k}" ${+k === +ms.month ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
+      <div class="row wrap" style="gap:6px;margin-top:8px">${quick.map(([k, l]) => `<button class="btn sm" data-act="ms-quick" data-v="${k}">${l}</button>`).join('')}</div>
+      <div id="msRes" aria-live="polite">${mortSlideRes(mo)}</div>
+      <div id="msChart">${mortSlideChart(mo)}</div>
+      <button class="btn sm" data-act="ms-use" style="margin-top:8px">${icon('check')} Use this in the calculator</button>
+      <h3 class="slide-h">Or invest it instead?</h3>
+      <div class="grid-2 tight"><div class="field"><label for="msRate">Average yearly return</label><div class="prefix suffix"><span>%</span><input type="text" id="msRate" inputmode="decimal" data-ms="rate" value="${+(num(ms.rate) * 100).toFixed(2)}" autocomplete="off"></div></div>
+        <div class="field"><label for="msYears">For how long</label><select id="msYears" data-ms="years">${[['payoff', 'Until my mortgage is paid off'], ...[5, 10, 15, 20, 25].map((y) => [String(y), `${y} years`])].map(([k, l]) => `<option value="${k}" ${String(ms.years) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+      <div class="row wrap" style="gap:6px">${[4, 6, 8].map((r) => `<button class="chip ratechip" data-act="ms-rate" data-r="${r}" aria-pressed="${Math.abs(num(ms.rate) - r / 100) < 1e-9}">${r}%</button>`).join('')}</div>
+      <div class="muted small" style="margin-top:6px">A guess. Over long periods, a mix of stocks and bonds has often averaged somewhere around 4% to 8% a year, but some years lose money. Past returns don't promise future ones.</div>
+      <div id="msInv" aria-live="polite">${mortInvestRes(mo)}</div></div>`;
+  }
+  function mortSlideRes(mo) {
+    const ms = slideIn(); if (!num(ms.amount)) return '<p class="muted small" style="margin:10px 0 0">No change yet. Slide to add an extra payment.</p>';
+    const pl = slidePlan(mo, ms), cmp = Mortgage.compare(mo, { extraPerPayment: pl.perPayment, yearly: pl.yearly, until: pl.until });
+    if (cmp.error) return '';
+    const B = cmp.withExtra, per = B.totals.extra > 0 ? r2(cmp.interestSaved / B.totals.extra) : 0;
+    const notes = cmp.notes.map((n) => n.kind === 'per' ? `Extra per payment is limited to ${money(n.allowed)} (your payment increase limit), so ${money(n.allowed)} was used instead of ${money(n.asked)}.` : `The yearly lump sum in ${n.year} was cut to ${money(n.allowed)} to stay inside your yearly limit of ${money(n.limit)}.`);
+    const uniq = [...new Set(notes)];
+    return `<div class="slide-big">${B.totals.payoffDate ? `Paid off ${dateLabel(B.totals.payoffDate)}${cmp.timeSaved > 0 ? `, <span class="good-t">${durLabel(cmp.timeSaved)} sooner</span>` : ''}` : 'Paid off in over 50 years'}</div>
+      <div class="row between small"><span>Interest saved</span><b class="num good-t">${money(cmp.interestSaved)}</b></div>
+      <div class="row between small"><span>Extra you'd put in</span><span class="num">${money(B.totals.extra)}</span></div>
+      ${per ? `<div class="small">Each extra dollar saves about <b>${money(per)}</b> in interest.</div>` : ''}
+      ${uniq.length ? `<div class="notice warn" style="margin-top:8px">${icon('warn')}<div>${uniq.slice(0, 2).map(esc).join('<br>')}</div></div>` : ''}`;
+  }
+  function mortSlideChart(mo) {
+    const ms = slideIn(); if (!num(ms.amount)) return '';
+    const pl = slidePlan(mo, ms), A = Mortgage.schedule(mo), B = Mortgage.schedule(mo, { extraPerPayment: pl.perPayment, yearly: pl.yearly, until: pl.until });
+    if (A.error || B.error) return '';
+    const yrs = Mortgage.byYear(A), yb = new Map(Mortgage.byYear(B).map((g) => [g.year, g.balance]));
+    return `<div style="margin-top:8px">${lineChart([{ name: 'Without extra', color: 'var(--c2)', values: [A.startBalance, ...yrs.map((g) => g.balance)], dash: true }, { name: 'With extra', color: 'var(--c1)', values: [B.startBalance, ...yrs.map((g) => (yb.has(g.year) ? yb.get(g.year) : 0))], bold: true }], ['Now', ...yrs.map((g) => g.year)], { label: 'Balance without and with the extra payment' })}</div>`;
+  }
+  function mortInvestRes(mo) {
+    const ms = slideIn(); if (!num(ms.amount)) return '<p class="muted small" style="margin:8px 0 0">Slide an extra amount to compare.</p>';
+    const v = Mortgage.versus(mo, slidePlan(mo, ms), num(ms.rate)); if (!v) return '';
+    const big = Math.max(v.fvPay, v.fvInvest, 1), r = `${+(num(ms.rate) * 100).toFixed(2)}%`;
+    const bar = (label, val, cls) => `<div class="small" style="margin-top:8px">${label}: <b class="num">${money(val)}</b></div><div class="bar ${cls}" aria-hidden="true"><span style="width:${Math.max(2, (val / big) * 100)}%"></span></div>`;
+    return `<p class="small" style="margin:10px 0 0">Invested instead, the ${money(v.putIn)} you'd put in would grow to about <b>${money(v.fvInvest)}</b> by ${dateLabel(v.D1)}.</p>
+      <p class="small" style="margin:6px 0 0">Paid on the mortgage, you'd be mortgage-free on ${v.D2 ? dateLabel(v.D2) : '—'}; then investing your old payment until ${dateLabel(v.D1)} would grow to about <b>${money(v.fvPay)}</b>.</p>
+      <div role="img" aria-label="By ${dateLabel(v.D1)}: paying down the mortgage first ${money(v.fvPay)}, investing instead ${money(v.fvInvest)}">${bar('Pay down the mortgage first', v.fvPay, '')}${bar('Invest instead', v.fvInvest, 'blue')}</div>
+      <p class="small" style="margin:8px 0 0;font-weight:700">${v.ahead === 'even' ? `At ${r} a year, they come out about even.` : v.ahead === 'invest' ? `At ${r} a year, investing comes out about ${money(Math.abs(v.diff))} ahead.` : `At ${r} a year, paying down the mortgage comes out about ${money(Math.abs(v.diff))} ahead.`}</p>
+      <p class="small" style="margin:4px 0 0">Break-even: investing has to earn more than about <b>${+(v.breakEven * 100).toFixed(2)}%</b> a year (after any tax) to beat paying down this mortgage.</p>
+      <p class="muted small" style="margin:8px 0 0">Paying down your mortgage is a sure, tax-free saving at your mortgage rate. Market returns go up and down and can be taxed outside a TFSA or RRSP. Keep an emergency fund first. This is an estimate to help you think it through, not advice.</p>`;
+  }
+  function mortSlideUpdate(full) {
+    const mo = curMort(); if (!mo) return;
+    const set = (id, h) => { const el = document.getElementById(id); if (el) el.innerHTML = h; };
+    set('msRes', mortSlideRes(mo)); set('msInv', mortInvestRes(mo));
+    const rg = document.getElementById('msRange'); if (rg) rg.setAttribute('aria-valuetext', `${money(num(slideIn().amount))} extra ${slideIn().mode === 'yearly' ? 'once a year' : 'each month'}`);
+    if (full) { set('msChart', mortSlideChart(mo)); save(); }
   }
   const effPct = (mo) => `${+(Mortgage.effectiveRate(mo.rate, mo.compounding) * 100).toFixed(4)}%`;
   const renRate = (mo) => (mortRen[mo.id] && has(mortRen[mo.id].rate) ? mortRen[mo.id].rate : num(mo.rate));
@@ -4115,8 +4240,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       { k: 'frequency', label: 'How often you pay', type: 'select', options: Object.entries(Mortgage.FREQ_NAME) },
       { k: 'payment', label: 'Regular payment (principal + interest)', type: 'money', hint: "Only the part that pays the mortgage. Don't include property tax, life or disability insurance, or anything else your lender adds (enter the tax part below). If your statement shows one total, it usually lists these parts underneath. Leave blank to work it out from the amortization left." },
       { k: 'nextPayDate', label: 'Next payment date', type: 'date', req: true },
-      { k: 'amortYears', label: 'Amortization left: years', type: 'int', hint: 'Amortization = how long until the whole mortgage is paid off. Your statement shows it. New insured mortgages: 25 years max (30 for first-time buyers and new builds).' },
-      { k: 'amortMonths', label: 'Amortization left: extra months', type: 'int', ph: '0 to 11' },
+      { k: 'amortBy', label: 'Enter amortization as', type: 'select', options: [['years', 'Years and months'], ['date', 'The date it will be paid off']] },
+      { k: 'amortEnd', label: 'Paid off on (last payment date)', type: 'date', showIf: 'amortBy=date', hint: 'Your statement may call it the amortization end date or the payoff date.' },
+      { k: 'amortYears', label: 'Amortization left: years', type: 'int', showIf: 'amortBy=years', hint: 'Amortization = how long until the whole mortgage is paid off. Your statement shows it. New insured mortgages: 25 years max (30 for first-time buyers and new builds).' },
+      { k: 'amortMonths', label: 'Amortization left: extra months', type: 'int', ph: '0 to 11', showIf: 'amortBy=years' },
       { k: 'termStart', label: 'Term start date (optional)', type: 'date', hint: 'When this term began. Used for the mortgage-year prepayment limit and the penalty estimate.' },
       { k: 'termEnd', label: 'Renewal date (end of term)', type: 'date', hint: 'Term = how long your rate is locked in, often 5 years. Renewal = when it ends and you sign for a new rate.' },
       { section: 'Prepayment limits' },
@@ -4142,11 +4269,19 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const values = mo ? { ...mo } : { name: 'Mortgage', rateType: 'fixed', compounding: 'semi', frequency: 'monthly', prepayPct: 0.15, prepayIncreasePct: 0.15, prepayYear: 'calendar', open: false };
     values._inb = mo ? Calc.inBudget(mo) : true;
     values._taxMode = 'split';
+    values.amortBy = values.amortBy === 'date' ? 'date' : 'years';
     values._bill = linked ? linked.id : guess ? guess.id : 'new';
     values.homeAssetId = mo && mo.homeAssetId && homes.some((a) => a.id === mo.homeAssetId) ? mo.homeAssetId : !mo && homes.length === 1 ? homes[0].id : '';
     openForm({
       title: mo ? 'Edit mortgage' : 'Add my mortgage', fields, values, saveLabel: mo ? 'Save' : 'Add', undoLabel: mo ? 'Edit' : 'Add',
       onSave: (out) => {
+        if (out.amortBy === 'date') {
+          if (!out.amortEnd) return 'amortEnd|Pick the date of the last payment, or switch back to years and months.';
+          if (!out.nextPayDate || out.amortEnd <= out.nextPayDate) return 'amortEnd|The payoff date must be after the next payment date.';
+          if (Mortgage.monthsBetween(out.nextPayDate, out.amortEnd) > 480) return 'amortEnd|Check the date; that is more than 40 years away.';
+          const a = Mortgage.amortFromDate(out.nextPayDate, out.amortEnd, out.frequency);
+          out.amortYears = a.years; out.amortMonths = a.extraMonths;
+        } else { out.amortBy = 'years'; if (mo && mo.amortEnd) out.amortEnd = mo.amortEnd; }
         if (out.taxIncluded) {
           if (!(num(out.taxPerPayment) > 0)) return 'taxPerPayment|Enter the tax part of each payment, or turn this off.';
           if (out._taxMode === 'total') {
@@ -4190,6 +4325,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     });
     const f = sheetOpen && sheetOpen.querySelector('#theForm');
     if (f && f.elements.rateType) f.elements.rateType.addEventListener('change', (e) => { f.elements.compounding.value = e.target.value === 'variable' ? 'monthly' : 'semi'; });
+    // Payoff date: a live "That's N years M months" line under the date.
+    const box = f && f.querySelector('[data-f="amortEnd"]');
+    if (box) {
+      const ln = document.createElement('div'); ln.className = 'hint'; ln.setAttribute('aria-live', 'polite'); box.appendChild(ln);
+      const upd = () => { const a = Mortgage.amortFromDate(f.elements.nextPayDate.value, f.elements.amortEnd.value, f.elements.frequency.value); ln.textContent = a ? `That's ${durLabel(a.months)} of payments (${a.payments} payments).` : ''; };
+      ['input', 'change'].forEach((ev) => f.addEventListener(ev, (e) => { if (['amortEnd', 'nextPayDate', 'frequency'].includes(e.target.name)) upd(); }));
+      upd();
+    }
   }
   // Cost to break the mortgage (estimate only).
   function mortPenHtml(mo) {
@@ -5335,6 +5478,15 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'mort-inbudget': e.preventDefault(); toggleInBudget('mortgages', t.dataset.id); break;
       case 'mort-add': mortForm(); break;
       case 'mort-stmt': mortStmtForm(t.dataset.id); break;
+      case 'ms-mode': { const ms = slideIn(); if (ms.mode !== t.dataset.m) { ms.mode = t.dataset.m === 'yearly' ? 'yearly' : 'monthly'; ms.amount = null; save(); render(); } break; }
+      case 'ms-quick': { const ms = slideIn(), v = t.dataset.v; if (v[0] === 'y') { ms.mode = 'yearly'; ms.month = 4; ms.amount = +v.slice(1); } else { ms.mode = 'monthly'; ms.amount = +v; } save(); render(); break; }
+      case 'ms-rate': slideIn().rate = +t.dataset.r / 100; save(); render(); break;
+      case 'ms-use': {
+        const mo = curMort(); if (!mo) break; const ms = slideIn(), c = calcIn(mo), pl = slidePlan(mo, ms);
+        if (ms.mode === 'yearly') { c.yAmt = num(ms.amount) || null; c.yMonth = String(ms.month); } else c.extra = pl.perPayment || null;
+        render(); const el = document.getElementById(ms.mode === 'yearly' ? 'mcYAmt' : 'mcExtra'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
+        toast('Copied to the calculator. Tap Save as my plan to keep it.'); break;
+      }
       case 'mort-stmt-use': mortStmtUse(); break;
       case 'mort-rate': mortRateForm(t.dataset.id); break;
       case 'tax-dup': taxDupFix(t.dataset.k, t.dataset.id); break;
@@ -5442,6 +5594,17 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (i < list.length - 1) list[i + 1].focus(); else saveInlineDebt(true);
   });
   // Mortgage calculator: results update as you type (the rest of the page is left alone so the keyboard stays up).
+  // Slider card: results update while sliding or typing; the chart and saving wait for 'change'.
+  ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => {
+    const k = e.target && e.target.dataset && e.target.dataset.ms; if (!k) return;
+    const ms = slideIn(), full = ev === 'change';
+    if (k === 'amount') { ms.amount = +e.target.value || null; const b = document.getElementById('msBox'); if (b && document.activeElement !== b) b.value = ms.amount || ''; }
+    else if (k === 'box') { const v = parseMoney(e.target.value); if (v === null || (!Number.isNaN(v) && v >= 0)) { ms.amount = v || null; const rg = document.getElementById('msRange'); if (rg) rg.value = Math.min(+rg.max, num(v)); } }
+    else if (k === 'month') ms.month = +e.target.value || 4;
+    else if (k === 'years') ms.years = e.target.value === 'payoff' ? 'payoff' : +e.target.value;
+    else if (k === 'rate') { const v = parsePct(e.target.value); if (v !== null && !Number.isNaN(v) && v >= 0 && v <= 0.15) ms.rate = v; else if (!full) return; }
+    mortSlideUpdate(full || k === 'month' || k === 'years');
+  }));
   // "How your mortgage works" opens by itself only the first time.
   document.addEventListener('toggle', (e) => { if (e.target && e.target.dataset && e.target.dataset.learn && !S.ui.mortLearnSeen) { S.ui.mortLearnSeen = true; save(); } }, true);
   // Renewal what-if: only its result updates while typing.
