@@ -208,7 +208,7 @@ body.privacy .shell, body.privacy .scrim { filter: blur(18px); }
 .mgrid .k { font-size: .76rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; font-weight: 700; }
 .mgrid .v { font-weight: 750; font-size: 1.05rem; }
 .msplit { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--gray-soft); margin: 10px 0 6px; }
-.msplit .i { background: var(--bad); } .msplit .p { background: var(--good); }
+.msplit .i { background: var(--bad); } .msplit .p { background: var(--good); } .msplit .t { background: var(--muted); }
 table.mcompare { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; }
 table.mcompare th, table.mcompare td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; font-size: .9rem; }
 table.mcompare th:first-child, table.mcompare th[scope=row] { text-align: left; font-weight: 600; }
@@ -1507,7 +1507,7 @@ const BENCH_AS_OF = '2025-12';
 const BILL_TYPES = [
   ['rent', 'Rent'], ['mortgage', 'Mortgage'], ['electricity', 'Electricity'], ['gas', 'Natural gas'], ['water', 'Water, sewer, waste'],
   ['internet', 'Internet'], ['mobile', 'Mobile phone'], ['homeins', 'Home insurance'], ['tenantins', 'Tenant insurance'],
-  ['carins', 'Car insurance'], ['streaming', 'Streaming'], ['other', 'Other'],
+  ['carins', 'Car insurance'], ['proptax', 'Property tax'], ['streaming', 'Streaming'], ['other', 'Other'],
 ];
 const ALBERTA_BENCHMARKS = {
   rent: { low: 1603, high: 1914, unit: 'month', label: 'Average 2-bedroom apartment rent: Edmonton $1,603, Calgary $1,914', source: 'CMHC Rental Market Report (October 2025 survey, purpose-built apartments)', url: 'https://www.cmhc-schl.gc.ca/professionals/housing-markets-data-and-research/market-reports/rental-market-reports-major-centres', asOf: '2025-10', note: 'Rents vary a lot with size, age and area. A 1-bedroom is usually less; houses and newer buildings more.' },
@@ -1522,6 +1522,7 @@ const BILL_TIPS = {
   mobile: ['Compare with the smaller brands (Koodo, Fido, Public Mobile and others) on the same networks.', 'Ask for a better plan when your contract or promo ends.'],
   homeins: ['Get quotes from 2 or 3 insurers or a broker every year or two.', 'Bundling home and car, or a higher deductible, can lower the price.'],
   tenantins: ['Tenant insurance is usually cheap; bundling with car insurance often saves more.', 'Check your coverage amount matches what you own.'],
+  proptax: ['If your lender pays it through your mortgage, check the yearly tax account statement against the city bill.', 'Calgary and Edmonton offer monthly instalment plans (TIPP / Monthly Payment Plan) if you pay the city yourself.'],
   carins: ['Get quotes from a broker at renewal; prices differ a lot between insurers.', 'Ask about discounts for winter tires, bundling or low mileage.'],
   streaming: ['Rotate subscriptions: keep one or two at a time and switch when you finish a show.', 'Check for ad-supported plans or bundles with your phone or internet.'],
 };
@@ -1530,6 +1531,7 @@ function guessBillType(name) {
   const n = String(name || '').toLowerCase();
   const t = (re) => re.test(n);
   if (t(/mortgage/)) return 'mortgage';
+  if (t(/property tax|city tax|municipal tax|\btaxes\b|tipp/)) return 'proptax';
   if (t(/\brent\b|landlord|apartment/)) return 'rent';
   if (t(/tenant/)) return 'tenantins';
   if (t(/insur|intact|aviva|wawanesa|td ins|belair|ama ins|cooperators|co-operators/)) return t(/car|auto|vehicle/) ? 'carins' : t(/home|house|condo/) ? 'homeins' : 'carins';
@@ -1800,7 +1802,25 @@ const Mortgage = (() => {
     else { estimate = Math.max(three, ird); rule = ird > three ? 'ird' : 'three'; }
     return { monthsLeft, three, ird, estimate, rule };
   }
-  return { PER, FREQ_NAME, perYear, periodicRate, regularPayment, paymentOf, monthlyCost, amortLeft, dateStepper, monthsBetween, daysBetween, schedule, atDate, compare, byYear, renewal, roomThisYear, yearKey, yearSpan, penalty };
+  /* Property tax collected with the payment (1.25.0). `payment` / paymentOf() is ALWAYS the mortgage part only
+     (principal + interest); nothing in schedule(), compare(), limits or the penalty ever sees the tax. */
+  const taxPart = (m) => (m && m.taxIncluded && has(m.taxPerPayment) && num(m.taxPerPayment) > 0 ? r2(num(m.taxPerPayment)) : 0);
+  const totalPayment = (m) => r2(paymentOf(m) + taxPart(m));
+  const taxPerYear = (m) => r2(taxPart(m) * perYear(m.frequency));
+  const monthlyTotal = (m) => r2((totalPayment(m) * perYear(m.frequency)) / 12);
+  const monthlyTax = (m) => r2(monthlyTotal(m) - monthlyCost(m)); // so mortgage + tax always adds up to the total exactly
+  // "My statement shows one total": the mortgage part is total - tax. Returns null when the tax is bigger than the total.
+  const splitTotal = (total, tax) => (num(tax) > num(total) || num(tax) < 0 ? null : r2(num(total) - num(tax)));
+  // Will the lender's tax account have enough when the city bill is due? Counts payments from today to taxDue.
+  function taxCheck(m, today) {
+    if (!taxPart(m) || !has(m.taxYearly) || !m.taxDue || !m.nextPayDate) return null;
+    const step = dateStepper(m.nextPayDate, m.frequency);
+    let k = 0, payments = 0;
+    for (let d = step(0); d <= m.taxDue && k < 2000; d = step(++k)) if (d >= today) payments++;
+    const collected = r2(num(m.taxBalance) + taxPart(m) * payments), diff = r2(collected - num(m.taxYearly));
+    return { payments, collected, yearly: r2(num(m.taxYearly)), shortBy: diff < -0.005 ? r2(-diff) : 0, extra: diff > 0.005 ? diff : 0, ok: Math.abs(diff) <= 0.005 };
+  }
+  return { taxPart, totalPayment, taxPerYear, monthlyTotal, monthlyTax, splitTotal, taxCheck, PER, FREQ_NAME, perYear, periodicRate, regularPayment, paymentOf, monthlyCost, amortLeft, dateStepper, monthsBetween, daysBetween, schedule, atDate, compare, byYear, renewal, roomThisYear, yearKey, yearSpan, penalty };
 })();
 if (typeof module !== 'undefined') module.exports = Mortgage;
 
@@ -1968,12 +1988,17 @@ const Sync = (() => {
 if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.24.0';
+const APP_VERSION = '1.25.0';
 /* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
    the top of UPDATES for the new version (plain words, 2-4 items,
    no dates). The app shows the newest 5. Keep at most 10 entries;
    delete the oldest when adding past that. */
 const UPDATES = [
+  { v: '1.25.0', title: 'Property tax in the mortgage payment', items: [
+    'Mortgage > Edit: turn on "Property tax is in my payment" if your lender collects it. Your payoff date and interest still use only the mortgage part.',
+    'The linked bill now shows mortgage + property tax, and the app warns you if the tax is also counted somewhere else, with a one-tap fix.',
+    'New "Property tax account" card: checks if the account will cover the city bill, and keeps a history when the tax part changes.',
+  ] },
   { v: '1.24.0', title: 'Choose what Insights shows', items: [
     'Settings > Insights: turn each part of the Insights page on or off, and each small Insights card on Spending, Bills, Debts and Savings.',
     'On the Insights page, tap "Choose what shows" to get there quickly.',
@@ -2143,6 +2168,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (!['fixed', 'variable'].includes(mo.rateType)) mo.rateType = mo.compounding === 'monthly' ? 'variable' : 'fixed';
       if (!['calendar', 'anniversary'].includes(mo.prepayYear)) mo.prepayYear = 'calendar';
       mo.open = mo.open === true;
+      mo.taxIncluded = mo.taxIncluded === true;
+      for (const k of ['taxPerPayment', 'taxYearly', 'taxDue', 'taxBalance']) if (mo[k] === undefined) mo[k] = null;
+      if (!Array.isArray(mo.taxHistory)) mo.taxHistory = [];
+      mo.taxRemind = mo.taxRemind === true;
     }
     if (typeof S.ui.showInsights !== 'boolean') S.ui.showInsights = true;
     { // Insights parts on/off (1.24.0). The old single switch turned off the four page cards; carry that over once.
@@ -3437,6 +3466,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (!mo.termEnd || (onlyId && onlyId !== 'ren:' + mo.id)) continue;
       ev.push({ uid: `renew-${mo.id}@money-planner`, date: mo.termEnd, summary: `Mortgage renewal: ${mo.name}`, description: `Your mortgage term ends${mo.lender ? ` with ${mo.lender}` : ''}. Compare offers before you sign.\nFrom Money Planner`, alarms: [120, 30], label: `${mo.name} renewal`, when: `${dateLabel(mo.termEnd)}, reminders 120 and 30 days before` });
     }
+    // Property tax paid by the lender: optional all-day reminder to check the tax account (not a bill, so no duplicate).
+    if (!onlyId) for (const mo of S.mortgages) if (mo.taxRemind && Mortgage.taxPart(mo) && mo.taxDue) ev.push({ uid: `proptax-${mo.id}@money-planner`, date: mo.taxDue, summary: 'Property tax paid by lender (check your tax account)', description: `${mo.lender || 'Your lender'} pays the city from your property tax account.\nFrom Money Planner`, label: 'Property tax (paid by lender)', when: dateLabel(mo.taxDue) });
     // calItems debt minimums too
     if (!onlyId) for (const d of budgetDebts().filter((x) => has(x.name) && has(x.due))) ev.push({ uid: `${d.id}@money-planner`, date: at(num(d.due)), summary: `Bill: ${d.name} minimum (${money(d.minimum)})`, description: `Minimum payment: ${money(d.minimum)}\nFrom Money Planner`, rrule: Ics.monthlyRule(num(d.due)), label: `${d.name} (min payment)`, when: `Every month on the ${ordinal(d.due)}` });
     return { ev, skipped };
@@ -3497,8 +3528,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const cards = orderedCards('bills', sorted, (b, acts) => {
       const od = isOverdue(b.due, b.paid);
       const pc = payChip(b) + (b.irregId ? `<span class="chip blue">${(() => { const it = S.irregular.find((x) => x.id === b.irregId); return it ? (+it.every === 12 ? 'Yearly' : EVERY(it.every)) : 'Yearly'; })()}</span>` : '') + (b.mortId && mortOf(b.mortId) ? '<span class="chip blue">Mortgage</span>' : '') + (billOff(b) ? '<span class="chip offchip">Not in budget</span>' : '');
-      return `<div class="card"><div class="item"><div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}${byChip(b)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div>${pc ? `<div class="badges">${pc}</div>` : ''}</div>
-        <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${reorderOn === 'bills' ? '' : benchLine(b)}${reorderOn === 'bills' || !has(b.due) ? acts : acts.replace('<div class="item-actions">', `<div class="item-actions"><button class="icon-btn" data-act="ics-one" data-id="${b.irregId ? 'irr:' + b.irregId : b.id}" aria-label="Add ${esc(b.name)} to calendar">${icon('calplus')} Calendar</button>`)}</div>`;
+      const bmo = b.mortId && mortOf(b.mortId), split = bmo && Mortgage.taxPart(bmo) ? `<div class="meta">Mortgage ${money(Mortgage.monthlyCost(bmo))} + property tax ${money(Mortgage.monthlyTax(bmo))} a month</div>` : '';
+      const dupB = taxViaMort() && isTaxBill(b) ? taxDupNote(b, 'bill') : '';
+      return `<div class="card"><div class="item"><div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}${byChip(b)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div>${split}${pc ? `<div class="badges">${pc}</div>` : ''}</div>
+        <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${reorderOn === 'bills' ? '' : dupB + benchLine(b)}${reorderOn === 'bills' || !has(b.due) ? acts : acts.replace('<div class="item-actions">', `<div class="item-actions"><button class="icon-btn" data-act="ics-one" data-id="${b.irregId ? 'irr:' + b.irregId : b.id}" aria-label="Add ${esc(b.name)} to calendar">${icon('calplus')} Calendar</button>`)}</div>`;
     });
     const sortSeg = list.length > 1 ? `<div class="seg" role="group" aria-label="Sort bills"><button data-act="billsort" data-m="due" aria-pressed="${!mine}">By due date</button><button data-act="billsort" data-m="mine" aria-pressed="${mine}">My order</button></div>` : '';
     return head('Bills', 'Fixed bills that are about the same every month', `<div class="reorder-tools">${sortSeg}${reorderBtn('bills', list.length)}</div>`) + reorderNote('bills', ' Bills now show in <b>My order</b>.') + addBtn('bills', 'Add a bill') +
@@ -3515,7 +3548,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const cards = orderedCards('irregular', list, (it, acts) => {
       const per = Calc.setAsidePerMonth(it, ym), p = num(it.amount) ? Math.min(100, (num(it.set) / num(it.amount)) * 100) : 0, off = !Calc.inBudget(it);
       return `<div class="card ${off ? 'off' : ''}"><div class="item">${reorderOn === 'irregular' ? '' : inbCheck('irregular', it)}<div class="main"><div class="title">${esc(it.name)}</div><div class="meta">${EVERY(it.every)} · next due ${dateLabel(it.nextDue)}</div>${off ? '<div class="badges"><span class="chip offchip">Not in budget</span></div>' : ''}</div><div class="amt num">${money(it.amount)}</div></div>
-        <div class="bar blue" role="img" aria-label="${Math.round(p)}% set aside"><span style="width:${p}%"></span></div><div class="row between small"><span>${money(it.set, { blank: '$0.00' })} set aside</span><span class="${per || off ? '' : 'good-t'}" style="font-weight:650">${off ? 'Not counted' : per ? `Set aside ${money(per)} a month` : 'Fully set aside'}</span></div>${acts}</div>`;
+        <div class="bar blue" role="img" aria-label="${Math.round(p)}% set aside"><span style="width:${p}%"></span></div><div class="row between small"><span>${money(it.set, { blank: '$0.00' })} set aside</span><span class="${per || off ? '' : 'good-t'}" style="font-weight:650">${off ? 'Not counted' : per ? `Set aside ${money(per)} a month` : 'Fully set aside'}</span></div>${reorderOn !== 'irregular' && taxViaMort() && isTaxIrreg(it) ? taxDupNote(it, 'irreg') : ''}${acts}</div>`;
     });
     return `<h2 style="margin-top:28px">Yearly and irregular costs</h2><p class="muted small" style="margin-top:-6px">Costs that don't come every month, like car insurance, registration or memberships. Each one shows up as a bill in the month it's due. Untick one to leave it out of your budget without deleting it.</p>
       <div class="row wrap" style="gap:8px;margin-bottom:10px"><button class="btn primary grow" data-act="add" data-c="irregular">${icon('plus')} Add a yearly cost</button>${reorderBtn('irregular', list.length)}</div>${reorderNote('irregular')}
@@ -3697,7 +3730,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const t = todayYm();
     for (const [ym, m] of Object.entries(S.months)) {
       if (ym < t || !Array.isArray(m.bills)) continue;
-      for (const b of m.bills) { if (!b.mortId) continue; const mo = mortOf(b.mortId); if (!mo) { delete b.mortId; continue; } const c = Mortgage.monthlyCost(mo); if (c > 0 && !b.paid) b.planned = c; }
+      for (const b of m.bills) { if (!b.mortId) continue; const mo = mortOf(b.mortId); if (!mo) { delete b.mortId; continue; } const c = Mortgage.monthlyTotal(mo); if (c > 0 && !b.paid) b.planned = c; }
     }
   }
   // Link a mortgage to a bill in the month being viewed and later months: billId = an existing bill, 'new' = make one, '' = unlink.
@@ -3705,7 +3738,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const months = Object.keys(S.months).filter((ym) => ym >= S.current);
     for (const ym of months) for (const b of S.months[ym].bills || []) if (b.mortId === mo.id && b.id !== billId) delete b.mortId;
     if (!billId) return;
-    const cost = Mortgage.monthlyCost(mo), due = mo.nextPayDate && mo.frequency === 'monthly' ? +mo.nextPayDate.slice(8, 10) : null;
+    const cost = Mortgage.monthlyTotal(mo), due = mo.nextPayDate && mo.frequency === 'monthly' ? +mo.nextPayDate.slice(8, 10) : null;
     if (billId === 'new') {
       if (!M()) return;
       const id = uid('b');
@@ -3713,6 +3746,26 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       return;
     }
     for (const ym of months) for (const b of S.months[ym].bills || []) if (b.id === billId) { b.mortId = mo.id; if (!b.paid && cost > 0) b.planned = cost; }
+  }
+  /* Property tax: anything else in the budget that looks like the same tax, while a mortgage collects it. */
+  const TAX_RE = /property tax|city tax|municipal tax|\btaxes\b|tipp/i;
+  const taxViaMort = () => S.mortgages.some((mo) => mo.taxIncluded && Mortgage.taxPart(mo) > 0 && Calc.inBudget(mo));
+  const isTaxIrreg = (it) => Calc.inBudget(it) && TAX_RE.test(String(it.name || ''));
+  const isTaxBill = (b) => !b.mortId && !b.irregId && (b.btype === 'proptax' || (!b.btype && TAX_RE.test(String(b.name || ''))));
+  function taxDupes() {
+    if (!taxViaMort()) return { irreg: [], bills: [] };
+    return { irreg: S.irregular.filter(isTaxIrreg), bills: M() ? M().bills.filter(isTaxBill) : [] };
+  }
+  const taxDupNote = (it, kind) => `<div class="notice warn" style="margin:8px 0 0">${icon('warn')}<div><b>Property tax is already paid through your mortgage.</b> Counting it here too would count it twice.
+    <div style="margin-top:6px"><button class="btn sm" data-act="tax-dup" data-k="${kind}" data-id="${esc(it.id)}">${kind === 'irreg' ? 'Leave it out of my budget' : `Remove it from ${esc(ymLabel(S.current))} on`}</button></div></div></div>`;
+  function taxDupFix(kind, id) {
+    withUndo('Fix', () => {
+      if (kind === 'irreg') { const it = S.irregular.find((x) => x.id === id); if (!it) return false; it.off = true; return; }
+      let n = 0;
+      for (const [ym, m] of Object.entries(S.months)) if (ym >= S.current && Array.isArray(m.bills)) { const k = m.bills.findIndex((b) => b.id === id); if (k >= 0) { m.bills.splice(k, 1); n++; } }
+      if (!n) return false;
+    });
+    save(); render(); toast(kind === 'irreg' ? 'Left out of your budget' : 'Bill removed', { undo: true });
   }
   const mortHints = () => `<div class="card"><strong>Words to know</strong><ul class="help small" style="padding-left:18px;margin:6px 0 0">
       <li><b>Amortization:</b> how long until the whole mortgage is paid off, often 25 years at the start.</li>
@@ -3757,7 +3810,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const renNote = !ren ? '' : ren.level === 'past' ? `<div class="notice bad">${icon('warn')}<div><b>Renewal date has passed.</b> Update the renewal date and rate from your new mortgage papers.</div></div>`
       : ren.level === 'red' ? `<div class="notice bad">${icon('warn')}<div><b>Renewal in ${ren.days} day${ren.days === 1 ? '' : 's'}.</b> Your lender must send the renewal offer at least 21 days before. Sign it or compare offers now so you don't roll into a higher rate.</div></div>`
       : ren.level === 'amber' ? `<div class="notice warn">${icon('warn')}<div><b>Renewal coming up</b> on ${dateLabel(mo.termEnd)}. Most lenders send an offer about 120 days ahead (federally regulated lenders must send it at least 21 days before). At renewal you can pay down any amount or switch lenders with no penalty, and a straight switch needs no new stress test.</div></div>` : '';
-    const linked = mortBills(mo), cost = Mortgage.monthlyCost(mo);
+    const linked = mortBills(mo), cost = Mortgage.monthlyTotal(mo), tax = Mortgage.taxPart(mo);
     const budgetText = off ? 'Left out of Overview, Bills totals, the Bill Calendar and the calendar file. Still counted in Net worth.'
       : !M() ? `Start ${ymLabel(S.current)} to link it to a bill.`
       : linked.length ? `${money(cost)} a month is counted through the bill <b>${esc(linked[0].name)}</b>.` : `Not linked to a bill yet, so it isn't in your monthly numbers. Link it below.`;
@@ -3774,21 +3827,21 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <div class="big num">${money(mo.balance)}</div><div class="muted small">balance owing</div>
       <div class="mgrid">
         <div><div class="k">Rate</div><div class="v">${pct(mo.rate)}</div><div class="muted small">${rateLine(mo)}</div></div>
-        <div><div class="k">Payment</div><div class="v num">${money(sch.payment)}</div><div class="muted small">${Mortgage.FREQ_NAME[mo.frequency]}${has(mo.payment) ? '' : ' (worked out)'}</div></div>
+        <div><div class="k">Payment</div><div class="v num">${money(r2(sch.payment + tax))}</div><div class="muted small">${tax ? `mortgage ${money(sch.payment)} + property tax ${money(tax)} · ` : ''}${Mortgage.FREQ_NAME[mo.frequency]}${has(mo.payment) ? '' : ' (worked out)'}</div></div>
         <div><div class="k">Paid off</div><div class="v">${tot.payoffDate ? dateLabel(tot.payoffDate) : 'Over 50 years'}</div><div class="muted small">${left !== null ? `in about ${durLabel(left)}` : ''}</div></div>
         <div><div class="k">Interest left to pay</div><div class="v num">${money(tot.interest)}</div><div class="muted small">if nothing changes</div></div>
         <div><div class="k">Renewal</div><div class="v">${mo.termEnd ? dateLabel(mo.termEnd) : '—'}</div><div class="muted small">${ren ? (ren.days >= 0 ? `in ${ren.months ? durLabel(ren.months) : `${ren.days} days`}` : 'passed') : 'Add it with Edit'}</div></div>
-        <div><div class="k">Monthly cost</div><div class="v num">${money(cost)}</div><div class="muted small">payment × ${sch.n} ÷ 12</div></div>
+        <div><div class="k">Monthly cost</div><div class="v num">${money(cost)}</div><div class="muted small">${tax ? `mortgage ${money(Mortgage.monthlyCost(mo))} + tax ${money(Mortgage.monthlyTax(mo))}` : `payment × ${sch.n} ÷ 12`}</div></div>
       </div>${budgetRow}</div>`;
-    const ip = first.payment ? Math.round((first.interest / first.payment) * 100) : 0;
+    const whole = r2(first.payment + tax), ip = whole ? Math.round((first.interest / whole) * 100) : 0, tp = tax && whole ? Math.round((tax / whole) * 100) : 0, pp = 100 - ip - tp;
     const years = Mortgage.byYear(sch), shown = mortAllYears ? years : years.slice(0, 5);
     const split = `<div class="card"><strong>Where each payment goes</strong>
-      <div class="muted small" style="margin-top:2px">Next payment, ${dateLabel(first.date)}: ${money(first.payment)}</div>
-      <div class="msplit" role="img" aria-label="${ip}% interest, ${100 - ip}% principal"><span class="i" style="width:${ip}%"></span><span class="p" style="width:${100 - ip}%"></span></div>
-      <div class="row between small"><span><span class="dot" style="background:var(--bad)"></span>Interest ${money(first.interest)} (${ip}%)</span><span><span class="dot" style="background:var(--good)"></span>Principal ${money(first.principal)} (${100 - ip}%)</span></div>
+      <div class="muted small" style="margin-top:2px">Next payment, ${dateLabel(first.date)}: ${money(whole)}</div>
+      <div class="msplit" role="img" aria-label="${ip}% interest, ${pp}% principal${tax ? `, ${tp}% property tax` : ''}"><span class="i" style="width:${ip}%"></span><span class="p" style="width:${pp}%"></span>${tax ? `<span class="t" style="width:${tp}%"></span>` : ''}</div>
+      <div class="row between wrap small" style="gap:4px 12px"><span><span class="dot" style="background:var(--bad)"></span>Interest ${money(first.interest)} (${ip}%)</span><span><span class="dot" style="background:var(--good)"></span>Principal ${money(first.principal)} (${pp}%)</span>${tax ? `<span><span class="dot" style="background:var(--muted)"></span>Property tax ${money(tax)} (${tp}%)</span>` : ''}</div>
       <p class="muted small">Interest is what the bank charges. Principal is what lowers your balance. Early on most of each payment is interest; it shifts over time.</p>
-      <div class="table-scroll"><table class="sched myears"><thead><tr><th>Year</th><th>Paid</th><th>Interest</th><th>Principal</th><th>Balance at year end</th></tr></thead><tbody>
-      ${shown.map((g) => `<tr data-act="mort-year" data-y="${g.year}" class="tap"><td>${g.year} <span class="muted small">(${g.rows.length})</span></td><td>${money(g.paid)}</td><td>${money(g.interest)}</td><td>${money(g.principal)}</td><td>${money(g.balance)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="table-scroll"><table class="sched myears"><thead><tr><th>Year</th><th>Paid</th>${tax ? '<th>Property tax</th>' : ''}<th>Interest</th><th>Principal</th><th>Balance at year end</th></tr></thead><tbody>
+      ${shown.map((g) => `<tr data-act="mort-year" data-y="${g.year}" class="tap"><td>${g.year} <span class="muted small">(${g.rows.length})</span></td><td>${money(r2(g.paid + tax * g.rows.length))}</td>${tax ? `<td>${money(r2(tax * g.rows.length))}</td>` : ''}<td>${money(g.interest)}</td><td>${money(g.principal)}</td><td>${money(g.balance)}</td></tr>`).join('')}</tbody></table></div>
       <div class="row wrap" style="gap:8px;margin-top:8px">${years.length > 5 ? `<button class="btn sm" data-act="mort-years">${mortAllYears ? 'Show first 5 years' : `Show all ${years.length} years`}</button>` : ''}<span class="muted small">Tap a year to see every payment.</span></div></div>`;
     const c = calcIn(mo), plan = mo.plan;
     const calc = `<div class="card"><strong>Extra payment calculator</strong><p class="muted small" style="margin:2px 0 10px">Try extra payments and see what they save. Nothing changes until you tap Save as my plan.</p>
@@ -3797,7 +3850,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <div class="field"><label for="mcOneDate">On</label><input type="date" id="mcOneDate" data-mc="oneDate" value="${esc(c.oneDate)}"></div></div>
       <div class="grid-2 tight"><div class="field"><label for="mcYAmt">Lump sum every year</label><div class="prefix"><span>$</span><input type="text" id="mcYAmt" inputmode="decimal" data-mc="yAmt" value="${has(c.yAmt) ? esc(c.yAmt) : ''}" placeholder="0.00" autocomplete="off"></div></div>
         <div class="field"><label for="mcYMonth">In</label><select id="mcYMonth" data-mc="yMonth">${MONTH_OPTS.map(([v, l]) => `<option value="${v}" ${v === c.yMonth ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
-      <div id="mortRes" aria-live="polite">${mortResultsHtml(mo)}</div>
+      ${tax ? '<p class="muted small" style="margin:0 0 6px">Property tax isn\'t included in these numbers.</p>' : ''}<div id="mortRes" aria-live="polite">${mortResultsHtml(mo)}</div>
       <div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn primary" data-act="mort-plan-save">${icon('check')} Save as my plan</button>${plan ? `<button class="btn" data-act="mort-plan-clear">Clear my plan</button>` : ''}</div>
       ${plan ? `<p class="muted small" style="margin-bottom:0">My plan: ${[has(plan.extra) && num(plan.extra) ? `${money(plan.extra)} extra each payment` : '', has(plan.oneAmt) && num(plan.oneAmt) ? `${money(plan.oneAmt)} once${plan.oneDate ? ` on ${dateLabel(plan.oneDate)}` : ''}` : '', has(plan.yAmt) && num(plan.yAmt) ? `${money(plan.yAmt)} every ${MONTHS[(+plan.yMonth || 1) - 1]}` : ''].filter(Boolean).join(', ') || 'no extra'}.</p>` : ''}</div>`;
     const room = Mortgage.roomThisYear(mo, today), lumps = (mo.lumpSums || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -3826,8 +3879,41 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     return hd + pick + renNote + summary +
       (Mortgage.amortLeft(mo) > 360 ? `<div class="notice info">${icon('info')}<div>Amortization over 30 years is unusual in Canada today (insured mortgages: 25 years, or 30 for first-time buyers and new builds). Check it against your statement.</div></div>` : '') +
       (sch.capped50 ? `<div class="notice warn">${icon('warn')}<div>At this payment it would take over 50 years to pay off. Check the payment and rate.</div></div>` : '') +
-      `<div class="grid-2"><div>${split}${lump}</div><div>${calc}${equity}${link}${pen}</div></div>` + mortHints() + mortNote() +
+      mortTaxDupHtml() + `<div class="grid-2"><div>${split}${lump}${mortTaxCard(mo)}</div><div>${calc}${equity}${link}${pen}</div></div>` + mortHints() + mortNote() +
       `<button class="btn block" data-act="mort-add" style="margin-top:8px">${icon('plus')} Add another mortgage</button>`;
+  }
+  function mortTaxDupHtml() {
+    const d = taxDupes(); if (!d.irreg.length && !d.bills.length) return '';
+    return `<div class="notice warn">${icon('warn')}<div><b>Property tax is already paid through your mortgage.</b> It's also in your budget as ${[...d.irreg.map((x) => `the yearly cost "${esc(x.name)}"`), ...d.bills.map((x) => `the bill "${esc(x.name)}"`)].join(' and ')}, so it would be counted twice.
+      <div class="row wrap" style="gap:8px;margin-top:8px">${d.irreg.map((x) => `<button class="btn sm" data-act="tax-dup" data-k="irreg" data-id="${esc(x.id)}">Leave "${esc(x.name)}" out of my budget</button>`).join('')}${d.bills.map((x) => `<button class="btn sm" data-act="tax-dup" data-k="bill" data-id="${esc(x.id)}">Remove the bill "${esc(x.name)}" from ${esc(ymLabel(S.current))} on</button>`).join('')}</div></div></div>`;
+  }
+  function mortTaxCard(mo) {
+    const tax = Mortgage.taxPart(mo);
+    if (!tax) return `<div class="card"><strong>Property tax account</strong><p class="muted small" style="margin:4px 0 8px">Does your lender collect property tax with each payment and pay the city for you? Turn on "Property tax is in my payment" with Edit.</p><button class="btn sm" data-act="mort-edit" data-id="${esc(mo.id)}">${icon('edit')} Edit</button></div>`;
+    const ck = Mortgage.taxCheck(mo, ymd()), hist = (mo.taxHistory || []).slice(-4).reverse();
+    const line = (k, v) => `<div class="row between small" style="margin-top:6px"><span>${k}</span><span class="num">${v}</span></div>`;
+    return `<div class="card"><div class="row between"><strong>Property tax account</strong><button class="btn sm" data-act="tax-update" data-id="${esc(mo.id)}">Update the tax part</button></div>
+      <p class="muted small" style="margin:2px 0 4px">Your lender collects property tax with each payment and pays the city for you.</p>
+      ${line('Collected each payment', money(tax))}${line('Collected a year', money(Mortgage.taxPerYear(mo)))}
+      ${has(mo.taxYearly) ? line('City property tax bill (yearly)', money(mo.taxYearly)) : ''}${mo.taxDue ? line('City bill due', dateLabel(mo.taxDue)) : ''}${has(mo.taxBalance) ? line('In the tax account now', money(mo.taxBalance)) : ''}
+      ${ck ? (ck.shortBy ? `<div class="notice warn" style="margin-top:8px">${icon('warn')}<div><b>Short by about ${money(ck.shortBy)}.</b> By ${dateLabel(mo.taxDue)} the account should hold ${money(ck.collected)} (${ck.payments} more payment${ck.payments === 1 ? '' : 's'}), less than the ${money(ck.yearly)} city bill. Tax shortage: the lender asks you to make up the difference, or raises the tax part of your payment.</div></div>`
+        : `<div class="notice good" style="margin-top:8px">${icon('check')}<div>${ck.extra ? `<b>On track, with about ${money(ck.extra)} extra.</b> Lenders usually refund a surplus or lower the tax part at the yearly review.` : '<b>On track.</b> The account should hold just enough.'}</div></div>`)
+        : '<p class="muted small" style="margin:8px 0 0">Add your yearly city tax bill, its due date and what\'s in the tax account now (Edit) to see if it will be enough.</p>'}
+      <p class="muted small" style="margin:8px 0 0">Lenders review the tax account once a year and change the tax part to match the city bill.</p>
+      ${hist.length > 1 ? `<div class="muted small">Tax part history: ${hist.map((h) => `${money(h.taxPerPayment)} from ${dateLabel(h.date)}`).join(' · ')}</div>` : ''}</div>`;
+  }
+  function taxUpdateForm(id) {
+    const mo = mortOf(id); if (!mo) return;
+    openForm({
+      title: 'Update the tax part', saveLabel: 'Save', undoLabel: 'Tax part',
+      fields: [{ k: 'taxPerPayment', label: 'Property tax part of each payment', type: 'money', req: true, hint: 'From the letter your lender sends after the yearly tax review.' }, { k: 'date', label: 'Starting', type: 'date', req: true }],
+      values: { taxPerPayment: mo.taxPerPayment, date: ymd() },
+      onSave: (out) => {
+        if (!(num(out.taxPerPayment) >= 0)) return 'taxPerPayment|Enter $0 or more.';
+        mo.taxPerPayment = out.taxPerPayment; mo.taxHistory = mo.taxHistory || []; mo.taxHistory.push({ date: out.date, taxPerPayment: out.taxPerPayment });
+        mortBillsSync(); toast('Tax part updated', { undo: true });
+      },
+    });
   }
   function showMortYear(y) {
     const mo = curMort(); if (!mo) return;
@@ -3850,7 +3936,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       { k: 'compounding', label: 'How interest is figured', type: 'select', options: [['semi', 'Twice a year (the rule for fixed rates)'], ['monthly', 'Monthly (most variable rates)']], hint: 'Your mortgage papers say "compounded semi-annually" or "monthly".' },
       { k: 'open', label: 'Open mortgage', type: 'toggle', hint: 'Open = pay it off any time with no penalty. Most mortgages are closed.' },
       { k: 'frequency', label: 'How often you pay', type: 'select', options: Object.entries(Mortgage.FREQ_NAME) },
-      { k: 'payment', label: 'Payment amount', type: 'money', hint: 'Each payment, from your statement. Leave blank to work it out from the amortization left.' },
+      { k: 'payment', label: 'Regular payment (principal + interest)', type: 'money', hint: "Don't include property tax or insurance; enter the tax part below. Leave blank to work it out from the amortization left." },
       { k: 'nextPayDate', label: 'Next payment date', type: 'date', req: true },
       { k: 'amortYears', label: 'Amortization left: years', type: 'int', hint: 'Amortization = how long until the whole mortgage is paid off. Your statement shows it. New insured mortgages: 25 years max (30 for first-time buyers and new builds).' },
       { k: 'amortMonths', label: 'Amortization left: extra months', type: 'int', ph: '0 to 11' },
@@ -3861,6 +3947,15 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       { k: 'prepayPct', label: 'Yearly lump-sum limit', type: 'percent', hint: 'Prepayment limit = the most extra you can pay each year without a penalty. 15% is common; check your papers.' },
       { k: 'prepayIncreasePct', label: 'Payment increase limit', type: 'percent', hint: 'How much you may raise each regular payment, often 10% to 100%.' },
       { k: 'prepayYear', label: 'The yearly limit starts over', type: 'select', options: [['calendar', 'Every January 1'], ['anniversary', 'On my mortgage anniversary (term start date)']], hint: 'Lenders differ; your papers say which. Unused room usually does not carry over.' },
+      { section: 'Property tax' },
+      { k: 'taxIncluded', label: 'Property tax is in my payment', type: 'toggle', hint: 'Property tax account: the lender collects tax with each payment and pays the city for you.' },
+      { k: '_taxMode', label: 'My statement shows', type: 'select', showIf: 'taxIncluded', options: [['split', 'The mortgage part and the tax part'], ['total', 'One total (I know the tax part)']] },
+      { k: '_total', label: 'Total of each payment (mortgage + tax)', type: 'money', showIf: 'taxIncluded&_taxMode=total', hint: 'The app works out the mortgage part: total minus the tax part.' },
+      { k: 'taxPerPayment', label: 'Property tax part of each payment', type: 'money', showIf: 'taxIncluded' },
+      { k: 'taxYearly', label: "City's yearly property tax bill (optional)", type: 'money', showIf: 'taxIncluded' },
+      { k: 'taxDue', label: 'City bill due date (optional)', type: 'date', showIf: 'taxIncluded', hint: 'Calgary and Edmonton: usually June 30.' },
+      { k: 'taxBalance', label: 'In the tax account now (optional)', type: 'money', showIf: 'taxIncluded', hint: 'From your mortgage statement or online banking.' },
+      { k: 'taxRemind', label: 'Add a calendar reminder on the city due date', type: 'toggle', showIf: 'taxIncluded', hint: 'To check your tax account. The lender pays the bill, so it is not added as a bill.' },
       { section: 'Budget and net worth' },
       { k: '_inb', label: 'Count in my budget', type: 'toggle', hint: 'Off = left out of Overview, Bills totals, the Bill Calendar and the calendar file. It still counts in Net worth.' },
     ];
@@ -3869,11 +3964,21 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       { k: '_homeValue', label: "Home's value today (your estimate)", type: 'money', showIf: 'homeAssetId=_new' });
     const values = mo ? { ...mo } : { name: 'Mortgage', rateType: 'fixed', compounding: 'semi', frequency: 'monthly', prepayPct: 0.15, prepayIncreasePct: 0.15, prepayYear: 'calendar', open: false };
     values._inb = mo ? Calc.inBudget(mo) : true;
+    values._taxMode = 'split';
     values._bill = linked ? linked.id : guess ? guess.id : 'new';
     values.homeAssetId = mo && mo.homeAssetId && homes.some((a) => a.id === mo.homeAssetId) ? mo.homeAssetId : !mo && homes.length === 1 ? homes[0].id : '';
     openForm({
       title: mo ? 'Edit mortgage' : 'Add my mortgage', fields, values, saveLabel: mo ? 'Save' : 'Add', undoLabel: mo ? 'Edit' : 'Add',
       onSave: (out) => {
+        if (out.taxIncluded) {
+          if (!(num(out.taxPerPayment) > 0)) return 'taxPerPayment|Enter the tax part of each payment, or turn this off.';
+          if (out._taxMode === 'total') {
+            if (!has(out._total)) return '_total|Enter the total from your statement.';
+            const part = Mortgage.splitTotal(out._total, out.taxPerPayment);
+            if (part === null) return "taxPerPayment|The tax part can't be bigger than the total.";
+            out.payment = part;
+          }
+        }
         if (!has(out.payment) && !(num(out.amortYears) * 12 + num(out.amortMonths) > 0)) return 'payment|Enter the payment, or the amortization left so it can be worked out.';
         if (has(out.amortMonths) && out.amortMonths > 11) return 'amortMonths|Use 0 to 11 here; put whole years above.';
         if (out.prepayYear === 'anniversary' && !out.termStart) return 'termStart|Add the term start date so the anniversary is known.';
@@ -3882,8 +3987,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         const test = Mortgage.schedule({ ...(mo || {}), ...out });
         if (test.error) return `payment|That payment doesn't cover the interest. It needs to be at least ${money(test.minPayment)}.`;
         let target = mo;
+        const oldTax = mo ? mo.taxPerPayment : null;
         if (mo) Object.assign(mo, out); else { target = { id: uid('mg'), lumpSums: [], plan: null, ...out }; S.mortgages.push(target); }
         if (ex._inb) delete target.off; else target.off = true;
+        target.taxHistory = target.taxHistory || [];
+        if (target.taxIncluded && has(target.taxPerPayment) && num(target.taxPerPayment) !== num(oldTax)) target.taxHistory.push({ date: ymd(), taxPerPayment: target.taxPerPayment });
         if (target.homeAssetId === '_new') { const a = { id: uid('a'), name: 'Home', type: 'Home', value: has(ex._homeValue) ? ex._homeValue : 0, goalId: null, updated: ymd() }; S.assets.push(a); target.homeAssetId = a.id; }
         target.homeAssetId = target.homeAssetId || null;
         if ('_bill' in ex) mortLink(target, ex._bill);
@@ -4462,8 +4570,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function fieldHtml(f, v, values = {}) {
     const html = fieldHtml_(f, v);
     if (!f.showIf) return html;
-    const [sk, sv] = f.showIf.split('=');
-    const on = sv === undefined ? !!values[sk] : values[sk] === sv;
+    const on = f.showIf.split('&').every((c) => { const [sk, sv] = c.split('='); return sv === undefined ? !!values[sk] : values[sk] === sv; });
     return html.replace('<div class="field"', `<div class="field" data-showif="${f.showIf}" ${on ? '' : 'hidden'}`);
   }
   function fieldHtml_(f, v) {
@@ -4489,7 +4596,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (onDelete) s.querySelector('#delBtn').onclick = onDelete;
     // Fields with showIf appear only while that toggle is on.
     // showIf: 'key' = shown while that toggle is on; 'key=value' = shown while that select has this value.
-    const shownBy = (cond) => { const [k, v] = cond.split('='); const el = form.elements[k]; if (!el) return false; return v === undefined ? !!el.checked : el.value === v; };
+    const shownBy = (cond) => cond.split('&').every((c) => { const [k, v] = c.split('='); const el = form.elements[k]; if (!el) return false; return v === undefined ? !!el.checked : el.value === v; });
     const syncShow = () => form.querySelectorAll('[data-showif]').forEach((el) => { el.hidden = !shownBy(el.dataset.showif); });
     form.addEventListener('change', (e) => { if (e.target.type === 'checkbox' || e.target.tagName === 'SELECT') syncShow(); });
     let added = 0;
@@ -4532,7 +4639,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   // Reads and checks every field in a form (sheet or inline). Marks problems on the form; returns { ok, out, err }.
   function validateFields(fields, form) {
-      const shownBy = (cond) => { const [k, v] = cond.split('='); const el = form.elements[k]; if (!el) return false; return v === undefined ? !!el.checked : el.value === v; };
+      const shownBy = (cond) => cond.split('&').every((c) => { const [k, v] = c.split('='); const el = form.elements[k]; if (!el) return false; return v === undefined ? !!el.checked : el.value === v; });
       const out = {}; let ok = true;
       form.querySelectorAll('.field').forEach((el) => { el.classList.remove('err'); const m = el.querySelector('.errmsg'); if (m) m.remove(); });
       const err = (k, msg) => { ok = false; const el = form.querySelector(`[data-f="${k}"]`); if (el) { el.classList.add('err'); el.insertAdjacentHTML('beforeend', `<div class="errmsg">${msg}</div>`); } };
@@ -4936,8 +5043,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     add(''); add('SAVINGS GOALS', 'Target', 'Saved so far', 'Monthly', 'Interest %', 'Months to goal', 'Reach-by', 'Want it in (months)', 'Monthly needed');
     S.goals.forEach((g) => { const c = Calc.goal(g, S.current); add(g.name, n(g.target), n(g.saved), n(g.monthly), has(g.rate) ? +(g.rate * 100).toFixed(4) : '', c.status === 'add-monthly' ? 'Add monthly amount' : c.months ?? '', c.status === 'reached' ? 'Reached' : c.date ? ymLabel(c.date) : '', g.wantMonths ?? '', c.needed !== null ? n(c.needed) : ''); });
     if (S.mortgages.length) {
-      add(''); add('MORTGAGE', 'Balance', 'Rate %', 'Payment', 'How often', 'Monthly cost', 'Renewal', 'Paid off (estimate)', 'Interest left (estimate)', 'In budget');
-      S.mortgages.forEach((mo) => { const sc = Mortgage.schedule(mo); add(mo.name, n(mo.balance), has(mo.rate) ? +(mo.rate * 100).toFixed(4) : '', n(Mortgage.paymentOf(mo)), Mortgage.FREQ_NAME[mo.frequency], n(Mortgage.monthlyCost(mo)), mo.termEnd || '', sc.error ? 'Payment too low' : sc.totals.payoffDate || 'Over 50 years', sc.error ? '' : n(sc.totals.interest), Calc.inBudget(mo) ? 'Yes' : 'No'); });
+      add(''); add('MORTGAGE', 'Balance', 'Rate %', 'Payment (principal + interest)', 'Property tax part', 'Total payment', 'How often', 'Monthly cost (total)', 'Renewal', 'Paid off (estimate)', 'Interest left (estimate)', 'In budget');
+      S.mortgages.forEach((mo) => { const sc = Mortgage.schedule(mo); add(mo.name, n(mo.balance), has(mo.rate) ? +(mo.rate * 100).toFixed(4) : '', n(Mortgage.paymentOf(mo)), n(Mortgage.taxPart(mo)), n(Mortgage.totalPayment(mo)), Mortgage.FREQ_NAME[mo.frequency], n(Mortgage.monthlyTotal(mo)), mo.termEnd || '', sc.error ? 'Payment too low' : sc.totals.payoffDate || 'Over 50 years', sc.error ? '' : n(sc.totals.interest), Calc.inBudget(mo) ? 'Yes' : 'No'); });
     }
     if (S.assets.length || S.otherDebts.length || S.mortgages.length) {
       const nw = nwNow();
@@ -5043,6 +5150,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'inbudget': toggleInBudget(t.dataset.c, t.dataset.id); break;
       case 'mort-inbudget': e.preventDefault(); toggleInBudget('mortgages', t.dataset.id); break;
       case 'mort-add': mortForm(); break;
+      case 'tax-dup': taxDupFix(t.dataset.k, t.dataset.id); break;
+      case 'tax-update': taxUpdateForm(t.dataset.id); break;
       case 'mort-edit': mortForm(t.dataset.id); break;
       case 'mort-sel': mortSel = t.dataset.id; render(); break;
       case 'mort-open': mortSel = t.dataset.id; go('mortgage'); break;
