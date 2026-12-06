@@ -1,0 +1,76 @@
+MONEY PLANNER (version 1.1.1) — HOW TO PUT IT ONLINE AND INSTALL IT
+====================================================
+
+Money Planner is a web app. You put this folder online once (it's free),
+then install it on each device from that web address. After that it opens
+like a normal app and works without internet.
+
+Your budget data is saved only on the device you enter it on. Nothing is
+sent anywhere. To move your data to another device, use
+Settings > "Save a backup file", then "Restore from a backup file" on the
+other device.
+
+
+STEP 1 — PUT THE APP ONLINE (one time, about 5 minutes, free)
+-------------------------------------------------------------
+Easiest way: Netlify Drop
+
+ 1. Unzip the download so you have a folder called "money-planner".
+ 2. On a computer, go to:  https://app.netlify.com/drop
+ 3. Create a free account (or sign in with Google or email).
+ 4. Drag the whole "money-planner" folder onto the page.
+ 5. After a few seconds Netlify gives you a web address, something like
+    https://cheerful-otter-12345.netlify.app
+    Optional: in Site settings > Change site name, choose a nicer name,
+    for example https://my-money-planner.netlify.app
+ 6. Write the address down. That's your app.
+
+Other free options that work the same way: GitHub Pages, Cloudflare Pages.
+The address must start with https:// for the app to install and work offline.
+
+
+STEP 2 — INSTALL IT ON EACH DEVICE
+----------------------------------
+Open your app's web address, then:
+
+ iPhone / iPad (must use Safari)
+   Tap the Share button (square with an arrow) > "Add to Home Screen" > Add.
+
+ Android (Chrome)
+   Tap the ⋮ menu > "Install app" (or "Add to Home screen") > Install.
+
+ Windows (Microsoft Edge or Chrome)
+   Click the install icon at the right end of the address bar
+   (a small screen with a down arrow or a plus sign) > Install.
+   Or ⋯ menu > Apps > "Install this site as an app".
+   It then appears in the Start menu and can be pinned to the taskbar.
+
+ Mac
+   Safari (macOS Sonoma or newer): File > "Add to Dock".
+   Chrome or Edge: click the install icon in the address bar > Install.
+
+Open the app once while online. After that it also works offline.
+
+
+USING IT
+--------
+ - Arrows at the top switch months. Tap "Start" on a new month to copy
+   your plan; Actual amounts and Paid ticks start fresh.
+ - Every section has a big "+ Add" button. Each item has Edit and Delete.
+ - Overview shows planned vs actual and how much is left over.
+ - Settings has backups, Excel (CSV) export, paydays and help.
+
+TIP: save a backup file now and then (Settings > Save a backup file),
+especially before clearing your browser data or changing phones. Clearing
+browsing data for the app's site will erase the budget on that device.
+
+
+UPDATING THE APP LATER
+----------------------
+If you get a newer version of these files, drag the new folder onto your
+site in Netlify (Deploys > drag and drop). Your data on each device is not
+affected. Close and reopen the app to load the new version.
+
+
+This is a planning tool, not financial advice. Never enter account numbers
+or passwords.
