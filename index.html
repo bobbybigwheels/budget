@@ -35,6 +35,7 @@
   --radius: 16px;
   --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 2px 8px rgba(20, 30, 50, .05);
   --nav-h: 68px;
+  --field-bg: #fffbea; --field-ink: #1a2a6c;
   font-size: 17px;
   color-scheme: light;
 }
@@ -79,6 +80,16 @@ main { flex: 1; min-width: 0; padding: 16px 16px calc(var(--nav-h) + 28px + env(
 .navbtn { border: 0; background: none; height: var(--nav-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: .74rem; font-weight: 600; color: var(--muted); }
 .navbtn svg { width: 24px; height: 24px; }
 .navbtn[aria-current="page"] { color: var(--primary); }
+.bottomnav.n6 .navbtn span { font-size: .66rem; }
+.nav-preview { margin: 0 0 12px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.nav-preview .bottomnav { position: static; display: grid; padding-bottom: 0; border-top: 0; }
+.nav-preview .navbtn { height: 60px; }
+.navpick { gap: 6px; }
+.navpick-ic svg { width: 22px; height: 22px; color: var(--primary); display: block; margin-right: 6px; }
+.navpick .icon-btn { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
+.navpick .icon-btn:disabled { opacity: .35; }
+.navpick .switch input:disabled { cursor: not-allowed; }
+.navpick .switch input:disabled + span { opacity: .45; }
 
 @media (min-width: 900px) {
   .bottomnav { display: none; }
@@ -184,6 +195,13 @@ body.privacy .shell, body.privacy .scrim { filter: blur(18px); }
 .bench-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; width: 100%; margin-top: 10px; padding: 8px 10px; border: 0; border-radius: 10px; background: var(--surface-2); color: var(--text); font-size: .85rem; text-align: left; }
 .good-t { color: var(--good); } .bad-t { color: var(--bad); } .gray-t { color: var(--muted); } .warn-t { color: var(--warn); }
 
+/* Checkmark on debts and yearly costs: ticked = counted in the budget. 44px tap area; the circle itself is smaller. */
+.inb-check { flex: 0 0 44px; width: 44px; height: 44px; margin: -6px 0 -6px -8px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); cursor: pointer; border-radius: 50%; }
+.inb-check svg { width: 26px; height: 26px; padding: 4px; box-sizing: border-box; border-radius: 50%; border: 2px solid currentColor; stroke-width: 3; color: transparent; stroke: transparent; }
+.inb-check.on svg { background: var(--primary); border-color: var(--primary); stroke: var(--primary-ink); }
+.inb-check:not(.on) svg { border-color: var(--muted); }
+.card.off .item .main > .title, .card.off .item .main > .meta, .card.off .item .amt, .card.off .bar, .card.off .bar + .row { opacity: .6; }
+.chip.offchip { background: var(--gray-soft); color: var(--muted); }
 .paid-toggle { border: 2px solid var(--line); background: var(--surface); border-radius: 12px; min-height: 44px; padding: 0 12px; font-weight: 700; font-size: .88rem; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
 .paid-toggle svg { width: 18px; height: 18px; }
 .paid-toggle.on { background: var(--good-soft); border-color: var(--good); color: var(--good); }
@@ -205,7 +223,7 @@ body.privacy .shell, body.privacy .scrim { filter: blur(18px); }
 /* ---------- Overview ---------- */
 .hero { padding: 20px; }
 .hero .label { font-weight: 650; color: var(--muted); font-size: .9rem; text-transform: uppercase; letter-spacing: .04em; }
-.hero .big { font-size: 2.5rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; margin: 4px 0; }
+.hero .big:not(.btn) { font-size: 2.5rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; margin: 4px 0; }
 .sumtable { width: 100%; border-collapse: collapse; }
 .sumtable th { text-align: right; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; padding: 0 0 8px; }
 .sumtable th:first-child { text-align: left; }
@@ -333,7 +351,7 @@ table.sched th:first-child { background: var(--surface-2); z-index: 2; }
 .field .hint { font-size: .8rem; color: var(--muted); margin-top: 4px; }
 .field input[type=text], .field input[type=date], .field select {
   width: 100%; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--line);
-  background: #fffbea; color: #1a2a6c; font-size: 1.05rem;
+  background: var(--field-bg); color: var(--field-ink); font-size: 1.05rem;
 }
 :root[data-theme="dark"] .field input[type=text], :root[data-theme="dark"] .field select { background: var(--surface-2); color: var(--text); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .field input[type=text], :root:not([data-theme="light"]) .field select { background: var(--surface-2); color: var(--text); } }
@@ -368,6 +386,8 @@ body:has(.scrim) .toast { bottom: auto; top: calc(env(safe-area-inset-top) + 12p
 .toast .undo-btn { border: 0; background: var(--bg); color: var(--text); min-height: 44px; min-width: 76px; padding: 0 16px; border-radius: 10px; font-weight: 800; font-size: .95rem; flex: 0 0 auto; }
 .sheet-actions.three .btn { flex: 1 1 0; padding: 0 10px; line-height: 1.15; text-align: center; }
 .sheet-actions.three .btn.cancel { flex: 0 0 auto; }
+/* Inline "New debt" form sits in a card (narrower than a sheet): let the three buttons wrap rather than overflow at large text. */
+.inline-edit .sheet-actions.three { flex-wrap: wrap; }
 .add-count { margin-left: 10px; vertical-align: middle; font-size: .78rem; }
 .reorder-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .item-actions.reorder { align-items: center; }
@@ -416,7 +436,7 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
 :root.ts-l .sumtable th, :root.ts-xl .sumtable th { font-size: .7rem; }
 :root.ts-l .sumtable td + td, :root.ts-xl .sumtable td + td { white-space: nowrap; }
 :root.ts-xl .compare { grid-template-columns: 1fr; }
-:root.ts-xl .hero .big { font-size: 2.1rem; }
+:root.ts-xl .hero .big:not(.btn) { font-size: 2.1rem; }
 @media (max-width: 420px) { :root.ts-xl .month-label { font-size: .8rem; } :root.ts-xl .brand { display: none; } }
 .setting.stack { flex-wrap: wrap; }
 .setting.stack .grow { flex-basis: 100%; }
@@ -446,6 +466,39 @@ body:not(.sheet-open) .toast { bottom: calc(var(--nav-h) + 92px + env(safe-area-
   main { padding-bottom: 110px; }
   body:not(.sheet-open) .toast { bottom: 28px; }
 }
+/* ---------- Side buttons (floating category shortcuts, Settings > Display) ---------- */
+/* The column sits above the + button (same side) or level with it (other side). --side-h pads <main> so the page end can scroll clear of it. */
+.side-btns { position: fixed; z-index: 24; display: flex; flex-direction: column; align-items: center; gap: 10px; bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom)); }
+.side-btns.right { right: 22px; bottom: calc(var(--nav-h) + 16px + 60px + 16px + env(safe-area-inset-bottom)); }
+.side-btns.left { left: 16px; }
+.side-btns[hidden], body.sheet-open .side-btns, body.glance-mode .side-btns { display: none; }
+body.locked .side-btns { visibility: hidden; }
+.side-btn { position: relative; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--primary); box-shadow: var(--shadow), 0 3px 10px rgba(10, 20, 40, .14); display: grid; place-items: center; font-weight: 800; font-size: 1.05rem; line-height: 1; padding: 0; cursor: pointer; }
+.side-btn svg { width: 22px; height: 22px; }
+.side-btn[aria-current="page"] { background: var(--primary-soft); }
+.side-btn .side-label { display: none; }
+.side-btn:focus-visible, .side-handle:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.side-handle { width: 44px; height: 28px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); display: grid; place-items: center; padding: 0; box-shadow: var(--shadow); cursor: pointer; }
+.side-handle svg { width: 18px; height: 18px; transform: rotate(90deg); }
+.side-btns.collapsed .side-handle svg { transform: rotate(-90deg); }
+.side-btns.collapsed .side-btn { display: none; }
+.side-btns.collapsed .side-handle { width: 22px; height: 56px; border-radius: 11px; }
+.side-btns.collapsed.right { right: 0; } .side-btns.collapsed.right .side-handle { border-radius: 11px 0 0 11px; border-right: 0; }
+.side-btns.collapsed.left { left: 0; } .side-btns.collapsed.left .side-handle { border-radius: 0 11px 11px 0; border-left: 0; }
+.side-btns.collapsed .side-handle svg { transform: none; }
+.side-btns.collapsed.left .side-handle svg { transform: rotate(180deg); }
+body.has-side main { padding-bottom: calc(var(--nav-h) + 96px + var(--side-h, 0px) + env(safe-area-inset-bottom)); }
+.side-preview { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; margin-bottom: 12px; min-height: 60px; justify-content: center; }
+.side-preview .side-btn { cursor: default; }
+.side-mark { display: grid; place-items: center; width: 28px; height: 28px; margin-right: 0; border-radius: 50%; background: var(--surface-2); color: var(--primary); font-size: .9rem; }
+@media (min-width: 900px) {
+  .side-btns.right { right: 34px; bottom: calc(28px + 60px + 16px); }
+  .side-btns.left { left: 258px; bottom: 28px; }
+  .side-btns .side-btn:hover .side-label, .side-btns .side-btn:focus-visible .side-label { display: block; position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: .78rem; font-weight: 650; box-shadow: var(--shadow); max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+  .side-btns.right .side-label { right: 56px; } .side-btns.left .side-label { left: 56px; }
+  body.has-side main { padding-bottom: calc(110px + var(--side-h, 0px)); }
+}
+@media (prefers-reduced-motion: no-preference) { .side-handle svg { transition: transform .15s; } }
 .qa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
 .qa-grid .btn { min-height: 72px; flex-direction: column; gap: 4px; border-radius: 16px; background: var(--surface-2); text-align: center; line-height: 1.2; }
 .qa-grid .btn svg { width: 26px; height: 26px; color: var(--primary); }
@@ -504,6 +557,250 @@ body:not(.sheet-open) .toast { bottom: calc(var(--nav-h) + 92px + env(safe-area-
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
+
+/* =====================================================================
+   THEMES (Settings > Display > Theme, or the palette button on Overview)
+   Standard = the rules above, unchanged. Each other theme is ONE block below,
+   scoped to :root[data-skin="key"], so it can be edited or removed on its own.
+   How to add a theme:
+   1. Add [key, 'Name', hasDarkVersion] to SKINS in the script.
+   2. Add a block here: set the colour variables (--bg, --surface, --surface-2,
+      --text, --muted, --line, --primary, --primary-ink, --primary-soft,
+      --good/-soft, --bad/-soft, --warn/-soft, --gray-soft, --c1..--c5,
+      --radius, --shadow, --field-bg, --field-ink), plus a dark version under
+      :root[data-skin="key"][data-mode="dark"] if it has one. Then a few extra
+      rules only where variables aren't enough.
+   3. Style its preview tile: .mini-key .mini-top / .mini-card / .mini-line / .mini-btn.
+   Never change --nav-h (the + button and sheets are placed from it).
+   ===================================================================== */
+.theme-btn { width: 40px; height: 40px; align-self: center; }
+.theme-btn svg { width: 22px; height: 22px; color: var(--primary); }
+.skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px; width: 100%; margin-top: 4px; }
+.skin-tile { border: 2px solid var(--line); background: var(--surface); color: var(--text); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; font-weight: 650; font-size: .84rem; min-height: 44px; text-align: center; }
+.skin-tile[aria-pressed="true"] { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+.skin-name { line-height: 1.15; }
+.mini { display: block; height: 64px; border-radius: 8px; overflow: hidden; background: #f3f5f9; border: 1px solid rgba(0,0,0,.12); }
+.mini-top { display: block; height: 14px; background: #ffffff; border-bottom: 1px solid #dde3ec; }
+.mini-card { display: block; margin: 6px; padding: 5px; border-radius: 6px; background: #ffffff; border: 1px solid #dde3ec; }
+.mini-line { display: block; height: 5px; width: 80%; border-radius: 3px; background: #17202e; margin-bottom: 3px; }
+.mini-line.short { width: 50%; background: #5b6678; }
+.mini-btn { display: block; height: 8px; width: 60%; border-radius: 4px; background: #2f5597; }
+.mini-standard {} /* uses the defaults above */
+.seg button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Theme: Professional ('pro') - calm banking / accounting look ---------- */
+:root[data-skin="pro"] {
+  --bg: #f5f7fa; --surface: #ffffff; --surface-2: #eef1f5; --text: #0f2a44; --muted: #4a5b6e; --line: #d3dae3;
+  --primary: #1f4e79; --primary-ink: #ffffff; --primary-soft: #e2ebf4;
+  --good: #146c3c; --good-soft: #e1f0e7; --bad: #a3301e; --bad-soft: #f7e4e0; --warn: #7a5000; --warn-soft: #faefd5; --gray-soft: #eceff3;
+  --c1: #1f4e79; --c2: #b0661a; --c3: #6b4fa0; --c4: #1d7f7a; --c5: #6f7d8c;
+  --radius: 7px; --shadow: none; --field-bg: #ffffff; --field-ink: #0f2a44;
+}
+:root[data-skin="pro"][data-mode="dark"] {
+  --bg: #12161c; --surface: #1a2028; --surface-2: #222a34; --text: #e6ebf1; --muted: #9eaab8; --line: #2e3844;
+  --primary: #82b2e2; --primary-ink: #0d1420; --primary-soft: #1f3044;
+  --good: #5cc28c; --good-soft: #163223; --bad: #f2836f; --bad-soft: #3a201c; --warn: #e2b252; --warn-soft: #362c14; --gray-soft: #252c36;
+  --c1: #82b2e2; --c2: #e0a45a; --c3: #b29ae0; --c4: #55c0b8; --c5: #8b97a6;
+  --field-bg: #222a34; --field-ink: #e6ebf1; color-scheme: dark;
+}
+:root[data-skin="pro"] body { font-variant-numeric: tabular-nums; }
+:root[data-skin="pro"] .topbar { background: #0f2a44; border-bottom-color: #0f2a44; color: #ffffff; }
+:root[data-skin="pro"][data-mode="dark"] .topbar { background: #0b1118; border-bottom-color: #2e3844; }
+:root[data-skin="pro"] .brand { color: #ffffff; }
+:root[data-skin="pro"] .brand small { color: #c5d3e2; }
+:root[data-skin="pro"] .month-switch, :root[data-skin="pro"] .top-icon:not(.theme-btn) { background: rgba(255,255,255,.12); color: #ffffff; }
+:root[data-skin="pro"] .month-switch button { color: #ffffff; }
+:root[data-skin="pro"] .month-switch button:hover { background: rgba(255,255,255,.16); }
+:root[data-skin="pro"] .top-icon[aria-current="page"] { background: rgba(255,255,255,.26); color: #ffffff; }
+:root[data-skin="pro"] .card { border-color: var(--line); }
+:root[data-skin="pro"] .btn, :root[data-skin="pro"] .icon-btn, :root[data-skin="pro"] .fchip, :root[data-skin="pro"] .add-btn { border-radius: 6px; }
+:root[data-skin="pro"] .btn:not(.primary):not(.danger) { background: var(--surface); border: 1px solid var(--line); }
+:root[data-skin="pro"] .chip { border-radius: 4px; }
+:root[data-skin="pro"] .seg, :root[data-skin="pro"] .seg button { border-radius: 6px; }
+:root[data-skin="pro"] .bar, :root[data-skin="pro"] .bar > span { border-radius: 2px; }
+:root[data-skin="pro"] .hero .label, :root[data-skin="pro"] .totals .label, :root[data-skin="pro"] .page-head p, :root[data-skin="pro"] .sheet-section { text-transform: uppercase; letter-spacing: .06em; font-size: .76rem; font-weight: 650; }
+:root[data-skin="pro"] h2 { text-transform: uppercase; letter-spacing: .06em; font-size: .86rem; color: var(--text); }
+:root[data-skin="pro"] .page-head h1 { font-weight: 650; letter-spacing: 0; }
+:root[data-skin="pro"] .totals { border: 1px solid var(--line); background: var(--surface); }
+:root[data-skin="pro"] .totals .row + .row { border-top: 1px solid var(--line); padding-top: 6px; }
+:root[data-skin="pro"] .sumtable tr.total td { border-top-width: 1px; }
+:root[data-skin="pro"] .sheet { border-radius: 10px 10px 0 0; }
+:root[data-skin="pro"] .fab { border-radius: 12px; box-shadow: 0 2px 6px rgba(10,20,40,.25); }
+:root[data-skin="pro"] .toast { border-radius: 6px; }
+:root[data-skin="pro"] .bottomnav { border-top-color: var(--line); }
+:root[data-skin="pro"] .pad button { box-shadow: none; border-radius: 6px; }
+.mini-pro { background: #f5f7fa; border-radius: 4px; }
+.mini-pro .mini-top { background: #0f2a44; border: 0; }
+.mini-pro .mini-card { border-radius: 2px; border-color: #d3dae3; }
+.mini-pro .mini-line { background: #0f2a44; border-radius: 1px; } .mini-pro .mini-line.short { background: #4a5b6e; }
+.mini-pro .mini-btn { background: #1f4e79; border-radius: 2px; }
+
+/* ---------- Theme: 90s jazz cup ('jazz') - cream paper cup, teal brush swoosh, purple squiggle. Light only. ---------- */
+/* The swoosh and squiggle are our own drawings (small inline SVGs), not any product's artwork. */
+:root[data-skin="jazz"] {
+  --bg: #fbf7ee; --surface: #ffffff; --surface-2: #f4efe3; --text: #2b1f3f; --muted: #5d5270; --line: #e6dcc8;
+  --primary: #12807a; --primary-ink: #ffffff; --primary-soft: #d8f0ee;
+  --good: #1b6f42; --good-soft: #dcefe2; --bad: #b0302a; --bad-soft: #f9e1de; --warn: #835400; --warn-soft: #fbefd0; --gray-soft: #efeae0;
+  --c1: #14918a; --c2: #c86a18; --c3: #5b3394; --c4: #cf4b86; --c5: #8a8297;
+  --radius: 20px; --field-bg: #ffffff; --field-ink: #2b1f3f;
+  --jazz-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E %3Cpath d='M2 12 C 60 2, 130 3, 200 8 S 280 10, 298 4' stroke='%231fa7a0' stroke-width='7' fill='none' stroke-linecap='round'/%3E %3Cpath d='M10 14 C 70 6, 140 7, 210 11' stroke='%231fa7a0' stroke-width='2' fill='none' opacity='.6' stroke-linecap='round'/%3E %3Cpath d='M4 6 q 8 -6 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0' stroke='%234b2a7a' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E %3C/svg%3E");
+}
+:root[data-skin="jazz"] body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 160'%3E%3Cg opacity='.08' fill='none' stroke-linecap='round'%3E %3Cpath d='M10 150 C 40 70, 120 40, 230 30' stroke='%231fa7a0' stroke-width='26'/%3E %3Cpath d='M20 120 q 12 -14 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0' stroke='%234b2a7a' stroke-width='4'/%3E%3C/g%3E%3C/svg%3E") left bottom / 320px auto no-repeat fixed, var(--bg); }
+:root[data-skin="jazz"] .topbar { background: var(--jazz-band) left bottom / 100% 9px no-repeat, #ffffff; }
+:root[data-skin="jazz"] .brand, :root[data-skin="jazz"] h1, :root[data-skin="jazz"] h2, :root[data-skin="jazz"] .sheet-head h2 { color: #4b2a7a; }
+:root[data-skin="jazz"] .card.hero { border-top: 16px solid transparent; background: var(--jazz-band) left top / 100% 16px no-repeat border-box, linear-gradient(#ffffff, #ffffff) padding-box; }
+:root[data-skin="jazz"] .hero .label { color: #4b2a7a; }
+:root[data-skin="jazz"] .btn, :root[data-skin="jazz"] .add-btn { border-radius: 999px; }
+:root[data-skin="jazz"] .navbtn[aria-current="page"], :root[data-skin="jazz"] .sidenav .navbtn[aria-current="page"] { color: #4b2a7a; }
+:root[data-skin="jazz"] .sidenav .navbtn[aria-current="page"] { background: #ece3f6; }
+:root[data-skin="jazz"] .chip.blue { background: #ece3f6; color: #4b2a7a; }
+:root[data-skin="jazz"] .fab { background: #4b2a7a; }
+:root[data-skin="jazz"] .card.tap:hover { border-color: #4b2a7a; }
+.mini-jazz { background: #fbf7ee; border-radius: 12px; }
+.mini-jazz .mini-top { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E %3Cpath d='M2 12 C 60 2, 130 3, 200 8 S 280 10, 298 4' stroke='%231fa7a0' stroke-width='7' fill='none' stroke-linecap='round'/%3E %3Cpath d='M10 14 C 70 6, 140 7, 210 11' stroke='%231fa7a0' stroke-width='2' fill='none' opacity='.6' stroke-linecap='round'/%3E %3Cpath d='M4 6 q 8 -6 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0' stroke='%234b2a7a' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E %3C/svg%3E") left bottom / 100% 6px no-repeat, #ffffff; border: 0; }
+.mini-jazz .mini-card { border-radius: 8px; border-color: #e6dcc8; border-top: 5px solid transparent; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E %3Cpath d='M2 12 C 60 2, 130 3, 200 8 S 280 10, 298 4' stroke='%231fa7a0' stroke-width='7' fill='none' stroke-linecap='round'/%3E %3Cpath d='M10 14 C 70 6, 140 7, 210 11' stroke='%231fa7a0' stroke-width='2' fill='none' opacity='.6' stroke-linecap='round'/%3E %3Cpath d='M4 6 q 8 -6 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0' stroke='%234b2a7a' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E %3C/svg%3E") left top / 100% 5px no-repeat border-box, linear-gradient(#fff, #fff) padding-box; }
+.mini-jazz .mini-line { background: #4b2a7a; } .mini-jazz .mini-line.short { background: #5d5270; }
+.mini-jazz .mini-btn { background: #12807a; border-radius: 999px; }
+
+/* ---------- Theme: Windows 95 style ('win95') - teal desktop, grey bevelled panels, navy title bars. Light only. CSS only, no logos. ---------- */
+:root[data-skin="win95"] {
+  --bg: #008080; --surface: #c0c0c0; --surface-2: #c0c0c0; --text: #000000; --muted: #3b3b3b; --line: #808080;
+  --primary: #000080; --primary-ink: #ffffff; --primary-soft: #dfdfdf;
+  --good: #005a00; --good-soft: #dfdfdf; --bad: #9a0000; --bad-soft: #dfdfdf; --warn: #6a4400; --warn-soft: #dfdfdf; --gray-soft: #dfdfdf;
+  --c1: #000080; --c2: #a05a00; --c3: #800080; --c4: #007070; --c5: #505050;
+  --radius: 0px; --shadow: none; --field-bg: #ffffff; --field-ink: #000000;
+  --w95-up: inset -1px -1px #0a0a0a, inset 1px 1px #ffffff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+  --w95-down: inset 1px 1px #0a0a0a, inset -1px -1px #ffffff, inset 2px 2px #808080, inset -2px -2px #dfdfdf;
+  --w95-field: inset 1px 1px #808080, inset -1px -1px #ffffff, inset 2px 2px #0a0a0a, inset -2px -2px #dfdfdf;
+}
+:root[data-skin="win95"] body { font-family: Tahoma, Verdana, "Segoe UI", sans-serif; }
+:root[data-skin="win95"] .topbar { background: #c0c0c0; border-bottom: 1px solid #808080; box-shadow: inset 0 -1px #ffffff; }
+:root[data-skin="win95"] .brand { color: #000080; }
+:root[data-skin="win95"] .brand small { color: #3b3b3b; }
+:root[data-skin="win95"] .month-switch { background: #c0c0c0; box-shadow: var(--w95-field); border-radius: 0; }
+:root[data-skin="win95"] .month-switch button, :root[data-skin="win95"] .top-icon { border-radius: 0; background: #c0c0c0; box-shadow: var(--w95-up); color: #000; }
+:root[data-skin="win95"] .month-switch button:active, :root[data-skin="win95"] .top-icon:active, :root[data-skin="win95"] .top-icon[aria-current="page"] { box-shadow: var(--w95-down); background: #c0c0c0; }
+:root[data-skin="win95"] #view { color: #ffffff; --muted: #e6ffff; }
+:root[data-skin="win95"] #view .card, :root[data-skin="win95"] #view .totals, :root[data-skin="win95"] #view .method, :root[data-skin="win95"] #view .notice, :root[data-skin="win95"] #view .btn, :root[data-skin="win95"] #view .icon-btn, :root[data-skin="win95"] #view .fchip, :root[data-skin="win95"] #view .seg,
+:root[data-skin="win95"] #view .chip, :root[data-skin="win95"] #view [class*="stat"], :root[data-skin="win95"] #view .tile, :root[data-skin="win95"] #view .htile, :root[data-skin="win95"] #view .pad-wrap, :root[data-skin="win95"] #view .field { color: #000000; --muted: #3b3b3b; }
+:root[data-skin="win95"] #view .icon-btn.del, :root[data-skin="win95"] #view .btn.danger { color: #9a0000; }
+:root[data-skin="win95"] #view > .empty { border-color: #ffffff; }
+:root[data-skin="win95"] .card, :root[data-skin="win95"] .method, :root[data-skin="win95"] .totals, :root[data-skin="win95"] .sheet, :root[data-skin="win95"] .ins-card {
+  background: #c0c0c0; border: 1px solid; border-color: #dfdfdf #0a0a0a #0a0a0a #dfdfdf; box-shadow: inset -1px -1px #808080, inset 1px 1px #ffffff; border-radius: 0; }
+:root[data-skin="win95"] .method.chosen { background: #dfdfdf; }
+/* Navy title bar on card headings */
+:root[data-skin="win95"] .card > strong:first-child, :root[data-skin="win95"] .card > .row.between:first-child, :root[data-skin="win95"] .card.hero > .label:first-child, :root[data-skin="win95"] .sheet-head {
+  display: flex; margin: -13px -13px 10px; padding: 3px 6px; background: #000080; color: #ffffff; font-weight: 700; text-transform: none; letter-spacing: 0; }
+:root[data-skin="win95"] .card > .row.between:first-child * { color: #ffffff; }
+:root[data-skin="win95"] .card > .row.between:first-child .chip { color: #000; background: #c0c0c0; box-shadow: var(--w95-up); }
+:root[data-skin="win95"] .sheet-head { margin: 0 -17px 12px; }
+:root[data-skin="win95"] .card.hero > .label:first-child { margin: -13px -17px 10px; }
+:root[data-skin="win95"] .month-label { min-width: 0; padding: 0 6px; font-size: .88rem; }
+:root[data-skin="win95"] .sheet-head h2 { color: #ffffff; font-size: 1.05rem; }
+:root[data-skin="win95"] .sheet-head .close { background: #c0c0c0; box-shadow: var(--w95-up); color: #000; border-radius: 0; }
+:root[data-skin="win95"] .sheet .grab { display: none; }
+:root[data-skin="win95"] .card, :root[data-skin="win95"] .hero { padding-top: 13px; }
+/* Buttons: raised bevels; pressed bevel when active or chosen */
+:root[data-skin="win95"] .btn, :root[data-skin="win95"] .icon-btn, :root[data-skin="win95"] .fchip, :root[data-skin="win95"] .seg button, :root[data-skin="win95"] .paid-toggle, :root[data-skin="win95"] .pad button, :root[data-skin="win95"] .skin-tile, :root[data-skin="win95"] .undo-btn, :root[data-skin="win95"] .side-btn, :root[data-skin="win95"] .side-handle {
+  background: #c0c0c0; color: #000000; border: 0; border-radius: 0; box-shadow: var(--w95-up); filter: none; }
+:root[data-skin="win95"] .btn.primary { font-weight: 800; box-shadow: 0 0 0 1px #000, var(--w95-up); }
+:root[data-skin="win95"] .btn.danger, :root[data-skin="win95"] .icon-btn.del { color: #9a0000; }
+:root[data-skin="win95"] .btn:active, :root[data-skin="win95"] .icon-btn:active, :root[data-skin="win95"] .pad button:active, :root[data-skin="win95"] .fchip:active,
+:root[data-skin="win95"] [aria-pressed="true"].btn, :root[data-skin="win95"] .seg button[aria-pressed="true"], :root[data-skin="win95"] .fchip[aria-pressed="true"], :root[data-skin="win95"] .skin-tile[aria-pressed="true"], :root[data-skin="win95"] .paid-toggle.on {
+  box-shadow: var(--w95-down); background: #c0c0c0; color: #000; }
+:root[data-skin="win95"] .skin-tile[aria-pressed="true"] { outline: 1px dotted #000; outline-offset: -5px; }
+:root[data-skin="win95"] .paid-toggle.on { color: #005a00; }
+:root[data-skin="win95"] .paid-toggle.overdue { color: #9a0000; }
+:root[data-skin="win95"] .seg { background: #c0c0c0; border-radius: 0; padding: 2px; gap: 2px; }
+:root[data-skin="win95"] .chip { border-radius: 0; background: #dfdfdf; box-shadow: inset 1px 1px #808080, inset -1px -1px #ffffff; }
+:root[data-skin="win95"] .chip.blue { color: #000080; }
+/* Sunken white boxes: inputs, checkmarks, progress bars, the headline number */
+:root[data-skin="win95"] .field input[type=text], :root[data-skin="win95"] .field input[type=date], :root[data-skin="win95"] .field select, :root[data-skin="win95"] .pad-label, :root[data-skin="win95"] .lock-phrase input, :root[data-skin="win95"] #searchBox, :root[data-skin="win95"] .extra-box, :root[data-skin="win95"] .pad-display {
+  border: 0; border-radius: 0; background: #ffffff; color: #000; box-shadow: var(--w95-field); }
+:root[data-skin="win95"] .inb-check svg { border-radius: 0; border: 0; background: #ffffff; box-shadow: var(--w95-field); }
+:root[data-skin="win95"] .inb-check.on svg { background: #ffffff; stroke: #000000; }
+:root[data-skin="win95"] .bar { border-radius: 0; background: #ffffff; box-shadow: var(--w95-field); height: 14px; padding: 2px; }
+:root[data-skin="win95"] .bar > span { border-radius: 0; background: #000080; }
+:root[data-skin="win95"] .bar.ok > span { background: #005a00; } :root[data-skin="win95"] .bar.warn > span { background: #a06a00; } :root[data-skin="win95"] .bar.over > span { background: #9a0000; }
+:root[data-skin="win95"] .switch span { border-radius: 0; background: #ffffff; box-shadow: var(--w95-field); }
+:root[data-skin="win95"] .switch span::after { border-radius: 0; background: #c0c0c0; box-shadow: var(--w95-up); }
+:root[data-skin="win95"] .switch input:checked + span { background: #000080; }
+:root[data-skin="win95"] .hero .big:not(.btn) { display: inline-block; background: #000000; color: #33ff66; font-family: "Lucida Console", "Courier New", monospace; font-weight: 700; letter-spacing: 0; padding: 2px 10px; box-shadow: inset 2px 2px #808080, inset -2px -2px #ffffff; }
+:root[data-skin="win95"] .hero .big.bad-t:not(.btn) { color: #ff6b6b; }
+:root[data-skin="win95"] .sumtable tr.total td { border-top-color: #000; }
+:root[data-skin="win95"] .notice.info { background: #ffffe1; color: #000; border: 1px solid #000; border-radius: 0; }
+:root[data-skin="win95"] .notice.warn { background: #ffffe1; color: #6a4400; border: 1px solid #000; border-radius: 0; }
+/* Taskbar, with a Start-style "More" button */
+:root[data-skin="win95"] .bottomnav { background: #c0c0c0; border-top: 1px solid #dfdfdf; box-shadow: inset 0 1px #ffffff; }
+:root[data-skin="win95"] .bottomnav .navbtn { color: #000; margin: 4px 2px; height: calc(var(--nav-h) - 8px); box-shadow: var(--w95-up); background: #c0c0c0; }
+:root[data-skin="win95"] .bottomnav .navbtn[aria-current="page"] { box-shadow: var(--w95-down); background: #dfdfdf; color: #000080; font-weight: 800; }
+:root[data-skin="win95"] .bottomnav .navbtn[data-act="more"] { font-weight: 800; }
+:root[data-skin="win95"] .sidenav { background: #c0c0c0; border-right: 1px solid #808080; }
+:root[data-skin="win95"] .sidenav .navbtn { border-radius: 0; color: #000; }
+:root[data-skin="win95"] .sidenav .navbtn[aria-current="page"] { background: #000080; color: #ffffff; }
+:root[data-skin="win95"] .sidenav .version-tag { color: #3b3b3b; }
+:root[data-skin="win95"] .fab { border-radius: 0; background: #c0c0c0; color: #000; box-shadow: var(--w95-up), 2px 2px 0 #000; }
+:root[data-skin="win95"] .fab:active { box-shadow: var(--w95-down); }
+:root[data-skin="win95"] .toast { background: #ffffe1; color: #000; border: 1px solid #000; border-radius: 0; }
+:root[data-skin="win95"] .scrim { background: rgba(0, 0, 0, .35); }
+:root[data-skin="win95"] .theme-btn svg { color: #000080; }
+:root[data-skin="win95"] #lock { background: #008080; }
+:root[data-skin="win95"] .lock-in { background: #c0c0c0; padding: 16px; border: 1px solid; border-color: #dfdfdf #0a0a0a #0a0a0a #dfdfdf; box-shadow: inset -1px -1px #808080, inset 1px 1px #ffffff; }
+:root[data-skin="win95"] .lock-in h1 { color: #000080; }
+:root[data-skin="win95"] .lock-pad button { border-radius: 0; }
+:root[data-skin="win95"] .lock-dots span { border-radius: 0; }
+.mini-win95 { background: #008080; border-radius: 0; }
+.mini-win95 .mini-top { background: #c0c0c0; border-bottom: 1px solid #808080; }
+.mini-win95 .mini-card { background: #c0c0c0; border-radius: 0; border-color: #ffffff #000 #000 #ffffff; padding-top: 0; }
+.mini-win95 .mini-line { background: #000080; border-radius: 0; width: auto; margin: 0 -5px 3px; height: 6px; } .mini-win95 .mini-line.short { background: #000; width: 50%; margin: 0 0 3px; height: 4px; }
+.mini-win95 .mini-btn { background: #c0c0c0; border-radius: 0; box-shadow: inset -1px -1px #000, inset 1px 1px #fff; }
+
+/* ---------- Theme: Real tree camo ('camo') - our own woodland pattern on the top bar, headline card and bottom bar only ---------- */
+:root[data-skin="camo"] {
+  --bg: #f3efe6; --surface: #fffdf8; --surface-2: #ece6d7; --text: #262a1f; --muted: #57553f; --line: #d9d0bb;
+  --primary: #4b5d3a; --primary-ink: #ffffff; --primary-soft: #e3e7d6;
+  --good: #2c6a2c; --good-soft: #e0ecd9; --bad: #a3381c; --bad-soft: #f6e2d9; --warn: #9a4515; --warn-soft: #f8e6d6; --gray-soft: #ebe6da;
+  --c1: #4b5d3a; --c2: #8a6a3a; --c3: #a14c1e; --c4: #5f8a86; --c5: #8a7f5f;
+  --radius: 10px; --field-bg: #fffdf8; --field-ink: #262a1f;
+  --camo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E %3Crect width='120' height='120' fill='%234a5a3a'/%3E %3Cpath d='M14 0v120M52 0c-3 30 4 60 0 120M92 0c3 40-4 80 0 120' stroke='%236b5a40' stroke-width='9' opacity='.85'/%3E %3Cpath d='M14 10v100M52 20c-2 20 2 50 0 80M92 6c2 30-2 70 0 100' stroke='%238a7f5f' stroke-width='2' opacity='.7'/%3E %3Cpath d='M0 40c20-8 40-4 60-18M60 80c18 6 34 0 60 14M10 100c14-10 26-8 38-20' stroke='%233b4630' stroke-width='2.2' fill='none'/%3E %3Cpath d='M30 34c6-8 16-6 16 2-4 2-2 8-8 8-2 4-10 2-8-4-4-2-2-6 0-6z' fill='%238a7f5f'/%3E %3Cpath d='M76 70c8-4 16 2 12 8 2 4-4 8-8 6-4 4-12 0-8-6-4-4 0-8 4-8z' fill='%23c9bc9a' opacity='.8'/%3E %3Cpath d='M100 24c6-2 12 4 8 8 2 4-4 6-6 4-4 2-8-2-6-6z' fill='%236b5a40'/%3E %3Cpath d='M24 88c6-4 14 0 10 6 2 4-4 6-6 4-4 2-10-2-6-6z' fill='%238a7f5f' opacity='.9'/%3E%3C/svg%3E");
+  --camo-scrim: rgba(24, 30, 19, .78);
+}
+:root[data-skin="camo"][data-mode="dark"] {
+  --bg: #1b211a; --surface: #242b22; --surface-2: #2d3529; --text: #e8e5d7; --muted: #aba78f; --line: #3a4334;
+  --primary: #b1c78b; --primary-ink: #182016; --primary-soft: #34402c;
+  --good: #82d082; --good-soft: #1f3520; --bad: #f2906f; --bad-soft: #3d2219; --warn: #eb9a5e; --warn-soft: #3b2716; --gray-soft: #2b3228;
+  --c1: #b1c78b; --c2: #cfa76c; --c3: #e8915e; --c4: #82b8b2; --c5: #9e9982;
+  --field-bg: #2d3529; --field-ink: #e8e5d7; color-scheme: dark;
+}
+:root[data-skin="camo"] .topbar { background: linear-gradient(var(--camo-scrim), var(--camo-scrim)), var(--camo) 0 0 / 120px 120px, #2a3322; border-bottom-color: #2a3322; }
+:root[data-skin="camo"] .brand, :root[data-skin="camo"] .month-switch, :root[data-skin="camo"] .month-switch button, :root[data-skin="camo"] .top-icon:not(.theme-btn) { color: #f3efe2; }
+:root[data-skin="camo"] .brand small { color: #d9d2bc; }
+:root[data-skin="camo"] .month-switch, :root[data-skin="camo"] .top-icon:not(.theme-btn) { background: rgba(255,255,255,.12); }
+:root[data-skin="camo"] .month-switch button:hover { background: rgba(255,255,255,.16); }
+:root[data-skin="camo"] .top-icon[aria-current="page"] { background: rgba(255,255,255,.26); color: #fff; }
+:root[data-skin="camo"] .card.hero { background: linear-gradient(var(--camo-scrim), var(--camo-scrim)), var(--camo) 0 0 / 120px 120px, #2a3322; border-color: #2a3322; color: #f3efe2; }
+:root[data-skin="camo"] .card.hero .label, :root[data-skin="camo"] .card.hero .muted, :root[data-skin="camo"] .card.hero p { color: #ddd6c0; }
+:root[data-skin="camo"] .card.hero .good-t { color: #a9df98; } :root[data-skin="camo"] .card.hero .bad-t { color: #ffb398; }
+:root[data-skin="camo"] .card.hero h2 { color: #f3efe2; }
+:root[data-skin="camo"] .card.hero .btn:not(.primary) { background: rgba(255,255,255,.14); color: #f3efe2; }
+:root[data-skin="camo"] .card.hero .btn.primary { background: #c9bc9a; color: #1f2618; }
+:root[data-skin="camo"] .card.hero .quick .btn { background: rgba(255,255,255,.14); color: #f3efe2; }
+:root[data-skin="camo"] .card.hero .good-t span, :root[data-skin="camo"] .card.hero .quick .good-t { color: #a9df98; }
+:root[data-skin="camo"] .bottomnav { background: linear-gradient(var(--camo-scrim), var(--camo-scrim)), var(--camo) 0 0 / 120px 120px, #2a3322; border-top-color: #2a3322; }
+:root[data-skin="camo"] .bottomnav .navbtn { color: #ddd6c0; }
+:root[data-skin="camo"] .bottomnav .navbtn[aria-current="page"] { color: #e8c98a; }
+:root[data-skin="camo"] .sidenav .navbtn[aria-current="page"] { color: var(--primary); }
+:root[data-skin="camo"] .fab { background: #4b5d3a; color: #fff; }
+:root[data-skin="camo"][data-mode="dark"] .fab { background: #b1c78b; color: #182016; }
+:root[data-skin="camo"] .card.tap:hover { border-color: #6b5a40; }
+:root[data-skin="camo"] .chip.blue { background: #ece3d0; color: #5a4a2e; }
+:root[data-skin="camo"][data-mode="dark"] .chip.blue { background: #3a3424; color: #e0cfa8; }
+.mini-camo { background: #f3efe6; border-radius: 8px; }
+.mini-camo .mini-top { background: linear-gradient(rgba(24,30,19,.55), rgba(24,30,19,.55)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E %3Crect width='120' height='120' fill='%234a5a3a'/%3E %3Cpath d='M14 0v120M52 0c-3 30 4 60 0 120M92 0c3 40-4 80 0 120' stroke='%236b5a40' stroke-width='9' opacity='.85'/%3E %3Cpath d='M14 10v100M52 20c-2 20 2 50 0 80M92 6c2 30-2 70 0 100' stroke='%238a7f5f' stroke-width='2' opacity='.7'/%3E %3Cpath d='M0 40c20-8 40-4 60-18M60 80c18 6 34 0 60 14M10 100c14-10 26-8 38-20' stroke='%233b4630' stroke-width='2.2' fill='none'/%3E %3Cpath d='M30 34c6-8 16-6 16 2-4 2-2 8-8 8-2 4-10 2-8-4-4-2-2-6 0-6z' fill='%238a7f5f'/%3E %3Cpath d='M76 70c8-4 16 2 12 8 2 4-4 8-8 6-4 4-12 0-8-6-4-4 0-8 4-8z' fill='%23c9bc9a' opacity='.8'/%3E %3Cpath d='M100 24c6-2 12 4 8 8 2 4-4 6-6 4-4 2-8-2-6-6z' fill='%236b5a40'/%3E %3Cpath d='M24 88c6-4 14 0 10 6 2 4-4 6-6 4-4 2-10-2-6-6z' fill='%238a7f5f' opacity='.9'/%3E%3C/svg%3E") 0 0 / 60px 60px; border: 0; }
+.mini-camo .mini-card { border-color: #d9d0bb; background: #fffdf8; }
+.mini-camo .mini-line { background: #262a1f; } .mini-camo .mini-line.short { background: #6b5a40; }
+.mini-camo .mini-btn { background: #4b5d3a; }
+@media (prefers-reduced-motion: reduce) { .skin-tile, .theme-btn { transition: none; } }
 </style>
 </head>
 <body>
@@ -534,6 +831,7 @@ body:not(.sheet-open) .toast { bottom: calc(var(--nav-h) + 92px + env(safe-area-
 </div>
 <nav class="bottomnav" id="bottomnav" aria-label="Sections"></nav>
 <button class="fab" id="fab" data-act="fab" aria-label="Add something" hidden></button>
+<div id="sideBtns" class="side-btns" hidden></div>
 <script>
 /* Budget calculation engine — mirrors the formulas in the original Numbers spreadsheet. */
 const Calc = (() => {
@@ -646,17 +944,20 @@ const Calc = (() => {
   // extraSpend: amounts tracked elsewhere (daily tracker) that count toward Spending actual.
   // opts.setAside = { planned, actual }: money put aside for yearly costs (counts as outgoing).
   // opts.skipIrreg: leave yearly-cost bills (irregId) out of Bills, because they're paid from the set-aside money.
+  // opts.paidDebts: every debt (also ones left out of the budget), so payments already made still count in actual.
+  // opts.offIrreg: ids of yearly costs left out of the budget; their bills are left out of Bills.
   function summary(month, debts, goals, extra, extraSpend = 0, opts = {}) {
     const s = (arr, k) => r2((arr || []).reduce((a, x) => a + num(x[k]), 0));
     const da = month.debtActual || {}, sa = month.saveActual || {};
     const income = { planned: s(month.income, 'planned'), actual: s(month.income, 'actual') };
-    const billList = opts.skipIrreg ? (month.bills || []).filter((b) => !b.irregId) : month.bills;
+    const offIrreg = opts.offIrreg || [];
+    const billList = (month.bills || []).filter((b) => (opts.skipIrreg ? !b.irregId : !(b.irregId && offIrreg.includes(b.irregId))));
     const bills = { planned: s(billList, 'planned'), actual: s(billList, 'actual') };
     const setaside = { planned: r2(num(opts.setAside && opts.setAside.planned)), actual: r2(num(opts.setAside && opts.setAside.actual)) };
     const spending = { planned: s(month.spending, 'planned'), actual: r2(s(month.spending, 'actual') + num(extraSpend)) };
     const debt = {
       planned: r2(s(debts, 'minimum') + num(extra)),
-      actual: r2(debts.reduce((a, d) => a + num(da[d.id] && da[d.id].amount), 0) + num(month.extraActual)),
+      actual: r2((opts.paidDebts || debts).reduce((a, d) => a + num(da[d.id] && da[d.id].amount), 0) + num(month.extraActual)),
     };
     const savings = { planned: s(goals, 'monthly'), actual: r2(goals.reduce((a, g) => a + num(sa[g.id]), 0)) };
     const left = {
@@ -890,7 +1191,18 @@ const Calc = (() => {
     return { planned, spent, left, perDay: daysLeft && daysLeft > 0 && left > 0 ? r2(left / daysLeft) : null };
   }
 
-  return { leftToSpend, netWorth, recap, debtShare, health, topItems, monthsUntil, setAsidePerMonth, addMonthsDate, r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress, dayKey, parseDay, addDays, weekDays, dayTotal, dailyMonth };
+  // Checkmarks: a debt or yearly cost with off: true is left out of the budget maths (kept in the list and in net worth).
+  const inBudget = (x) => !(x && x.off);
+  // Bottom tab bar: keeps only pickable keys, no repeats, at most 5; falls back to the default when fewer than 2 are left.
+  const NAV_DEFAULT = ['overview', 'today', 'bills', 'debts'];
+  function cleanNavTabs(list, pickable) {
+    if (!Array.isArray(list)) return [...NAV_DEFAULT];
+    const out = [];
+    for (const k of list) if (typeof k === 'string' && pickable.includes(k) && !out.includes(k)) out.push(k);
+    return out.length >= 2 ? out.slice(0, 5) : [...NAV_DEFAULT];
+  }
+
+  return { inBudget, cleanNavTabs, NAV_DEFAULT, leftToSpend, netWorth, recap, debtShare, health, topItems, monthsUntil, setAsidePerMonth, addMonthsDate, r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress, dayKey, parseDay, addDays, weekDays, dayTotal, dailyMonth };
 })();
 if (typeof module !== 'undefined') module.exports = Calc;
 
@@ -1415,7 +1727,7 @@ const Sync = (() => {
 if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.19.0';
+const APP_VERSION = '1.20.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1464,13 +1776,40 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     } else {
       try { localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; } catch (e) { storageOK = false; }
     }
+    // With App lock on, keep just the look (theme, light/dark, text size; nothing about money) readable so the lock screen matches.
+    if (lockBox && lockKey) saveLook();
     try { afterSave(); } catch (e) {}
   }
+  function saveLook() { if (S.ui) { try { localStorage.setItem(LOOK, JSON.stringify({ skin: S.ui.skin, theme: S.ui.theme, textSize: S.ui.textSize })); } catch (e) {} } }
+  const LOOK = 'moneyPlanner.look';
+  function lockLook() { if (!lockBox) return; try { const l = JSON.parse(localStorage.getItem(LOOK) || 'null'); if (l && typeof l === 'object') { S.ui = S.ui || {}; S.ui.skin = l.skin; S.ui.theme = l.theme; S.ui.textSize = l.textSize; } } catch (e) {} }
   let afterSave = () => {};
   S = lockBox ? seedState() : load(); // when locked, a blank placeholder until the passcode is entered (never saved)
   // Safe defaults for anything newer versions added. Runs after load, restore and erase, so older data always works.
+  // Pages that can go in the phone's bottom tab bar (Settings always stays in More). A new page only needs its key added here.
+  // Side buttons: up to 5 shortcuts, each a spending category (by name) or a page.
+  const SIDE_PAGES = ['overview', 'today', 'bills', 'debts', 'savings', 'calendar', 'networth', 'insights', 'search'];
+  function cleanSideBtns(o) {
+    o = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+    const items = [], seen = new Set();
+    for (const it of Array.isArray(o.items) ? o.items : []) {
+      if (!it || typeof it !== 'object') continue;
+      const key = it.type === 'cat' && typeof it.name === 'string' && it.name.trim() ? 'c:' + it.name.trim().toLowerCase() : it.type === 'page' && SIDE_PAGES.includes(it.v) ? 'p:' + it.v : null;
+      if (!key || seen.has(key)) continue;
+      seen.add(key); items.push(it.type === 'cat' ? { type: 'cat', name: it.name.trim() } : { type: 'page', v: it.v });
+      if (items.length >= 5) break;
+    }
+    return { on: o.on === true, side: o.side === 'left' ? 'left' : 'right', items, collapsed: o.collapsed === true };
+  }
+  // Themes (Settings > Display and the Overview button). key, name, has a dark version. Per device, never shared.
+  const SKINS = [['standard', 'Standard', true], ['pro', 'Professional', true], ['jazz', '90s jazz cup', false], ['win95', 'Windows 95', false], ['camo', 'Real tree camo', true]];
+  const skinInfo = (k) => SKINS.find((x) => x[0] === k) || SKINS[0];
+  const NAV_PICKABLE = ['overview', 'today', 'income', 'bills', 'spending', 'debts', 'savings', 'calendar', 'networth', 'insights', 'search'];
   function normalize() {
     S.ui = S.ui || {};
+    S.ui.navTabs = Calc.cleanNavTabs(S.ui.navTabs, NAV_PICKABLE);
+    S.ui.sideBtns = cleanSideBtns(S.ui.sideBtns);
+    if (!SKINS.some((x) => x[0] === S.ui.skin)) S.ui.skin = 'standard';
     S.ui.billSort = S.ui.billSort === 'mine' ? 'mine' : 'due';
     S.ui.textSize = ['n', 'l', 'xl'].includes(S.ui.textSize) ? S.ui.textSize : 'n';
     S.settings = S.settings || {};
@@ -1498,6 +1837,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (!(Number.isInteger(S.settings.remindDays) && S.settings.remindDays >= 0 && S.settings.remindDays <= 7)) S.settings.remindDays = 3;
     S.settings.remindOnDay = !!S.settings.remindOnDay; S.settings.icsPaydays = !!S.settings.icsPaydays;
   }
+  lockLook();
   normalize();
   if (!lockBox) stampPrev = Sync.fingerprints(S);
   const SEARCH_DEFAULT = { q: '', type: 'all', range: 'all', from: null, to: null, bill: 'any', amt: 'any', amtVal: null };
@@ -1555,6 +1895,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     calplus: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
     networth: '<path d="M3 20h18"/><path d="M6 16V11M10 16V7M14 16v-4M18 16V5"/>',
     insights: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    palette: '<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
     sort: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m13 16 4 4 4-4"/>',
   };
   const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -1565,25 +1906,115 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     ['spending', 'Spending', 'spending'], ['debts', 'Debts', 'debts'], ['savings', 'Savings', 'savings'],
     ['calendar', 'Bill Calendar', 'calendar'], ['networth', 'Net worth', 'networth'], ['insights', 'Insights', 'insights'], ['glance', 'Left to spend', 'today'], ['search', 'Search', 'search'], ['settings', 'Settings', 'settings'],
   ];
-  const BOTTOM = ['overview', 'today', 'bills', 'debts'];
+  const bottomTabs = () => S.ui.navTabs;
   let view = (location.hash || '').slice(1);
   const openAddSpending = view === 'add-spending'; // app icon shortcut
   let reorderOn = null; // which list is in reorder mode (not saved)
   if (!VIEWS.some((v) => v[0] === view)) view = 'overview';
 
-  function go(v) { if (v !== view) { dayView = null; padVal = ''; padCat = ''; debtEdit = null; if (v !== 'debts') pendingExtra = null; } view = v; reorderOn = null; try { history.replaceState(null, '', '#' + v); } catch (e) {} closeSheet(); render(); window.scrollTo(0, 0); }
+  function go(v) { if (v !== view) { dayView = null; padVal = ''; padCat = ''; debtEdit = null; debtAddCount = 0; debtRun = []; if (v !== 'debts') pendingExtra = null; } view = v; reorderOn = null; try { history.replaceState(null, '', '#' + v); } catch (e) {} closeSheet(); render(); window.scrollTo(0, 0); }
 
   function renderNav() {
     const side = VIEWS.filter(([k]) => k !== 'glance').map(([k, l, i]) => `<button class="navbtn" data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></button>`).join('') + `<div class="version-tag">Version ${APP_VERSION}</div>`;
     document.getElementById('sidenav').innerHTML = side;
-    const inMore = !BOTTOM.includes(view);
-    document.getElementById('bottomnav').innerHTML =
-      BOTTOM.map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="navbtn" data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></button>`; }).join('') +
+    const tabs = bottomTabs(), inMore = !tabs.includes(view), nav = document.getElementById('bottomnav');
+    nav.style.gridTemplateColumns = `repeat(${tabs.length + 1}, minmax(0, 1fr))`;
+    nav.classList.toggle('n6', tabs.length + 1 >= 6);
+    nav.innerHTML =
+      tabs.map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="navbtn" data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></button>`; }).join('') +
       `<button class="navbtn" data-act="more" ${inMore ? 'aria-current="page"' : ''}>${icon('more')}<span>More</span></button>`;
     document.getElementById('monthLabel').textContent = ymLabel(S.current);
     const sb = document.getElementById('searchBtn');
     if (view === 'search') sb.setAttribute('aria-current', 'page'); else sb.removeAttribute('aria-current');
     document.getElementById('fab').hidden = view === 'settings';
+    renderSideBtns();
+  }
+  // Side buttons: a category shows only when the month being viewed has it (matched ignoring case).
+  const sideCat = (name, ym = S.current) => (((S.months[ym] || {}).spending) || []).find((x) => has(x.name) && String(x.name).trim().toLowerCase() === String(name).trim().toLowerCase());
+  const firstMark = (name) => { const ch = (typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter().segment(name)].map((x) => x.segment) : Array.from(name))[0] || '?'; return /\p{Extended_Pictographic}/u.test(ch) ? ch : ch.toUpperCase(); };
+  function sideBtnHtml(it, i, preview) {
+    if (it.type === 'page') { const [, l, ic] = VIEWS.find((v) => v[0] === it.v); return `<${preview ? 'span' : 'button type="button"'} class="side-btn" ${preview ? '' : `data-act="sidebtn" data-i="${i}" ${view === it.v ? 'aria-current="page"' : ''}`} aria-label="Go to ${l}" title="Go to ${l}">${icon(ic)}<span class="side-label">${l}</span></${preview ? 'span' : 'button'}>`; }
+    const nm = esc(it.name);
+    return `<${preview ? 'span' : 'button type="button"'} class="side-btn" ${preview ? '' : `data-act="sidebtn" data-i="${i}"`} aria-label="Log spending: ${nm}" title="Log spending: ${nm}">${esc(firstMark(it.name))}<span class="side-label">${nm}</span></${preview ? 'span' : 'button'}>`;
+  }
+  function renderSideBtns() {
+    const box = document.getElementById('sideBtns'); if (!box) return;
+    const sb = S.ui.sideBtns, shown = sb.on ? sb.items.map((it, i) => [it, i]).filter(([it]) => it.type === 'page' || sideCat(it.name)) : [];
+    const show = shown.length > 0 && view !== 'settings';
+    box.hidden = !show;
+    document.body.classList.toggle('has-side', show);
+    if (!show) { box.innerHTML = ''; return; }
+    box.className = `side-btns ${sb.side}${sb.collapsed ? ' collapsed' : ''}`;
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Shortcuts');
+    box.innerHTML = `<button type="button" class="side-handle" data-act="side-collapse" aria-expanded="${!sb.collapsed}" aria-label="${sb.collapsed ? 'Show' : 'Hide'} side buttons">${icon(sb.side === 'right' ? 'right' : 'left')}</button>` + shown.map(([it, i]) => sideBtnHtml(it, i)).join('');
+    // Pad the page by the column's height (minus what the + button already reserves) so the end of the page can scroll clear of it.
+    const h = sb.collapsed ? 0 : shown.length * 58 + 38 + (sb.side === 'right' ? 0 : -60);
+    document.documentElement.style.setProperty('--side-h', Math.max(0, h) + 'px');
+  }
+  function sideBtnTap(i) {
+    const it = S.ui.sideBtns.items[+i]; if (!it) return;
+    if (it.type === 'page') { go(it.v); return; }
+    const c = sideCat(it.name); if (!c) return;
+    if (!M()) { askStartMonth('cat:' + c.name); return; }
+    quickSpendSheet(c.name);
+  }
+  // Top 3 categories by daily entries in the last 60 days (else the first 3 of this month).
+  function sideDefaults() {
+    const m = M() || S.months[todayYm()] || { spending: [] };
+    const names = (m.spending || []).filter((x) => has(x.name)).map((x) => x.name);
+    const count = {}, lim = Calc.addDays(todayKey(), -60);
+    for (const [k, list] of Object.entries(S.daily || {})) if (k >= lim) for (const e of list || []) if (e && e.cat) { const n = names.find((x) => x.toLowerCase() === String(e.cat).toLowerCase()); if (n) count[n] = (count[n] || 0) + 1; }
+    const top = Object.keys(count).sort((a, b) => count[b] - count[a]).slice(0, 3);
+    for (const n of names) { if (top.length >= 3) break; if (!top.includes(n)) top.push(n); }
+    return top.map((name) => ({ type: 'cat', name }));
+  }
+  function sideToggle() {
+    const sb = S.ui.sideBtns; sb.on = !sb.on;
+    let msg = '';
+    if (sb.on && !sb.items.length) { sb.items = sideDefaults(); if (sb.items.length) msg = `Added buttons for ${sb.items.map((x) => x.name).join(', ')}. Change them any time.`; }
+    save(); render(); if (msg) toast(msg);
+  }
+  // "Choose buttons" sheet: this month's categories, then pages; up to 5 with order arrows and a live preview.
+  function sideSheetHtml() {
+    const sb = S.ui.sideBtns, n = sb.items.length;
+    const m = M() || { spending: [] };
+    const cats = (m.spending || []).filter((x) => has(x.name)).map((x) => x.name);
+    const idxOf = (it) => sb.items.findIndex((x) => (it.type === 'cat' ? x.type === 'cat' && x.name.toLowerCase() === it.name.toLowerCase() : x.type === 'page' && x.v === it.v));
+    const row = (it, label, ic) => {
+      const i = idxOf(it), on = i >= 0, dis = !on && n >= 5, key = it.type === 'cat' ? `data-name="${esc(it.name)}"` : `data-v="${it.v}"`;
+      return `<div class="setting navpick"><span class="navpick-ic">${ic}</span><div class="grow"><div class="k">${esc(label)}</div>${on ? `<div class="v">Button ${i + 1}</div>` : ''}</div>
+        ${on ? `<button class="icon-btn" data-act="side-move" data-i="${i}" data-dir="up" ${i === 0 ? 'disabled' : ''} aria-label="Move ${esc(label)} up">${icon('up')}</button><button class="icon-btn" data-act="side-move" data-i="${i}" data-dir="down" ${i === n - 1 ? 'disabled' : ''} aria-label="Move ${esc(label)} down">${icon('down')}</button>` : ''}
+        <span class="switch"><input type="checkbox" data-act="side-pick" data-type="${it.type}" ${key} ${on ? 'checked' : ''} ${dis ? 'disabled' : ''} aria-label="Show a button for ${esc(label)}"><span></span></span></div>`;
+    };
+    const missing = sb.items.filter((x) => x.type === 'cat' && !cats.some((c) => c.toLowerCase() === x.name.toLowerCase()));
+    return `${sheetHead('Side buttons')}<div class="side-preview" aria-hidden="true">${n ? sb.items.map((it, i) => sideBtnHtml(it, i, true)).join('') : '<span class="muted small">No buttons yet</span>'}</div>
+      <div class="notice info" ${n >= 5 ? '' : 'hidden'} role="status">${icon('info')}<div>Up to 5 buttons. Turn one off to pick another.</div></div>
+      <h3 style="margin:8px 0 4px">Spending categories in ${ymLabel(S.current)}</h3>
+      ${cats.length ? `<div class="settings-list"><div class="card">${cats.map((c) => row({ type: 'cat', name: c }, c, `<b class="side-mark">${esc(firstMark(c))}</b>`)).join('')}${missing.map((x) => row(x, `${x.name} (not in this month)`, `<b class="side-mark">${esc(firstMark(x.name))}</b>`)).join('')}</div></div>` : `<p class="muted small">No spending categories in ${ymLabel(S.current)} yet.</p>`}
+      <h3 style="margin:16px 0 4px">Pages</h3>
+      <div class="settings-list"><div class="card">${SIDE_PAGES.map((k) => { const [, l, ic] = VIEWS.find((v) => v[0] === k); return row({ type: 'page', v: k }, l, icon(ic)); }).join('')}</div></div>
+      <div class="sheet-actions"><button class="btn primary" data-act="close">Done</button></div>`;
+  }
+  function drawSideSheet(focusSel) {
+    const sh = sheetOpen && sheetOpen.querySelector('.sheet.sidesheet');
+    const top = sh ? sh.scrollTop : 0;
+    if (sh) { sh.innerHTML = '<div class="grab"></div>' + sideSheetHtml(); sh.scrollTop = top; }
+    else { openSheet(sideSheetHtml()); sheetOpen.querySelector('.sheet').classList.add('sidesheet'); }
+    if (focusSel) { const el = sheetOpen.querySelector(focusSel); if (el && !el.disabled) el.focus({ preventScroll: true }); }
+  }
+  function sidePick(t) {
+    const sb = S.ui.sideBtns;
+    const it = t.dataset.type === 'cat' ? { type: 'cat', name: t.dataset.name } : { type: 'page', v: t.dataset.v };
+    const i = sb.items.findIndex((x) => (it.type === 'cat' ? x.type === 'cat' && x.name.toLowerCase() === it.name.toLowerCase() : x.type === 'page' && x.v === it.v));
+    if (i >= 0) sb.items.splice(i, 1); else if (sb.items.length < 5) sb.items.push(it); else return;
+    save(); renderNav();
+    drawSideSheet(it.type === 'cat' ? `[data-act="side-pick"][data-name="${CSS.escape(it.name)}"]` : `[data-act="side-pick"][data-v="${it.v}"]`);
+  }
+  function sideMove(i, dir) {
+    const l = S.ui.sideBtns.items; i = +i; const j = dir === 'up' ? i - 1 : i + 1;
+    if (j < 0 || j >= l.length) return;
+    [l[i], l[j]] = [l[j], l[i]]; save(); renderNav();
+    drawSideSheet(`[data-act="side-move"][data-i="${j}"][data-dir="${dir}"]`);
   }
 
   /* ================= Month handling ================= */
@@ -1605,7 +2036,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function syncIrregular(ym) {
     const m = S.months[ym]; if (!m || !Array.isArray(m.bills)) return;
     m.irregAdded = m.irregAdded || {};
-    for (const it of S.irregular) {
+    for (const it of budgetIrreg()) {
       if (!it.nextDue || it.nextDue.slice(0, 7) !== ym) continue;
       if (m.irregAdded[it.id] === it.nextDue || m.bills.some((b) => b.irregId === it.id)) continue;
       m.bills.push({ id: uid('b'), name: it.name, due: +it.nextDue.slice(8, 10), planned: it.amount, actual: null, paid: false, irregId: it.id, pay: null, btype: null });
@@ -1652,11 +2083,16 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
 
   /* ================= Derived data ================= */
+  // Debts and yearly costs that are ticked (counted in the budget). Every budget sum uses these, never S.debts / S.irregular directly.
+  const budgetDebts = () => S.debts.filter(Calc.inBudget);
+  const budgetIrreg = () => S.irregular.filter(Calc.inBudget);
+  const offIrregIds = () => S.irregular.filter((it) => !Calc.inBudget(it)).map((it) => it.id);
   function sims() {
+    const ds = budgetDebts();
     return {
-      avalanche: Calc.simulate(S.debts, S.settings.extraDebt, 'avalanche', S.current),
-      snowball: Calc.simulate(S.debts, S.settings.extraDebt, 'snowball', S.current),
-      custom: Calc.simulate(S.debts, S.settings.extraDebt, 'custom', S.current),
+      avalanche: Calc.simulate(ds, S.settings.extraDebt, 'avalanche', S.current),
+      snowball: Calc.simulate(ds, S.settings.extraDebt, 'snowball', S.current),
+      custom: Calc.simulate(ds, S.settings.extraDebt, 'custom', S.current),
     };
   }
   function calItems() {
@@ -1664,7 +2100,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const da = m.debtActual || {};
     return [
       ...m.bills.map((b) => ({ kind: 'bill', id: b.id, name: b.name, due: b.due, amount: b.planned, paid: !!b.paid, pay: b.pay, payCard: b.payCard })),
-      ...S.debts.filter((d) => has(d.name)).map((d) => ({ kind: 'debt', id: d.id, name: `${d.name} (min payment)`, due: d.due, amount: d.minimum, paid: !!(da[d.id] && da[d.id].paid) })),
+      ...budgetDebts().filter((d) => has(d.name)).map((d) => ({ kind: 'debt', id: d.id, name: `${d.name} (min payment)`, due: d.due, amount: d.minimum, paid: !!(da[d.id] && da[d.id].paid) })),
     ];
   }
   const nowObj = () => ({ ym: todayYm(), day: new Date().getDate() });
@@ -1686,10 +2122,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const trackedOf = (x, ym = S.current) => tracked(ym).byCat[String(x.name ?? '').trim().toLowerCase()] || 0;
   const spentOf = (x, ym = S.current) => r2(num(x.actual) + trackedOf(x, ym));
   // Planned set-aside for month ym, worked out from the balance before anything was set aside that month (so it stays steady).
-  const setAsideTotal = (ym = S.current) => { const by = ((S.months[ym] || {}).setAsideBy) || {}; return S.irregular.reduce((a, it) => a + Calc.setAsidePerMonth({ ...it, set: num(it.set) - num(by[it.id]) }, ym), 0); };
+  const setAsideTotal = (ym = S.current) => { const by = ((S.months[ym] || {}).setAsideBy) || {}; return budgetIrreg().reduce((a, it) => a + Calc.setAsidePerMonth({ ...it, set: num(it.set) - num(by[it.id]) }, ym), 0); };
   const monthSummary = (ym = S.current) => {
     const m = S.months[ym], on = S.settings.irregInBudget && S.irregular.length > 0;
-    return Calc.summary(m, S.debts, S.goals, S.settings.extraDebt, tracked(ym).total, on ? { setAside: { planned: setAsideTotal(ym), actual: m.setAsideActual }, skipIrreg: true } : {});
+    return Calc.summary(m, budgetDebts(), S.goals, S.settings.extraDebt, tracked(ym).total, { paidDebts: S.debts, ...(on ? { setAside: { planned: setAsideTotal(ym), actual: m.setAsideActual }, skipIrreg: true } : { offIrreg: offIrregIds() }) });
   };
   const catState = (x, ym = S.current) => Calc.catProgress(x.planned, spentOf(x, ym), S.settings.warnAt, daysLeftIn(ym));
   const STATE_LABEL = { ok: 'On track', warn: 'Close to limit', over: 'Over limit' };
@@ -1723,6 +2159,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   const reorderNote = (coll, extra = '') => (reorderOn === coll ? `<div class="notice info">${icon('info')}<div>Use the arrows, <b>Top</b>, or drag the handle to put the most important ones first. Tap <b>Done</b> when finished.${extra}</div></div>` : '');
   const empty = (ic, text) => `<div class="empty">${icon(ic)}<div>${text}</div></div>`;
+  // Checkmark on the left of a debt / yearly cost card. Ticked = counted in the budget.
+  const inbCheck = (c, x) => { const on = Calc.inBudget(x); return `<button type="button" class="inb-check ${on ? 'on' : ''}" data-act="inbudget" data-c="${c}" data-id="${esc(x.id)}" aria-pressed="${on}" aria-label="Count ${esc(x.name)} in my budget" title="${on ? 'Counted in my budget' : 'Left out of my budget'}">${icon('check')}</button>`; };
 
   // Overview card: spending categories that are close to or over their limit.
   function catWatchCard() {
@@ -1764,9 +2202,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (left > 0 && sm.income.planned > 0) {
       const amt = r2(left);
       const sugg = [];
-      if (S.debts.some((d) => num(d.balance) > 0)) {
+      if (budgetDebts().some((d) => num(d.balance) > 0)) {
         const m = S.settings.method || 'avalanche';
-        const a = Calc.simulate(S.debts, S.settings.extraDebt, m, S.current), b = Calc.simulate(S.debts, num(S.settings.extraDebt) + amt, m, S.current);
+        const a = Calc.simulate(budgetDebts(), S.settings.extraDebt, m, S.current), b = Calc.simulate(budgetDebts(), num(S.settings.extraDebt) + amt, m, S.current);
         const sooner = typeof a.months === 'number' && typeof b.months === 'number' ? a.months - b.months : null;
         const saved = r2(Math.max(0, a.totalInterest - b.totalInterest));
         sugg.push(`<div class="sugg"><div><b>Put it toward debt.</b> Adding ${money(amt)} a month to your extra payment ${sooner ? `makes you debt-free <b>${sooner} month${sooner > 1 ? 's' : ''} sooner</b> and` : ''} saves about <b>${money(saved)}</b> in interest.</div><button class="btn sm" data-act="edit-extra" data-amount="${r2(num(S.settings.extraDebt) + amt)}">Try it</button></div>`);
@@ -1951,9 +2389,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const insFx = { summary: monthSummary, spent: spentOf };
   const insHist = (n) => Insights.history(S, n, todayYm() > S.current ? todayYm() : S.current, insFx);
   function debtPlus50() {
-    if (!S.debts.some((d) => num(d.balance) > 0)) return null;
+    if (!budgetDebts().some((d) => num(d.balance) > 0)) return null;
     const m = S.settings.method || 'avalanche';
-    const a = Calc.simulate(S.debts, S.settings.extraDebt, m, S.current), b = Calc.simulate(S.debts, num(S.settings.extraDebt) + 50, m, S.current);
+    const a = Calc.simulate(budgetDebts(), S.settings.extraDebt, m, S.current), b = Calc.simulate(budgetDebts(), num(S.settings.extraDebt) + 50, m, S.current);
     if (typeof a.months !== 'number' || typeof b.months !== 'number') return null;
     return { sooner: a.months - b.months, saved: r2(a.totalInterest - b.totalInterest), a, b };
   }
@@ -2026,7 +2464,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         body += `</div>${up.length ? `<div class="small warn-t" style="font-weight:650">Went up: ${up.join(', ')}</div>` : ''}`; } else body += '</div>';
       return box(body);
     }
-    if (sec === 'debts' && S.debts.some((d) => num(d.balance) > 0)) {
+    if (sec === 'debts' && budgetDebts().some((d) => num(d.balance) > 0)) {
       const sim = sims()[S.settings.method || 'avalanche']; const d = debtPlus50();
       return box(`<div class="small" style="margin-top:6px">Debt-free: <b>${sim.months === 'over' ? 'over 10 years' : ymLabel(sim.date)}</b> · ${money(sim.totalInterest)} interest still to pay</div>${d && d.sooner > 0 ? `<div class="small">+$50 a month: <b>${d.sooner} month${d.sooner > 1 ? 's' : ''} sooner</b>, saves ${money(d.saved)}</div>` : ''}`);
     }
@@ -2054,7 +2492,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const m = S.months[ym]; if (!m) return [];
     const da = m.debtActual || {};
     return [...m.bills.map((b) => ({ name: b.name, due: b.due, amount: b.planned, paid: !!b.paid })),
-      ...S.debts.filter((d) => has(d.name)).map((d) => ({ name: `${d.name} (min payment)`, due: d.due, amount: d.minimum, paid: !!(da[d.id] && da[d.id].paid) }))];
+      ...budgetDebts().filter((d) => has(d.name)).map((d) => ({ name: `${d.name} (min payment)`, due: d.due, amount: d.minimum, paid: !!(da[d.id] && da[d.id].paid) }))];
   }
   function vGlance() {
     const ym = todayYm(), r = lts(ym), nb = nextBill();
@@ -2249,6 +2687,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     let el = document.getElementById('lock');
     if (!el) { el = document.createElement('div'); el.id = 'lock'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Unlock Money Planner'); document.body.appendChild(el); }
     document.body.classList.add('locked'); document.body.classList.remove('privacy');
+    applyTheme();
     lockEntry = '';
     const phrase = lockBox && lockBox.kind === 'phrase';
     el.innerHTML = `<div class="lock-in"><img src="icons/icon-192.png" alt="" class="lock-icon"><h1>Money Planner</h1>
@@ -2290,12 +2729,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   function lockNow() {
     if (!lockBox) return;
-    lockKey = null; S = seedState(); normalize(); showLock();
+    const look = { skin: S.ui.skin, theme: S.ui.theme, textSize: S.ui.textSize };
+    lockKey = null; S = seedState(); S.ui = look; normalize(); showLock();
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-lock]'); if (!b) return;
     const k = b.dataset.lock;
-    if (k === 'erase') { if (confirm('Erase all Money Planner data on this device? This cannot be undone. You can restore a backup file afterwards.')) { localStorage.removeItem(LKEY); localStorage.removeItem(KEY); localStorage.removeItem(TRIES); location.reload(); } return; }
+    if (k === 'erase') { if (confirm('Erase all Money Planner data on this device? This cannot be undone. You can restore a backup file afterwards.')) { localStorage.removeItem(LKEY); localStorage.removeItem(KEY); localStorage.removeItem(LOOK); localStorage.removeItem(TRIES); location.reload(); } return; }
     if (lockTries().until > Date.now()) return;
     if (k === 'del') lockEntry = lockEntry.slice(0, -1); else if (lockEntry.length < 6) lockEntry += k;
     lockDots();
@@ -2357,6 +2797,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (back !== text) { localStorage.removeItem(LKEY); throw new Error('check failed'); }
     lockBox = stored; lockKey = key;
     localStorage.removeItem(KEY);
+    saveLook();
   }
   function lockDisable() {
     const phrase = lockBox.kind === 'phrase';
@@ -2369,7 +2810,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
             await writeChain;
             const text = JSON.stringify(S); localStorage.setItem(KEY, text);
             if (localStorage.getItem(KEY) !== text) throw new Error('write');
-            localStorage.removeItem(LKEY); lockBox = null; lockKey = null; render(); toast('App lock is off');
+            localStorage.removeItem(LKEY); localStorage.removeItem(LOOK); lockBox = null; lockKey = null; render(); toast('App lock is off');
           } catch (e) { toast("That's not right. The lock is still on."); }
         })();
         return false;
@@ -2474,7 +2915,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const arcs = parts.map((p) => { const len = (p[1] / tot) * 100; const s = `<circle r="${R}" cx="21" cy="21" fill="none" stroke="${p[2]}" stroke-width="6" stroke-dasharray="${len} ${100 - len}" stroke-dashoffset="${25 - acc}"/>`; acc += len; return s; }).join('');
     const cal = Calc.calendar(calItems(), S.settings.payday1, S.settings.payday2);
     const sim = sims()[S.settings.method || 'avalanche'];
-    const missing = S.debts.filter((d) => has(d.name) && !(num(d.balance) > 0));
+    const missing = budgetDebts().filter((d) => has(d.name) && !(num(d.balance) > 0));
+    const daNow = M().debtActual || {}, offPaid = r2(S.debts.filter((d) => !Calc.inBudget(d)).reduce((a, d) => a + num(daNow[d.id] && daNow[d.id].amount), 0));
     const debtText = sim.months === 0 ? 'No debt balances entered' : sim.months === 'over' ? 'Over 10 years' : `${ymLabel(sim.date)}`;
     const steps = [
       [M().income.length > 0, 'add', 'income', 'income', 'Add income'],
@@ -2488,7 +2930,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <div class="quick" style="margin-bottom:0">${steps.map(([done, act, c, ic, label], i) => `<button class="btn" data-act="${act}" ${c ? `data-c="${c}"` : ''}>${icon(done ? 'check' : ic)}<span class="${done ? 'good-t' : ''}">${i + 1}. ${label}${done ? ' ✓' : ''}</span></button>`).join('')}</div>
       <div class="row between wrap" style="margin-top:10px"><span class="muted small">Add spending categories and savings goals whenever you're ready.</span><button class="icon-btn" data-act="hide-welcome">Hide</button></div></div>`;
     const pastRecap = S.current < todayYm() && monthHasData(S.current) ? `<button class="btn block" data-act="recap" data-ym="${S.current}" style="margin-bottom:12px">📋 View ${ymLabel(S.current)} recap</button>` : '';
-    return head('Overview', ymLabel(S.current)) + pastRecap + welcome + `
+    return head('Overview', ymLabel(S.current), `<button class="top-icon theme-btn" data-act="theme-pick" aria-label="Change theme" title="Theme">${icon('palette')}</button>`) + pastRecap + welcome + `
       <div class="card hero">
         <div class="label">Left over this month</div>
         <div class="big num ${L.planned >= 0 ? 'good-t' : 'bad-t'}">${money(L.planned)}</div>
@@ -2513,6 +2955,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
               </tbody>
             </table>
             <p class="muted small" style="margin:10px 0 0">Tap a row to see the details. Planned = what you intend. Actual = what really happened.</p>
+            ${offPaid ? `<p class="muted small" style="margin:6px 0 0">Debt payments (actual) include ${money(offPaid)} you paid on debts left out of the budget.</p>` : ''}
           </div>
           ${tot > 0 ? `<div class="card"><h2 style="margin-top:0">Where the money goes (planned)</h2>
             <div class="donut-wrap"><svg viewBox="0 0 42 42" role="img" aria-label="Planned spending breakdown"><circle r="${R}" cx="21" cy="21" fill="none" stroke="var(--gray-soft)" stroke-width="6"/>${arcs}</svg>
@@ -2625,7 +3068,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (!has(b.due)) { skipped.push(b.name); continue; }
       ev.push({ uid: `${b.id}@money-planner`, date: at(num(b.due)), summary: `Bill: ${b.name} (${money(b.planned)})`, description: `Planned amount: ${money(b.planned)}\nFrom Money Planner`, rrule: Ics.monthlyRule(num(b.due)), label: b.name, when: `Every month on the ${ordinal(b.due)}` });
     }
-    if (!onlyId || onlyId.startsWith('irr:')) for (const it of S.irregular) {
+    if (!onlyId || onlyId.startsWith('irr:')) for (const it of (onlyId ? S.irregular : budgetIrreg())) {
       if (onlyId && onlyId !== 'irr:' + it.id) continue;
       if (!it.nextDue) continue;
       ev.push({ uid: `${it.id}@money-planner`, date: it.nextDue, summary: `Bill: ${it.name} (${money(it.amount)})`, description: `${EVERY(it.every)}. Set aside so far: ${money(it.set, { blank: '$0.00' })}\nFrom Money Planner`, rrule: `FREQ=MONTHLY;INTERVAL=${num(it.every) || 12}`, label: it.name, when: `${EVERY(it.every)}, next ${dateLabel(it.nextDue)}` });
@@ -2635,7 +3078,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       ev.push({ uid: `${k}@money-planner`, date: at(num(d)), summary: 'Payday', description: 'From Money Planner', rrule: Ics.monthlyRule(num(d)), label: 'Payday', when: `Every month on the ${ordinal(d)}` });
     }
     // calItems debt minimums too
-    if (!onlyId) for (const d of S.debts.filter((x) => has(x.name) && has(x.due))) ev.push({ uid: `${d.id}@money-planner`, date: at(num(d.due)), summary: `Bill: ${d.name} minimum (${money(d.minimum)})`, description: `Minimum payment: ${money(d.minimum)}\nFrom Money Planner`, rrule: Ics.monthlyRule(num(d.due)), label: `${d.name} (min payment)`, when: `Every month on the ${ordinal(d.due)}` });
+    if (!onlyId) for (const d of budgetDebts().filter((x) => has(x.name) && has(x.due))) ev.push({ uid: `${d.id}@money-planner`, date: at(num(d.due)), summary: `Bill: ${d.name} minimum (${money(d.minimum)})`, description: `Minimum payment: ${money(d.minimum)}\nFrom Money Planner`, rrule: Ics.monthlyRule(num(d.due)), label: `${d.name} (min payment)`, when: `Every month on the ${ordinal(d.due)}` });
     return { ev, skipped };
   }
   async function saveIcs(name, text) {
@@ -2686,12 +3129,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function vBills() {
     if (!M()) return head('Bills', ymLabel(S.current)) + needMonth();
     const list = M().bills;
-    const tp = r2(list.reduce((a, x) => a + num(x.planned), 0)), ta = r2(list.reduce((a, x) => a + num(x.actual), 0));
+    // A yearly-cost bill that is unticked (left out) isn't counted when set-aside money isn't in the budget.
+    const offIds = S.settings.irregInBudget ? [] : offIrregIds(), billOff = (b) => !!(b.irregId && offIds.includes(b.irregId));
+    const tp = r2(list.filter((x) => !billOff(x)).reduce((a, x) => a + num(x.planned), 0)), ta = r2(list.filter((x) => !billOff(x)).reduce((a, x) => a + num(x.actual), 0));
     const mine = S.ui.billSort === 'mine' || reorderOn === 'bills';
     const sorted = mine ? list : [...list].sort((a, b) => (has(a.due) ? a.due : 99) - (has(b.due) ? b.due : 99));
     const cards = orderedCards('bills', sorted, (b, acts) => {
       const od = isOverdue(b.due, b.paid);
-      const pc = payChip(b) + (b.irregId ? `<span class="chip blue">${(() => { const it = S.irregular.find((x) => x.id === b.irregId); return it ? (+it.every === 12 ? 'Yearly' : EVERY(it.every)) : 'Yearly'; })()}</span>` : '');
+      const pc = payChip(b) + (b.irregId ? `<span class="chip blue">${(() => { const it = S.irregular.find((x) => x.id === b.irregId); return it ? (+it.every === 12 ? 'Yearly' : EVERY(it.every)) : 'Yearly'; })()}</span>` : '') + (billOff(b) ? '<span class="chip offchip">Not in budget</span>' : '');
       return `<div class="card"><div class="item"><div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}${byChip(b)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div>${pc ? `<div class="badges">${pc}</div>` : ''}</div>
         <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${reorderOn === 'bills' ? '' : benchLine(b)}${reorderOn === 'bills' || !has(b.due) ? acts : acts.replace('<div class="item-actions">', `<div class="item-actions"><button class="icon-btn" data-act="ics-one" data-id="${b.irregId ? 'irr:' + b.irregId : b.id}" aria-label="Add ${esc(b.name)} to calendar">${icon('calplus')} Calendar</button>`)}</div>`;
     });
@@ -2705,28 +3150,30 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const dateLabel = (d) => { if (!d) return '—'; const x = Calc.parseDay(d); return `${MONTHS[x.getMonth()].slice(0, 3)} ${x.getDate()}, ${x.getFullYear()}`; };
   function irregSection() {
     const list = S.irregular, ym = todayYm();
-    const tot = list.reduce((a, it) => a + Calc.setAsidePerMonth(it, ym), 0);
+    const tot = budgetIrreg().reduce((a, it) => a + Calc.setAsidePerMonth(it, ym), 0);
+    const offList = list.filter((it) => !Calc.inBudget(it));
     const cards = orderedCards('irregular', list, (it, acts) => {
-      const per = Calc.setAsidePerMonth(it, ym), p = num(it.amount) ? Math.min(100, (num(it.set) / num(it.amount)) * 100) : 0;
-      return `<div class="card"><div class="item"><div class="main"><div class="title">${esc(it.name)}</div><div class="meta">${EVERY(it.every)} · next due ${dateLabel(it.nextDue)}</div></div><div class="amt num">${money(it.amount)}</div></div>
-        <div class="bar blue" role="img" aria-label="${Math.round(p)}% set aside"><span style="width:${p}%"></span></div><div class="row between small"><span>${money(it.set, { blank: '$0.00' })} set aside</span><span class="${per ? '' : 'good-t'}" style="font-weight:650">${per ? `Set aside ${money(per)} a month` : 'Fully set aside'}</span></div>${acts}</div>`;
+      const per = Calc.setAsidePerMonth(it, ym), p = num(it.amount) ? Math.min(100, (num(it.set) / num(it.amount)) * 100) : 0, off = !Calc.inBudget(it);
+      return `<div class="card ${off ? 'off' : ''}"><div class="item">${reorderOn === 'irregular' ? '' : inbCheck('irregular', it)}<div class="main"><div class="title">${esc(it.name)}</div><div class="meta">${EVERY(it.every)} · next due ${dateLabel(it.nextDue)}</div>${off ? '<div class="badges"><span class="chip offchip">Not in budget</span></div>' : ''}</div><div class="amt num">${money(it.amount)}</div></div>
+        <div class="bar blue" role="img" aria-label="${Math.round(p)}% set aside"><span style="width:${p}%"></span></div><div class="row between small"><span>${money(it.set, { blank: '$0.00' })} set aside</span><span class="${per || off ? '' : 'good-t'}" style="font-weight:650">${off ? 'Not counted' : per ? `Set aside ${money(per)} a month` : 'Fully set aside'}</span></div>${acts}</div>`;
     });
-    return `<h2 style="margin-top:28px">Yearly and irregular costs</h2><p class="muted small" style="margin-top:-6px">Costs that don't come every month, like car insurance, registration or memberships. Each one shows up as a bill in the month it's due.</p>
+    return `<h2 style="margin-top:28px">Yearly and irregular costs</h2><p class="muted small" style="margin-top:-6px">Costs that don't come every month, like car insurance, registration or memberships. Each one shows up as a bill in the month it's due. Untick one to leave it out of your budget without deleting it.</p>
       <div class="row wrap" style="gap:8px;margin-bottom:10px"><button class="btn primary grow" data-act="add" data-c="irregular">${icon('plus')} Add a yearly cost</button>${reorderBtn('irregular', list.length)}</div>${reorderNote('irregular')}
-      ${list.length ? `<div class="totals"><div class="row between"><span class="label">Set aside each month for these</span><strong class="num">${money(tot)}</strong></div>
+      ${list.length ? `<div class="totals"><div class="row between"><span class="label">Set aside each month for these</span><strong class="num">${money(tot)}</strong></div>${offList.length ? `<div class="row between muted small"><span>Not counted: ${money(r2(offList.reduce((a, it) => a + num(it.amount), 0)))} in ${offList.length} yearly cost${offList.length > 1 ? 's' : ''}</span></div>` : ''}
         ${M() ? `<div class="row between"><span class="label">Set aside in ${ymLabel(S.current)}</span><span class="num">${money(M().setAsideActual, { blank: '—' })}</span></div><button class="btn sm block" data-act="setaside" style="margin-top:10px">${icon('check')} Mark set aside this month</button>` : ''}</div>` + cards : empty('calendar', 'Nothing yet. Add things like car insurance or a yearly membership.')}
       ${list.length && S.settings.irregInBudget ? `<p class="muted small">The monthly set-aside amount counts as "Set aside for yearly costs" on the Overview. When a yearly cost comes due, its bill is paid from that money, so it isn't counted a second time in Bills there. Change this in Settings.</p>` : ''}`;
   }
   function markSetAside() {
-    const m = M(); if (!m || !S.irregular.length) return;
+    const its = budgetIrreg();
+    const m = M(); if (!m || !its.length) { if (m && S.irregular.length) toast('All your yearly costs are left out of the budget.'); return; }
     const ym = todayYm();
     openForm({ title: `Set aside in ${ymLabel(S.current)}`, saveLabel: 'Save', undoLabel: 'Set aside',
-      fields: S.irregular.map((it) => ({ k: it.id, label: `${esc(it.name)} (${money(it.set, { blank: '$0.00' })} of ${money(it.amount)})`, type: 'money' })),
-      values: Object.fromEntries(S.irregular.map((it) => [it.id, Calc.setAsidePerMonth(it, ym)])),
+      fields: its.map((it) => ({ k: it.id, label: `${esc(it.name)} (${money(it.set, { blank: '$0.00' })} of ${money(it.amount)})`, type: 'money' })),
+      values: Object.fromEntries(its.map((it) => [it.id, Calc.setAsidePerMonth(it, ym)])),
       onSave: (o) => {
         let tot = 0;
         m.setAsideBy = m.setAsideBy || {};
-        for (const it of S.irregular) { const a = num(o[it.id]); if (a) { it.set = r2(num(it.set) + a); m.setAsideBy[it.id] = r2(num(m.setAsideBy[it.id]) + a); tot += a; } }
+        for (const it of its) { const a = num(o[it.id]); if (a) { it.set = r2(num(it.set) + a); m.setAsideBy[it.id] = r2(num(m.setAsideBy[it.id]) + a); tot += a; } }
         if (!tot) return false;
         m.setAsideActual = r2(num(m.setAsideActual) + tot);
         toast(`${money(tot)} set aside`, { undo: true });
@@ -2737,11 +3184,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const up = S.irregular.filter((it) => it.nextDue && it.nextDue <= lim).sort((a, b) => (a.nextDue < b.nextDue ? -1 : 1));
     if (!up.length) return '';
     return `<div class="card tap" data-act="go" data-v="bills"><strong>Coming up in the next 3 months</strong>
-      ${up.map((it) => { const r = num(it.amount) ? num(it.set) / num(it.amount) : 1; const st = r >= 1 ? ['good', 'Ready'] : r >= 0.5 ? ['warn', 'Partly set aside'] : ['bad', 'Not enough set aside']; return `<div class="row between small" style="margin-top:10px"><span><b>${esc(it.name)}</b><br><span class="muted">${dateLabel(it.nextDue)} · ${money(it.set, { blank: '$0.00' })} of ${money(it.amount)}</span></span><span class="chip ${st[0]}">${st[1]}</span></div>`; }).join('')}</div>`;
+      ${up.map((it) => { const r = num(it.amount) ? num(it.set) / num(it.amount) : 1; const st = !Calc.inBudget(it) ? ['offchip', 'Not in budget'] : r >= 1 ? ['good', 'Ready'] : r >= 0.5 ? ['warn', 'Partly set aside'] : ['bad', 'Not enough set aside']; return `<div class="row between small" style="margin-top:10px"><span><b>${esc(it.name)}</b><br><span class="muted">${dateLabel(it.nextDue)} · ${money(it.set, { blank: '$0.00' })} of ${money(it.amount)}</span></span><span class="chip ${st[0]}">${st[1]}</span></div>`; }).join('')}</div>`;
   }
 
   const METHOD_NAME = { avalanche: 'Avalanche', snowball: 'Snowball', custom: 'My order' };
   let debtEdit = null;      // null, 'new', or the id of the debt being edited on the page
+  let debtAddCount = 0;     // "N added" on the new debt form during a run of "Add & add another"
+  let debtRun = [];         // ids added in this run, so each new one goes just below the last
   let pendingExtra = null;  // extra payment being tried on the slider (not saved yet)
   function debtFields(withMonth) {
     const f = [...F.debts];
@@ -2753,26 +3202,40 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const fields = debtFields(!isNew);
     const a = (!isNew && M() && (M().debtActual || {})[d.id]) || {};
     const values = isNew ? {} : { ...d, _paid: !!a.paid, _amount: a.amount };
-    return `<div class="card inline-edit" ${isNew ? '' : `data-rid="${d.id}"`}><form id="debtForm" data-id="${isNew ? '' : d.id}" novalidate><div class="row between"><strong>${isNew ? 'New debt' : `Edit ${esc(d.name)}`}</strong></div>
+    return `<div class="card inline-edit" ${isNew ? '' : `data-rid="${d.id}"`}><form id="debtForm" data-id="${isNew ? '' : d.id}" novalidate><div class="row between"><strong>${isNew ? `New debt${debtAddCount ? ` <span class="chip good add-count">${debtAddCount} added</span>` : ''}` : `Edit ${esc(d.name)}`}</strong></div>
       ${fields.map((f) => (f.section ? `<div class="sheet-section">${f.section}</div>` : fieldHtml(f, values[f.k], values))).join('')}
-      <div class="sheet-actions">${isNew ? '' : `<button type="button" class="btn danger" data-act="del" data-c="debts" data-id="${d.id}" style="flex:0 0 auto">${icon('trash')}<span class="visually-hidden">Delete</span></button>`}<button type="button" class="btn" data-act="debt-cancel">Cancel</button><button type="submit" class="btn primary">${isNew ? 'Add debt' : 'Save'}</button></div></form></div>`;
+      <div class="sheet-actions ${isNew ? 'three' : ''}">${isNew ? '' : `<button type="button" class="btn danger" data-act="del" data-c="debts" data-id="${d.id}" style="flex:0 0 auto">${icon('trash')}<span class="visually-hidden">Delete</span></button>`}<button type="button" class="btn ${isNew ? 'cancel' : ''}" data-act="debt-cancel">Cancel</button>${isNew ? '<button type="button" class="btn" data-act="debt-another">Add &amp; add another</button>' : ''}<button type="submit" class="btn primary">${isNew ? 'Add debt' : 'Save'}</button></div></form></div>`;
   }
-  function saveInlineDebt() {
+  // another: "Add & add another" (new debts only) keeps an empty form open for the next one.
+  function saveInlineDebt(another) {
     const form = document.getElementById('debtForm'); if (!form) return;
     const id = form.dataset.id;
+    if (id) another = false;
     const { ok, out } = validateFields(debtFields(!!id), form); if (!ok) return;
     withUndo(id ? 'Edit' : 'Add', () => {
       const paid = out._paid, amount = out._amount; delete out._paid; delete out._amount;
       let d = id && S.debts.find((x) => x.id === id);
-      if (d) Object.assign(d, out); else { d = { id: uid('d'), ...out }; S.debts.unshift(d); }
+      if (d) Object.assign(d, out);
+      else {
+        d = { id: uid('d'), ...out };
+        // In a run of adds, each new debt goes just below the previous one, so they end up in the order typed.
+        const prev = [...debtRun].reverse().map((x) => S.debts.findIndex((y) => y.id === x)).find((i) => i >= 0);
+        if (prev === undefined) S.debts.unshift(d); else S.debts.splice(prev + 1, 0, d);
+        debtRun.push(d.id);
+      }
       if (id && M()) { M().debtActual = M().debtActual || {}; M().debtActual[d.id] = { paid: !!paid, amount }; }
     });
-    debtEdit = null; save(); render(); toast(id ? 'Saved' : `Added ${out.name}`, { undo: true });
+    if (another) { debtAddCount++; debtEdit = 'new'; } else { debtEdit = null; debtAddCount = 0; debtRun = []; }
+    save(); render(); toast(id ? 'Saved' : `Added ${out.name}`, { undo: true });
+    if (another) focusDebtForm();
+  }
+  function focusDebtForm() {
+    setTimeout(() => { const f = document.querySelector('#debtForm input'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } f.closest('.card').scrollIntoView({ block: 'nearest' }); } }, 0);
   }
   // Extra payment card: slider + box with live results.
   function extraStats(extra) {
     const m = S.settings.method || 'avalanche';
-    const base = Calc.simulate(S.debts, 0, m, S.current), r = Calc.simulate(S.debts, extra, m, S.current);
+    const base = Calc.simulate(budgetDebts(), 0, m, S.current), r = Calc.simulate(budgetDebts(), extra, m, S.current);
     const mo = (x) => (typeof x.months === 'number' ? x.months : null);
     const sooner = mo(base) !== null && mo(r) !== null ? mo(base) - mo(r) : null;
     return `<div class="extra-stats"><div><div class="k">Debt-free</div><div class="v">${r.months === 0 ? '—' : r.months === 'over' ? 'Over 10 years' : ymLabel(r.date, true)}</div></div>
@@ -2814,17 +3277,20 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const ord = (r) => new Map(r.order.filter((d) => num(d.balance) > 0).map((d, i) => [d.id, i + 1]));
     const aOrder = ord(A), bOrder = ord(B), cOrder = ord(C);
     const da = (M() && M().debtActual) || {};
-    const totalBal = r2(S.debts.reduce((a, d) => a + num(d.balance), 0));
-    const totalMin = r2(S.debts.reduce((a, d) => a + num(d.minimum), 0));
+    const inDebts = budgetDebts(), offDebts = S.debts.filter((d) => !Calc.inBudget(d));
+    const totalBal = r2(inDebts.reduce((a, d) => a + num(d.balance), 0));
+    const totalMin = r2(inDebts.reduce((a, d) => a + num(d.minimum), 0));
+    const hideCheck = reorderOn === 'debts' || !!debtEdit;
     if (debtEdit && debtEdit !== 'new' && !S.debts.some((d) => d.id === debtEdit)) debtEdit = null;
     const cards = orderedCards('debts', S.debts, (d, acts) => {
       if (debtEdit === d.id) return inlineDebtForm(d);
       const noBal = !(num(d.balance) > 0);
       const act = da[d.id] || {};
       const chip = (k, o) => `<span class="chip ${method === k ? 'blue' : ''}">${METHOD_NAME[k]} #${o.get(d.id)}</span>`;
-      return `<div class="card"><div class="item"><div class="main"><div class="title">${esc(d.name)}${byChip(d)}</div>
+      const off = !Calc.inBudget(d);
+      return `<div class="card ${off ? 'off' : ''}"><div class="item">${hideCheck ? '' : inbCheck('debts', d)}<div class="main"><div class="title">${esc(d.name)}${byChip(d)}</div>
         <div class="meta">${pct(d.apr)} APR · Min ${money(d.minimum)} · ${dueText(d.due)}</div>
-        <div class="badges">${noBal ? `<span class="chip warn">${icon('warn')} Add balance to include in payoff plan</span>` : chip('avalanche', aOrder) + chip('snowball', bOrder) + (method === 'custom' ? chip('custom', cOrder) : '')}${act.paid ? '<span class="chip good">Paid this month</span>' : ''}</div></div>
+        <div class="badges">${off ? '<span class="chip offchip">Not in budget</span>' : noBal ? `<span class="chip warn">${icon('warn')} Add balance to include in payoff plan</span>` : chip('avalanche', aOrder) + chip('snowball', bOrder) + (method === 'custom' ? chip('custom', cOrder) : '')}${act.paid ? '<span class="chip good">Paid this month</span>' : ''}</div></div>
         <div class="amt num">${noBal ? '<span class="gray-t">—</span>' : money(d.balance)}<span class="sub">balance</span></div></div>${acts.replace('data-act="edit" data-c="debts"', 'data-act="debt-edit" data-c="debts"')}</div>`;
     });
     const fmtMonths = (r) => (r.months === 0 ? '—' : r.months === 'over' ? 'Over 10 years' : `${r.months} months`);
@@ -2843,9 +3309,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <button class="btn ${method === key ? 'primary' : ''}" data-act="method" data-m="${key}" aria-pressed="${method === key}">${method === key ? `${icon('check')} Chosen` : 'Use this plan'}</button></div>`;
     const addTop = debtEdit === 'new' ? inlineDebtForm(null) : `<button class="btn primary add-btn" data-act="debt-new">${icon('plus')} Add a debt</button>`;
     return head('Debts', 'List your debts and compare payoff plans', reorderBtn('debts', S.debts.length)) + reorderNote('debts', ' This order is just how you see the list, unless you choose the <b>My order</b> payoff plan below.') + addTop +
-      (S.debts.length ? `<div class="totals"><div class="row between"><span class="label">Total owed</span><strong class="num">${money(totalBal)}</strong></div><div class="row between"><span class="label">Minimum payments</span><strong class="num">${money(totalMin)}</strong></div>
+      (S.debts.length ? `<div class="totals"><div class="row between"><span class="label">Total owed</span><strong class="num">${money(totalBal)}</strong></div><div class="row between"><span class="label">Minimum payments</span><strong class="num">${money(totalMin)}</strong></div>${offDebts.length ? `<div class="row between muted small"><span>Not counted: ${money(r2(offDebts.reduce((a, d) => a + num(d.balance), 0)))} in ${offDebts.length} debt${offDebts.length > 1 ? 's' : ''}</span></div>` : ''}
         <div class="row between"><span class="label">Extra payment per month</span><strong class="num">${money(S.settings.extraDebt)}</strong></div>
-        <div class="row between"><span class="label">Total debt budget per month</span><strong class="num">${money(A.budget)}</strong></div></div>` + extraCard(totalMin) + cards + (S.debts.length > 1 ? `<p class="muted small">The order of this list is just how they're shown (use Reorder to change it). Which debt gets paid off first comes from the plan you choose below: Avalanche, Snowball, or My order (pays extra in this list's order).</p>` : '') : (debtEdit === 'new' ? '' : empty('debts', 'No debts listed. Tap <b>+ Add a debt</b> to compare payoff plans.'))) +
+        <div class="row between"><span class="label">Total debt budget per month</span><strong class="num">${money(A.budget)}</strong></div></div>` + extraCard(totalMin) + cards + (S.debts.length > 1 ? `<p class="muted small">The order of this list is just how they're shown (use Reorder to change it). Which debt gets paid off first comes from the plan you choose below: Avalanche, Snowball, or My order (pays extra in this list's order).</p>` : '') + `<p class="muted small">Untick a debt to leave it out of your budget and payoff plan without deleting it.</p>`
+      + (S.debts.length && !inDebts.length ? empty('debts', 'All your debts are left out of the budget. Tick one to see a plan.') : '') : (debtEdit === 'new' ? '' : empty('debts', 'No debts listed. Tap <b>+ Add a debt</b> to compare payoff plans.'))) +
       (totalBal > 0 ? `<h2>Your payoff plans <span class="muted small" style="font-weight:500">starting ${ymLabel(S.current)}</span></h2>
         <div class="compare">${methodCard('avalanche', A, 'Avalanche', 'Highest interest rate first. Usually the least interest.')}${methodCard('snowball', B, 'Snowball', 'Smallest balance first. Quick wins.')}${methodCard('custom', C, 'My order', 'Extra goes to debts in your list order, top first.')}</div>
         ${advice ? `<div class="notice info" style="margin-top:12px">${icon('info')}<div>${advice}</div></div>` : ''}
@@ -2993,10 +3460,18 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       </div></div>
       <h2>Display</h2>
       <div class="settings-list"><div class="card">
-        <div class="setting stack"><div class="grow"><div class="k">Appearance</div><div class="v">Light, dark, or match your device</div></div>
-          <div class="seg" role="group" aria-label="Appearance">${['auto','light','dark'].map((t) => `<button data-act="theme" data-t="${t}" aria-pressed="${theme === t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>
+        <div class="setting stack"><div class="grow"><div class="k">Theme</div><div class="v">Colours and style for the whole app, on this device</div></div>${skinTiles()}</div>
+        <div class="setting stack"><div class="grow"><div class="k">Appearance</div><div class="v">${skinInfo(S.ui.skin)[2] ? 'Light, dark, or match your device' : `${skinInfo(S.ui.skin)[1]} is light only`}</div></div>
+          <div class="seg" role="group" aria-label="Appearance">${['auto','light','dark'].map((t) => `<button data-act="theme" data-t="${t}" aria-pressed="${theme === t}" ${skinInfo(S.ui.skin)[2] ? '' : 'disabled'}>${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>
         <div class="setting stack"><div class="grow"><div class="k">Text size</div><div class="v">Make words and numbers bigger across the app</div></div>
           <div class="seg" role="group" aria-label="Text size">${[['n', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']].map(([k, l]) => `<button data-act="textsize" data-s="${k}" aria-pressed="${(S.ui.textSize || 'n') === k}">${l}</button>`).join('')}</div></div>
+        <div class="setting"><div class="grow"><div class="k">Bottom bar</div><div class="v">Choose the tabs at the bottom of the screen</div></div>
+          <button class="btn sm" data-act="navtabs" aria-label="Change the bottom bar tabs">Change</button></div>
+        <div class="setting"><div class="grow"><div class="k">Show category buttons on the side</div><div class="v">Tap a button to log spending in that category.</div></div>
+          <span class="switch"><input type="checkbox" data-act="sidebtns-toggle" aria-label="Show category buttons on the side" ${S.ui.sideBtns.on ? 'checked' : ''}><span></span></span></div>
+        ${S.ui.sideBtns.on ? `<div class="setting stack"><div class="grow"><div class="k">Side</div></div><div class="seg" role="group" aria-label="Side buttons side">${[['left', 'Left'], ['right', 'Right']].map(([k, l]) => `<button data-act="side-side" data-s="${k}" aria-pressed="${S.ui.sideBtns.side === k}">${l}</button>`).join('')}</div></div>
+        <div class="setting"><div class="grow"><div class="k">Buttons</div><div class="v">${S.ui.sideBtns.items.length ? esc(S.ui.sideBtns.items.map((x) => (x.type === 'cat' ? x.name : VIEWS.find((v) => v[0] === x.v)[1])).join(', ')) : 'None chosen yet'}</div></div>
+          <button class="btn sm" data-act="side-choose" aria-label="Choose side buttons">Choose</button></div>` : ''}
       </div></div>
       <h2>Months</h2>
       <div class="card">
@@ -3073,7 +3548,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     save(); if (inSheet) closeSheet(); render();
     toast(`${money(amt)} added${k === todayKey() ? '' : ` to ${dayLabel(k)}`}`, { undo: true });
   }
-  function quickSpendSheet() { padVal = ''; padCat = ''; openSheet(`${sheetHead('Quick spend')}${padHtml(todayKey())}<p class="muted small" style="margin-bottom:0">Adds to today on the <b>Today</b> page.</p>`); }
+  function quickSpendSheet(cat) { padVal = ''; padCat = typeof cat === 'string' ? cat : ''; openSheet(`${sheetHead('Quick spend')}${padHtml(todayKey())}<p class="muted small" style="margin-bottom:0">Adds to today on the <b>Today</b> page.</p>`); }
 
   function vToday() {
     const t = todayKey(); const k = dayView || t;
@@ -3204,13 +3679,35 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   const darkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function applyTheme() {
-    const t = S.ui.theme || 'auto', root = document.documentElement;
+    const skin = skinInfo(S.ui.skin), root = document.documentElement;
+    const t = skin[2] ? S.ui.theme || 'auto' : 'light'; // light-only themes ignore dark mode
     if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+    const dark = t === 'dark' || (t === 'auto' && !!darkMq && darkMq.matches);
+    if (skin[0] === 'standard') root.removeAttribute('data-skin'); else root.setAttribute('data-skin', skin[0]);
+    root.setAttribute('data-mode', dark ? 'dark' : 'light');
     root.classList.toggle('ts-l', S.ui.textSize === 'l');
     root.classList.toggle('ts-xl', S.ui.textSize === 'xl');
-    // Match the phone's status bar / browser bar to the top bar colour.
-    const dark = t === 'dark' || (t === 'auto' && !!darkMq && darkMq.matches);
-    const meta = document.getElementById('themeColor'); if (meta) meta.setAttribute('content', dark ? '#18202c' : '#ffffff');
+    // Match the phone's status bar / browser bar to the top bar's real colour (read from the CSS so it never drifts).
+    const meta = document.getElementById('themeColor'), bar = document.querySelector('.topbar');
+    if (meta) { let c = bar ? getComputedStyle(bar).backgroundColor : ''; if (!c || c === 'transparent' || c === 'rgba(0, 0, 0, 0)') c = dark ? '#18202c' : '#ffffff'; meta.setAttribute('content', toHex(c)); }
+  }
+  const toHex = (c) => { const m = String(c).match(/\d+/g); return m && m.length >= 3 ? '#' + m.slice(0, 3).map((x) => (+x).toString(16).padStart(2, '0')).join('') : c; };
+  // Theme picker: preview tiles drawn with each theme's own colours (see the theme CSS). Inline in Settings, in a sheet from Overview.
+  function skinTiles() {
+    return `<div class="skin-grid" role="group" aria-label="Theme">${SKINS.map(([k, l]) => `<button type="button" class="skin-tile" data-act="skin" data-k="${k}" aria-pressed="${S.ui.skin === k}" aria-label="${l} theme"><span class="mini mini-${k}" aria-hidden="true"><span class="mini-top"></span><span class="mini-card"><span class="mini-line"></span><span class="mini-line short"></span><span class="mini-btn"></span></span></span><span class="skin-name">${l}</span></button>`).join('')}</div>`;
+  }
+  function setSkin(k) {
+    if (!SKINS.some((x) => x[0] === k) || S.ui.skin === k) return;
+    lastUndo = { ui: { skin: S.ui.skin }, label: 'Theme', at: Date.now() };
+    S.ui.skin = k; save(); render();
+    if (sheetOpen && sheetOpen.querySelector('.skinsheet')) drawSkinSheet(k);
+    toast(`Theme changed to ${skinInfo(k)[1]}`, { undo: true });
+  }
+  function drawSkinSheet(focusK) {
+    const html = `${sheetHead('Theme')}${skinTiles()}<p class="muted small">Changes colours and style only. Your numbers stay the same. Light and dark are in Settings.</p>`;
+    const sh = sheetOpen && sheetOpen.querySelector('.sheet.skinsheet');
+    if (sh) sh.innerHTML = '<div class="grab"></div>' + html; else { openSheet(html); sheetOpen.querySelector('.sheet').classList.add('skinsheet'); }
+    const b = sheetOpen.querySelector(`[data-act="skin"][data-k="${focusK || S.ui.skin}"]`); if (b && (focusK || window.matchMedia('(pointer:fine)').matches)) b.focus();
   }
   if (darkMq) { try { darkMq.addEventListener('change', applyTheme); } catch (e) { try { darkMq.addListener(applyTheme); } catch (e2) {} } }
 
@@ -3273,13 +3770,17 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   function undo() {
     if (!lastUndo) { toast('Nothing to undo'); return; }
+    // Device-only display changes (S.ui) keep just the old values, not a full copy of the data.
+    if (lastUndo.ui) { Object.assign(S.ui, lastUndo.ui); lastUndo = null; save(); render(); if (sheetOpen && sheetOpen.querySelector('.navsheet')) drawNavSheet(); if (sheetOpen && sheetOpen.querySelector('.skinsheet')) drawSkinSheet(); toast('Undone'); return; }
     const { snap } = lastUndo; lastUndo = null;
+    if (debtEdit === 'new' && debtAddCount > 0) debtAddCount--; // undoing an "Add & add another" on the Debts page
     const ui = S.ui, cur = S.current;
     if (snap.ui && 'hideWelcome' in snap.ui) ui.hideWelcome = snap.ui.hideWelcome;
     S = snap; S.ui = ui;
     // Stay on the month being viewed unless it doesn't exist in the restored data.
     if (S.months[cur] || !S.months[S.current]) S.current = cur;
     closeSheet(); save(); render(); toast('Undone');
+    if (view === 'debts' && debtEdit === 'new') focusDebtForm();
   }
 
   /* ---------- Generic form ---------- */
@@ -3485,6 +3986,15 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     });
   }
 
+  // Checkmark: leave a debt / yearly cost out of the budget (off: true) or put it back (field removed, so old data stays the same).
+  function toggleInBudget(coll, id) {
+    if (coll !== 'debts' && coll !== 'irregular') return;
+    const x = S[coll].find((y) => y.id === id); if (!x) return;
+    const on = !Calc.inBudget(x);
+    withUndo('Checkmark', () => { if (on) delete x.off; else x.off = true; });
+    save(); render(); toast(on ? `${x.name} back in budget` : `${x.name} left out of budget`, { undo: true });
+    const b = document.querySelector(`[data-act="inbudget"][data-id="${CSS.escape(id)}"]`); if (b && e_isKeyboard) b.focus();
+  }
   function togglePaid(kind, id) { withUndo('Paid', () => togglePaid_(kind, id)); }
   function togglePaid_(kind, id) {
     const m = M(); if (!m) return false;
@@ -3508,7 +4018,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function showSchedule() {
     let method = S.settings.method || 'avalanche';
     const draw = () => {
-      const r = Calc.simulate(S.debts, S.settings.extraDebt, method, S.current);
+      const r = Calc.simulate(budgetDebts(), S.settings.extraDebt, method, S.current);
       const active = r.order.map((d, k) => ({ d, k })).filter((x) => num(x.d.balance) > 0);
       const last = typeof r.months === 'number' ? r.months : 120;
       const rows = r.rows.slice(0, Math.max(1, last));
@@ -3536,8 +4046,56 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <p class="muted small">To stop one repeating, edit it and turn off "Same amount every month".</p>`);
   }
 
+  // More lists every page not in the bottom bar (in menu order), then Recaps, then Settings last, so nothing is ever out of reach.
   function showMore() {
-    openSheet(`${sheetHead('More')}<div class="more-grid">${['savings', 'income', 'spending', 'calendar', 'networth', 'insights', 'search', 'settings'].map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}<button class="btn" data-act="recaps">${icon('table')}Recaps</button></div>`);
+    const rest = VIEWS.map((v) => v[0]).filter((k) => k !== 'glance' && k !== 'settings' && !bottomTabs().includes(k));
+    openSheet(`${sheetHead('More')}<div class="more-grid">${rest.map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}<button class="btn" data-act="recaps">${icon('table')}Recaps</button><button class="btn" data-act="go" data-v="settings">${icon('settings')}Settings</button></div>`);
+  }
+
+  /* ---------- Bottom bar: choose the tabs (Settings > Display) ---------- */
+  const viewOf = (k) => VIEWS.find((v) => v[0] === k);
+  function navSheetHtml() {
+    const tabs = bottomTabs(), n = tabs.length;
+    const others = NAV_PICKABLE.filter((k) => !tabs.includes(k)).sort((a, b) => viewOf(a)[1].localeCompare(viewOf(b)[1]));
+    const preview = `<div class="nav-preview" aria-hidden="true"><nav class="bottomnav ${n + 1 >= 6 ? 'n6' : ''}" style="grid-template-columns:repeat(${n + 1}, minmax(0, 1fr))">${tabs.map((k) => { const [, l, i] = viewOf(k); return `<span class="navbtn">${icon(i)}<span>${l}</span></span>`; }).join('')}<span class="navbtn">${icon('more')}<span>More</span></span></nav></div>`;
+    const row = (k, on, i) => {
+      const [, l, ic] = viewOf(k);
+      const dis = on ? n <= 2 : n >= 5;
+      return `<div class="setting navpick"><span class="navpick-ic">${icon(ic)}</span><div class="grow"><div class="k">${l}</div></div>
+        ${on ? `<button class="icon-btn" data-act="navtab-move" data-v="${k}" data-dir="up" ${i === 0 ? 'disabled' : ''} aria-label="Move ${l} left">${icon('up')}</button><button class="icon-btn" data-act="navtab-move" data-v="${k}" data-dir="down" ${i === n - 1 ? 'disabled' : ''} aria-label="Move ${l} right">${icon('down')}</button>` : ''}
+        <span class="switch"><input type="checkbox" data-act="navtab-toggle" data-v="${k}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''} aria-label="Show ${l} in the bottom bar"><span></span></span></div>`;
+    };
+    const note = n >= 5 ? 'The bar holds up to 5 tabs plus More.' : n <= 2 ? 'Keep at least 2 tabs.' : '';
+    return `${sheetHead('Bottom bar')}${preview}<p class="muted small">Pick 2 to 5 pages. The rest stay in <b>More</b>, and Settings is always there.</p>
+      <div class="notice info nav-note" ${note ? '' : 'hidden'} role="status">${icon('info')}<div>${note}</div></div>
+      <div class="settings-list"><div class="card">${tabs.map((k, i) => row(k, true, i)).join('')}${others.map((k) => row(k, false)).join('')}</div></div>
+      <div class="sheet-actions"><button class="btn" data-act="navtab-reset">Reset to default</button><button class="btn primary" data-act="close">Done</button></div>`;
+  }
+  function drawNavSheet(focusSel) {
+    const sh = sheetOpen && sheetOpen.querySelector('.sheet.navsheet');
+    if (sh) sh.innerHTML = '<div class="grab"></div>' + navSheetHtml();
+    else { openSheet(navSheetHtml()); sheetOpen.querySelector('.sheet').classList.add('navsheet'); }
+    if (focusSel) { const el = sheetOpen.querySelector(focusSel); if (el && !el.disabled) el.focus(); }
+  }
+  function setNavTabs(list, toastMsg) {
+    const was = [...bottomTabs()];
+    S.ui.navTabs = Calc.cleanNavTabs(list, NAV_PICKABLE);
+    if (toastMsg) { lastUndo = { ui: { navTabs: was }, label: 'Bottom bar', at: Date.now() }; }
+    save(); renderNav();
+    if (toastMsg) toast(toastMsg, { undo: true });
+  }
+  function navToggle(k) {
+    const tabs = [...bottomTabs()], on = tabs.includes(k);
+    if (on ? tabs.length <= 2 : tabs.length >= 5) { drawNavSheet(); return; }
+    setNavTabs(on ? tabs.filter((x) => x !== k) : [...tabs, k]);
+    drawNavSheet(`[data-act="navtab-toggle"][data-v="${k}"]`);
+  }
+  function navMove(k, dir) {
+    const tabs = [...bottomTabs()], i = tabs.indexOf(k), j = dir === 'up' ? i - 1 : i + 1;
+    if (i < 0 || j < 0 || j >= tabs.length) return;
+    [tabs[i], tabs[j]] = [tabs[j], tabs[i]];
+    setNavTabs(tabs);
+    drawNavSheet(`[data-act="navtab-move"][data-v="${k}"][data-dir="${dir}"]`);
   }
 
   /* ---------- Quick add (round + button) ---------- */
@@ -3551,6 +4109,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   function quickAdd(k) {
     if (!M()) { askStartMonth(k); return; }
+    if (k.startsWith('cat:')) { const c = sideCat(k.slice(4)); quickSpendSheet(c ? c.name : k.slice(4)); return; }
     if (k === 'debtpay') debtPayment();
     else if (k === 'savedep') savingsDeposit();
     else if (isMonthly(k)) openItem(k);
@@ -3676,8 +4235,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       const dk = Object.keys(S.daily).filter((k) => k.slice(0, 7) === S.current).sort();
       if (dk.length) { add(''); add('DAILY TRACKER', 'Date', 'Amount', 'Category', 'Label'); dk.forEach((k) => S.daily[k].forEach((e) => add('', k, n(e.amount), e.cat || '', e.label || ''))); }
     }
-    add(''); add('DEBTS', 'Balance', 'APR %', 'Minimum', 'Due day', 'Paid this month', 'Actual paid');
-    S.debts.forEach((d) => { const a = (m && m.debtActual && m.debtActual[d.id]) || {}; add(d.name, n(d.balance), has(d.apr) ? +(d.apr * 100).toFixed(4) : '', n(d.minimum), d.due ?? '', a.paid ? 'Yes' : 'No', n(a.amount)); });
+    add(''); add('DEBTS', 'Balance', 'APR %', 'Minimum', 'Due day', 'Paid this month', 'Actual paid', 'In budget');
+    S.debts.forEach((d) => { const a = (m && m.debtActual && m.debtActual[d.id]) || {}; add(d.name, n(d.balance), has(d.apr) ? +(d.apr * 100).toFixed(4) : '', n(d.minimum), d.due ?? '', a.paid ? 'Yes' : 'No', n(a.amount), Calc.inBudget(d) ? 'Yes' : 'No'); });
     add('Extra payment per month', n(S.settings.extraDebt));
     const sm2 = sims();
     add(''); add('PAYOFF PLANS', 'Months', 'Debt-free date', 'Total interest', 'Total paid');
@@ -3695,8 +4254,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (ks.length) { add(''); add('NET WORTH BY MONTH', 'Own', 'Owe', 'Net worth'); ks.forEach((k) => add(ymLabel(k), n(S.netWorth[k].assets), n(S.netWorth[k].debts), n(S.netWorth[k].net))); }
     }
     if (S.irregular.length) {
-      add(''); add('YEARLY AND IRREGULAR COSTS', 'Amount', 'Every (months)', 'Next due', 'Set aside', 'Set aside per month');
-      S.irregular.forEach((it) => add(it.name, n(it.amount), it.every, it.nextDue || '', n(it.set), n(Calc.setAsidePerMonth(it, todayYm()))));
+      add(''); add('YEARLY AND IRREGULAR COSTS', 'Amount', 'Every (months)', 'Next due', 'Set aside', 'Set aside per month', 'In budget');
+      S.irregular.forEach((it) => add(it.name, n(it.amount), it.every, it.nextDue || '', n(it.set), n(Calc.setAsidePerMonth(it, todayYm())), Calc.inBudget(it) ? 'Yes' : 'No'));
       if (m) add('Set aside this month (actual)', n(m.setAsideActual));
     }
     if (m) {
@@ -3762,9 +4321,17 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'recap-share': shareRecap(t.dataset.ym); break;
       case 'autorecap-toggle': S.settings.autoRecap = !S.settings.autoRecap; save(); render(); break;
       case 'goal-idea': pickIdea(t.dataset.k); break;
-      case 'debt-new': debtEdit = 'new'; render(); setTimeout(() => { const f = document.querySelector('#debtForm input'); if (f) f.focus(); }, 0); break;
+      case 'navtabs': drawNavSheet(); break;
+      case 'theme-pick': drawSkinSheet(); break;
+      case 'skin': setSkin(t.dataset.k); break;
+      case 'navtab-toggle': e.preventDefault(); navToggle(t.dataset.v); break;
+      case 'navtab-move': navMove(t.dataset.v, t.dataset.dir); break;
+      case 'navtab-reset': if (bottomTabs().join() === Calc.NAV_DEFAULT.join()) { toast('Already the default'); break; } setNavTabs(Calc.NAV_DEFAULT, 'Bottom bar reset'); drawNavSheet(); break;
+      case 'inbudget': toggleInBudget(t.dataset.c, t.dataset.id); break;
+      case 'debt-new': debtEdit = 'new'; debtAddCount = 0; debtRun = []; render(); focusDebtForm(); break;
+      case 'debt-another': saveInlineDebt(true); break;
       case 'debt-edit': debtEdit = t.dataset.id; reorderOn = null; render(); setTimeout(() => { const c = document.querySelector('.inline-edit'); if (c) c.scrollIntoView({ block: 'nearest' }); }, 0); break;
-      case 'debt-cancel': debtEdit = null; render(); break;
+      case 'debt-cancel': debtEdit = null; debtAddCount = 0; debtRun = []; render(); break;
       case 'extra-add': { const b = document.getElementById('extraBox'); const v = r2(parseMoney(b ? b.value : 0) || 0) + +t.dataset.n; pendingExtra = v; render(); break; }
       case 'extra-save': setExtra(pendingExtra ?? num(S.settings.extraDebt)); break;
       case 'extra-cancel': pendingExtra = null; render(); break;
@@ -3775,6 +4342,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'padcat': { padCat = padCat === t.dataset.cat ? '' : t.dataset.cat; const r = padRoot(); if (r) r.querySelectorAll('[data-act=padcat]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === padCat))); break; }
       case 'pad-add': padAdd(t.dataset.day); break;
       case 'quick-spend': quickSpendSheet(); break;
+      case 'sidebtn': sideBtnTap(t.dataset.i); break;
+      case 'side-collapse': S.ui.sideBtns.collapsed = !S.ui.sideBtns.collapsed; save(); renderSideBtns(); { const h = document.querySelector('#sideBtns .side-handle'); if (h) h.focus(); } break;
+      case 'sidebtns-toggle': sideToggle(); break;
+      case 'side-side': S.ui.sideBtns.side = t.dataset.s === 'left' ? 'left' : 'right'; save(); render(); break;
+      case 'side-choose': drawSideSheet(); break;
+      case 'side-pick': e.preventDefault(); sidePick(t); break;
+      case 'side-move': sideMove(t.dataset.i, t.dataset.dir); break;
       case 'day': { const k = Calc.addDays(dayView || todayKey(), +t.dataset.d); dayView = k >= todayKey() ? null : k; padVal = ''; padCat = ''; render(); break; }
       case 'day-undo-last': { const k = t.dataset.day; const l = S.daily[k] || []; if (!l.length) break; const last = l.reduce((a, b) => (num(b.t) >= num(a.t) ? b : a)); entryDel(k, last.id); break; }
       case 'day-set': daySetTotal(t.dataset.day); break;
@@ -3837,6 +4411,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
 
   // Debts page: inline form submit, and the extra payment slider/box (live preview, saved on release or Enter).
   document.addEventListener('submit', (e) => { if (e.target.id === 'debtForm') { e.preventDefault(); saveInlineDebt(); } });
+  // New debt form: Enter moves to the next field; Enter in the last field does "Add & add another" (same as the sheet forms).
+  document.addEventListener('keydown', (e) => {
+    const form = e.target.closest && e.target.closest('#debtForm');
+    if (!form || form.dataset.id || e.key !== 'Enter' || e.isComposing || !e.target.matches('input[type=text], select')) return;
+    e.preventDefault();
+    const list = [...form.querySelectorAll('input[type=text], input[type=date], select')], i = list.indexOf(e.target);
+    if (i < list.length - 1) list[i + 1].focus(); else saveInlineDebt(true);
+  });
   document.addEventListener('input', (e) => {
     if (e.target.id === 'extraRange') { const b = document.getElementById('extraBox'); if (b) b.value = (+e.target.value).toFixed(2); extraPreview(+e.target.value); }
     else if (e.target.id === 'extraBox') { const v = parseMoney(e.target.value); if (has(v) && !Number.isNaN(v) && v >= 0) extraPreview(v); }
