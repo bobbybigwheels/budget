@@ -159,6 +159,21 @@ mark.tag { background: var(--good-soft); color: var(--good); border-radius: 3px;
 .imp-tx select { width: 100%; min-height: 44px; margin-top: 6px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface); color: var(--text); padding: 0 8px; }
 .imp-chk input, .imp-rem input { width: 22px; height: 22px; accent-color: var(--primary); }
 .imp-rem { display: flex; gap: 6px; align-items: center; margin-top: 6px; color: var(--muted); }
+#lock { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: grid; place-items: center; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px); overflow: auto; }
+.lock-in { width: 100%; max-width: 340px; text-align: center; }
+.lock-icon { width: 72px; height: 72px; border-radius: 18px; }
+.lock-in h1 { margin: 8px 0 4px; font-size: 1.4rem; }
+.lock-msg { min-height: 1.4em; font-weight: 650; }
+.lock-dots { display: flex; justify-content: center; gap: 14px; margin: 14px 0 20px; }
+.lock-dots span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--text); }
+.lock-dots span.on { background: var(--text); }
+.lock-pad button { min-height: 66px; font-size: 1.6rem; border-radius: 50%; aspect-ratio: 1; width: 100%; max-width: 78px; margin: 0 auto; }
+.lock-phrase input { width: 100%; min-height: 52px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--text); padding: 0 14px; font-size: 1.1rem; margin: 10px 0; }
+.lock-foot { font-size: .78rem; color: var(--muted); margin-top: 22px; }
+.shake { animation: shake .4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+body.locked .topbar, body.locked .shell, body.locked .bottomnav, body.locked .fab { visibility: hidden; }
+body.privacy .shell, body.privacy .scrim { filter: blur(18px); }
 .ins-card { border-left: 5px solid var(--c3); }
 .ins-card strong svg { width: 18px; height: 18px; vertical-align: -3px; color: var(--c3); }
 .chart { width: 100%; height: auto; display: block; margin-top: 8px; }
@@ -1250,8 +1265,36 @@ const GOAL_IDEAS = [
   { key: 'tech', name: 'Tech and phone upgrade', icon: '📱', target: 1200, months: 12, desc: 'Pay cash for your next phone or computer.' },
 ];
 
+/* ---------- App lock: encryption with Web Crypto only (no libraries, nothing leaves the device) ----------
+   PBKDF2-SHA256 (random 16-byte salt, 310,000 iterations) -> AES-GCM 256 key; new random 12-byte IV on every save.
+   The passcode and key are never stored. A 6-digit code can be guessed by someone who copies the data off the device;
+   a longer passphrase is much stronger. */
+const Vault = (() => {
+  const ITER = 310000;
+  const b64 = (u8) => { let s = ''; u8.forEach((b) => (s += String.fromCharCode(b))); return btoa(s); };
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const supported = () => !!(globalThis.crypto && crypto.subtle && crypto.getRandomValues && globalThis.TextEncoder);
+  async function deriveKey(pass, salt, iter = ITER) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  const newSalt = () => crypto.getRandomValues(new Uint8Array(16));
+  // Returns the stored object { v, kind, iter, salt, iv, data } (all strings / numbers).
+  async function seal(key, saltB64, text, extra = {}) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text)));
+    return { v: 1, iter: ITER, ...extra, salt: saltB64, iv: b64(iv), data: b64(ct) };
+  }
+  // Throws if the key is wrong or the data was changed.
+  async function open(key, box) {
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, key, unb64(box.data));
+    return new TextDecoder().decode(pt);
+  }
+  return { ITER, b64, unb64, supported, deriveKey, newSalt, seal, open };
+})();
+
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.18.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1285,12 +1328,23 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     } catch (e) { storageOK = false; }
     return seedState();
   }
+  // App lock: when 'moneyPlanner.locked' exists, data is only ever written encrypted, and only while unlocked.
+  const LKEY = 'moneyPlanner.locked', TRIES = 'moneyPlanner.lockTries';
+  let lockBox = null; try { lockBox = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (e) { lockBox = null; }
+  let lockKey = null;           // AES key in memory while unlocked
+  let writeChain = Promise.resolve();
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; } catch (e) { storageOK = false; }
+    if (lockBox) {
+      if (!lockKey) return; // locked: never write anything
+      const text = JSON.stringify(S), key = lockKey, salt = lockBox.salt, kind = lockBox.kind;
+      writeChain = writeChain.then(async () => { const box = await Vault.seal(key, salt, text, { kind }); localStorage.setItem(LKEY, JSON.stringify(box)); lockBox = box; storageOK = true; }).catch(() => { storageOK = false; });
+    } else {
+      try { localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; } catch (e) { storageOK = false; }
+    }
     try { afterSave(); } catch (e) {}
   }
   let afterSave = () => {};
-  S = load();
+  S = lockBox ? seedState() : load(); // when locked, a blank placeholder until the passcode is entered (never saved)
   // Safe defaults for anything newer versions added. Runs after load, restore and erase, so older data always works.
   function normalize() {
     S.ui = S.ui || {};
@@ -1307,6 +1361,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (!Array.isArray(S.otherDebts)) S.otherDebts = [];
     if (typeof S.ui.showInsights !== 'boolean') S.ui.showInsights = true;
     S.settings.badge = !!S.settings.badge;
+    if (![0, 1, 5, 15].includes(S.settings.autoLockMin)) S.settings.autoLockMin = 5;
     if (!Array.isArray(S.settings.scrubWords)) S.settings.scrubWords = [];
     if (!Array.isArray(S.importRules)) S.importRules = [];
     if (!S.importMaps || typeof S.importMaps !== 'object') S.importMaps = {};
@@ -2057,6 +2112,143 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     toast(count ? `Imported ${count} transaction${count > 1 ? 's' : ''} into ${[...months].sort().map((m) => ymLabel(m, true)).join(', ')}` : 'Nothing new to import', { undo: !!count });
   }
 
+  /* ---------- App lock: lock screen, turning it on and off ---------- */
+  let lockEntry = '', hiddenAt = 0;
+  const lockTries = () => { try { return JSON.parse(localStorage.getItem(TRIES) || '{}'); } catch (e) { return {}; } };
+  function showLock(msg) {
+    closeSheet(); lastUndo = null;
+    document.getElementById('view').innerHTML = ''; document.getElementById('monthLabel').textContent = '';
+    let el = document.getElementById('lock');
+    if (!el) { el = document.createElement('div'); el.id = 'lock'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Unlock Money Planner'); document.body.appendChild(el); }
+    document.body.classList.add('locked'); document.body.classList.remove('privacy');
+    lockEntry = '';
+    const phrase = lockBox && lockBox.kind === 'phrase';
+    el.innerHTML = `<div class="lock-in"><img src="icons/icon-192.png" alt="" class="lock-icon"><h1>Money Planner</h1>
+      <p class="lock-msg" id="lockMsg">${esc(msg || (phrase ? 'Enter your passphrase' : 'Enter your passcode'))}</p>
+      ${phrase ? `<form id="lockForm" class="lock-phrase"><input type="password" id="lockPhrase" autocomplete="current-password" aria-label="Passphrase"><button class="btn primary big block" type="submit">Unlock</button></form>`
+        : `<div class="lock-dots" id="lockDots" aria-hidden="true">${'<span></span>'.repeat(6)}</div>
+        <div class="pad lock-pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map((k) => (k ? `<button type="button" data-lock="${k}" aria-label="${k === 'del' ? 'Backspace' : k}">${k === 'del' ? icon('back') : k}</button>` : '<span></span>')).join('')}</div>`}
+      <p class="lock-foot">Forgot it? Your data can't be unlocked without it. Erase and start over, then restore a backup file in Settings.</p>
+      <button class="icon-btn" data-lock="erase" style="margin:0 auto">Erase and start over</button></div>`;
+    const f = el.querySelector('#lockForm'); if (f) { f.onsubmit = (e) => { e.preventDefault(); tryUnlock(el.querySelector('#lockPhrase').value); }; setTimeout(() => el.querySelector('#lockPhrase').focus(), 50); }
+    lockWait();
+  }
+  function lockWait() {
+    const t = lockTries(), ms = (t.until || 0) - Date.now(), m = document.getElementById('lockMsg');
+    if (ms > 0 && m) { m.textContent = `Too many tries. Wait ${Math.ceil(ms / 1000)} seconds.`; setTimeout(lockWait, 1000); return true; }
+    return false;
+  }
+  function lockDots() { document.querySelectorAll('#lockDots span').forEach((d, i) => d.classList.toggle('on', i < lockEntry.length)); }
+  async function tryUnlock(pass) {
+    if (lockWait()) return;
+    const m = document.getElementById('lockMsg'); if (m) m.textContent = 'Unlocking…';
+    try {
+      const key = await Vault.deriveKey(pass, Vault.unb64(lockBox.salt), lockBox.iter || Vault.ITER);
+      const text = await Vault.open(key, lockBox);
+      const d = JSON.parse(text);
+      localStorage.removeItem(TRIES);
+      lockKey = key; S = d; normalize();
+      document.body.classList.remove('locked'); const el = document.getElementById('lock'); if (el) el.remove();
+      boot();
+    } catch (e) {
+      const t = lockTries(); t.n = (t.n || 0) + 1;
+      if (t.n >= 5) { t.wait = t.wait ? t.wait * 2 : 30; t.until = Date.now() + t.wait * 1000; t.n = 0; }
+      localStorage.setItem(TRIES, JSON.stringify(t));
+      lockEntry = ''; lockDots();
+      const box = document.querySelector('.lock-in'); if (box) { box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); }
+      if (m) m.textContent = 'Try again';
+      lockWait();
+    }
+  }
+  function lockNow() {
+    if (!lockBox) return;
+    lockKey = null; S = seedState(); normalize(); showLock();
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-lock]'); if (!b) return;
+    const k = b.dataset.lock;
+    if (k === 'erase') { if (confirm('Erase all Money Planner data on this device? This cannot be undone. You can restore a backup file afterwards.')) { localStorage.removeItem(LKEY); localStorage.removeItem(KEY); localStorage.removeItem(TRIES); location.reload(); } return; }
+    if (lockTries().until > Date.now()) return;
+    if (k === 'del') lockEntry = lockEntry.slice(0, -1); else if (lockEntry.length < 6) lockEntry += k;
+    lockDots();
+    if (lockEntry.length === 6) setTimeout(() => tryUnlock(lockEntry), 120);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!document.body.classList.contains('locked') || !document.getElementById('lockDots')) return;
+    if (/^\d$/.test(e.key)) { const b = document.querySelector(`[data-lock="${e.key}"]`); if (b) b.click(); }
+    else if (e.key === 'Backspace') { const b = document.querySelector('[data-lock="del"]'); if (b) b.click(); }
+  });
+  // Auto-lock after time in the background, and hide the budget from the app switcher.
+  document.addEventListener('visibilitychange', () => {
+    if (!lockBox || !lockKey) return;
+    const mins = S.settings.autoLockMin;
+    if (document.hidden) { hiddenAt = Date.now(); document.body.classList.add('privacy'); if (mins === 0) writeChain.then(lockNow); }
+    else { document.body.classList.remove('privacy'); if (hiddenAt && Date.now() - hiddenAt >= mins * 60000) writeChain.then(lockNow); hiddenAt = 0; }
+  });
+  window.addEventListener('pagehide', () => { if (lockBox && lockKey) document.body.classList.add('privacy'); });
+
+  // Turning the lock on: passcode twice, encrypt, check by decrypting, then remove the plain copy.
+  function lockSetup() {
+    if (!Vault.supported()) { toast("This browser can't encrypt. Open the app from its https web address."); return; }
+    let kind = 'pin';
+    const draw = (err) => {
+      const html = `${sheetHead('Lock the app')}
+        <div class="notice warn">${icon('warn')}<div><b>Save a backup file first.</b> Your data will be encrypted with your passcode. If you forget it, the data <b>can't be recovered</b>; you'd have to erase and restore from a backup file.</div></div>
+        <button class="btn block" data-act="export-json" style="margin-bottom:8px">${icon('download')} Save a backup file now</button>
+        <div class="seg" role="group" aria-label="Type of passcode" style="margin-top:8px"><button type="button" data-lk="pin" aria-pressed="${kind === 'pin'}">6-digit passcode</button><button type="button" data-lk="phrase" aria-pressed="${kind === 'phrase'}">Longer passphrase</button></div>
+        <form id="lockSetForm" novalidate>
+          <div class="field" data-f="p1"><label for="lp1">${kind === 'pin' ? 'Passcode (6 digits)' : 'Passphrase (at least 8 characters)'}</label><input type="password" id="lp1" ${kind === 'pin' ? 'inputmode="numeric" maxlength="6" pattern="[0-9]*"' : ''} autocomplete="new-password"></div>
+          <div class="field" data-f="p2"><label for="lp2">Type it again</label><input type="password" id="lp2" ${kind === 'pin' ? 'inputmode="numeric" maxlength="6" pattern="[0-9]*"' : ''} autocomplete="new-password">${err ? `<div class="errmsg">${err}</div>` : ''}</div>
+          <p class="muted small">${kind === 'pin' ? 'A 6-digit code stops someone who picks up your phone. Someone who copies the data off the device could guess it with time; a longer passphrase is much stronger.' : 'Use a few unrelated words, for example "maple canoe sunny forty".'}</p>
+          <div class="sheet-actions"><button type="button" class="btn" data-act="close">Cancel</button><button type="submit" class="btn primary">Turn on lock</button></div></form>`;
+      const sh = sheetOpen && sheetOpen.querySelector('#lockSetForm') ? sheetOpen.querySelector('.sheet') : null;
+      if (sh) sh.innerHTML = '<div class="grab"></div>' + html; else openSheet(html);
+      sheetOpen.querySelectorAll('[data-lk]').forEach((b) => (b.onclick = () => { kind = b.dataset.lk; draw(); }));
+      sheetOpen.querySelector('#lockSetForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const a = sheetOpen.querySelector('#lp1').value, b = sheetOpen.querySelector('#lp2').value;
+        if (kind === 'pin' && !/^\d{6}$/.test(a)) return draw('Use exactly 6 digits.');
+        if (kind === 'phrase' && a.length < 8) return draw('Use at least 8 characters.');
+        if (a !== b) return draw("Those don't match. Try again.");
+        const btn = sheetOpen.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Encrypting…';
+        try { await enableLock(a, kind); closeSheet(); render(); toast('App lock is on'); }
+        catch (err2) { draw("Couldn't turn on the lock. Nothing was changed."); }
+      };
+    };
+    draw();
+  }
+  async function enableLock(pass, kind) {
+    const salt = Vault.newSalt(), saltB = Vault.b64(salt);
+    const key = await Vault.deriveKey(pass, salt);
+    const text = JSON.stringify(S);
+    const box = await Vault.seal(key, saltB, text, { kind });
+    // Check before removing anything: read it back and decrypt with a freshly derived key.
+    localStorage.setItem(LKEY, JSON.stringify(box));
+    const stored = JSON.parse(localStorage.getItem(LKEY));
+    const back = await Vault.open(await Vault.deriveKey(pass, Vault.unb64(stored.salt)), stored);
+    if (back !== text) { localStorage.removeItem(LKEY); throw new Error('check failed'); }
+    lockBox = stored; lockKey = key;
+    localStorage.removeItem(KEY);
+  }
+  function lockDisable() {
+    const phrase = lockBox.kind === 'phrase';
+    openForm({ title: 'Turn off app lock', saveLabel: 'Turn off',
+      fields: [{ k: 'p', label: phrase ? 'Your passphrase' : 'Your passcode', type: 'text', req: true, hint: 'Your data will be saved without encryption on this device again.' }],
+      onSave: (o) => {
+        (async () => {
+          try {
+            const key = await Vault.deriveKey(o.p, Vault.unb64(lockBox.salt), lockBox.iter || Vault.ITER); await Vault.open(key, lockBox);
+            await writeChain;
+            const text = JSON.stringify(S); localStorage.setItem(KEY, text);
+            if (localStorage.getItem(KEY) !== text) throw new Error('write');
+            localStorage.removeItem(LKEY); lockBox = null; lockKey = null; render(); toast('App lock is off');
+          } catch (e) { toast("That's not right. The lock is still on."); }
+        })();
+        return false;
+      } });
+    const inp = sheetOpen && sheetOpen.querySelector('#f_p'); if (inp) { inp.type = 'password'; if (!phrase) inp.setAttribute('inputmode', 'numeric'); }
+  }
+
   function vOverview() {
     if (!M()) return head('Overview', ymLabel(S.current)) + needMonth();
     const sm = monthSummary();
@@ -2559,6 +2751,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       </div></div>
       <h2>Bill comparisons</h2>
       <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Alberta typical costs</div><div class="v">Figures last updated ${ymLabel(BENCH_AS_OF)}. Only rent has a solid public figure so far; other bill types show saving tips. Kept inside the app, nothing is looked up online.</div></div></div></div></div>
+      <h2>Privacy</h2>
+      <div class="settings-list"><div class="card">
+        ${Vault.supported() ? `<div class="setting"><div class="grow"><div class="k">Lock the app with a passcode</div><div class="v">${lockBox ? `On (${lockBox.kind === 'phrase' ? 'passphrase' : '6-digit passcode'}). Your data is saved encrypted on this device.` : 'Off. Asks for a passcode to open the app and saves your data encrypted.'}</div></div>
+          <span class="switch"><input type="checkbox" data-act="lock-toggle" aria-label="Lock the app with a passcode" ${lockBox ? 'checked' : ''}><span></span></span></div>
+        ${lockBox ? `<div class="setting stack"><div class="grow"><div class="k">Lock after it's in the background for</div></div><div class="seg" role="group" aria-label="Auto-lock">${[[0, 'Right away'], [1, '1 min'], [5, '5 min'], [15, '15 min']].map(([v, l]) => `<button data-act="autolock" data-v="${v}" aria-pressed="${S.settings.autoLockMin === v}">${l}</button>`).join('')}</div></div>
+          <div class="setting"><div class="grow"><div class="k">Lock now</div></div><button class="icon-btn" data-act="lock-now">Lock</button></div>` : ''}`
+        : `<div class="setting"><div class="grow"><div class="k">App lock</div><div class="v">Needs the app opened from its https web address.</div></div></div>`}
+      </div></div>
       <h2>Left to spend</h2>
       <div class="settings-list"><div class="card">
         <div class="setting"><div class="grow"><div class="k">Quick look</div><div class="v">A big "left to spend" number, per day and next bill. Long-press the app icon (Android, Windows, Mac) for a shortcut, or bookmark it.</div></div><button class="icon-btn" data-act="go" data-v="glance">Open</button></div>
@@ -2772,6 +2972,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
 
   function render() {
+    if (lockBox && !lockKey) return;
     syncIrregular(S.current);
     snapshotNetWorth();
     const nf = fillRecurring(S.current) + (S.current !== todayYm() ? fillRecurring(todayYm()) : 0);
@@ -3201,13 +3402,25 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   function exportJson() {
     const data = { ...S, appVersion: APP_VERSION }; delete data.ui;
-    if (download(`Money Planner backup ${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'application/json') !== 'blocked') toast('Backup file saved');
+    if (lockBox && lockKey) {
+      // Locked app: offer to encrypt the backup with the same passcode.
+      openSheet(`${sheetHead('Save a backup file')}<p>Encrypt the backup with your ${lockBox.kind === 'phrase' ? 'passphrase' : 'passcode'}? Then it can only be restored with it.</p>
+        <div class="sheet-actions"><button class="btn" id="bkPlain">Not encrypted</button><button class="btn primary" id="bkEnc">Encrypted</button></div><p class="muted small">An unencrypted backup can be read by anyone who gets the file.</p>`);
+      sheetOpen.querySelector('#bkPlain').onclick = () => { closeSheet(); saveBackup(JSON.stringify(data, null, 2)); };
+      sheetOpen.querySelector('#bkEnc').onclick = async () => { const box = await Vault.seal(lockKey, lockBox.salt, JSON.stringify(data), { kind: lockBox.kind }); closeSheet(); saveBackup(JSON.stringify({ moneyPlannerEncrypted: 1, ...box }, null, 2), true); };
+      return;
+    }
+    saveBackup(JSON.stringify(data, null, 2));
+  }
+  function saveBackup(text, enc) {
+    if (download(`Money Planner backup ${new Date().toISOString().slice(0, 10)}${enc ? ' (encrypted)' : ''}.json`, text, 'application/json') !== 'blocked') toast('Backup file saved');
   }
   function importJson(file) {
     const rd = new FileReader();
     rd.onload = () => {
       try {
-        const d = JSON.parse(rd.result);
+        let d = JSON.parse(rd.result);
+        if (d && d.moneyPlannerEncrypted) { askBackupPass(d); return; }
         if (!d || typeof d.months !== 'object' || !Array.isArray(d.debts) || !Array.isArray(d.goals) || !d.settings) throw new Error('bad');
         confirmBox('Restore backup?', 'This replaces everything in the app with the backup file.', 'Restore', () => {
           withUndo('Restore', () => { const ui = S.ui; S = d; S.ui = ui; S.nextId = S.nextId || 1000; if (!S.months[S.current]) S.current = Object.keys(S.months).sort().pop() || todayYm(); normalize(); });
@@ -3216,6 +3429,22 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       } catch (e) { toast("That file isn't a Money Planner backup."); }
     };
     rd.readAsText(file);
+  }
+  function askBackupPass(box) {
+    openForm({ title: 'Encrypted backup', saveLabel: 'Open', fields: [{ k: 'p', label: 'Passcode or passphrase it was saved with', type: 'text', req: true }],
+      onSave: (o) => {
+        (async () => {
+          try { const key = await Vault.deriveKey(o.p, Vault.unb64(box.salt), box.iter || Vault.ITER); const d = JSON.parse(await Vault.open(key, box));
+            if (!d || typeof d.months !== 'object' || !Array.isArray(d.debts)) throw new Error('bad');
+            confirmBox('Restore backup?', 'This replaces everything in the app with the backup file.', 'Restore', () => {
+              withUndo('Restore', () => { const ui = S.ui; S = d; S.ui = ui; S.nextId = S.nextId || 1000; if (!S.months[S.current]) S.current = Object.keys(S.months).sort().pop() || todayYm(); normalize(); });
+              save(); render(); toast('Backup restored', { undo: true });
+            }, false);
+          } catch (e) { toast("That passcode doesn't open this backup."); }
+        })();
+        return false;
+      } });
+    const inp = sheetOpen && sheetOpen.querySelector('#f_p'); if (inp) inp.type = 'password';
   }
   function exportCsv() {
     const q = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
@@ -3301,6 +3530,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'ics': showIcsSheet(); break;
       case 'goal-ideas': showIdeas(); break;
       case 'badge-toggle': toggleBadge(); break;
+      case 'lock-toggle': e.preventDefault(); if (lockBox) lockDisable(); else lockSetup(); break;
+      case 'lock-now': writeChain.then(lockNow); break;
+      case 'autolock': S.settings.autoLockMin = +t.dataset.v; save(); render(); break;
       case 'import-stmt': openImport(); break;
       case 'imp-pick': document.getElementById('stmtFile').click(); break;
       case 'imp-next': if (imp) impNext(); break;
@@ -3480,11 +3712,16 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   document.getElementById('nextBtn').innerHTML = icon('right');
   document.getElementById('searchBtn').innerHTML = icon('search');
   document.getElementById('fab').innerHTML = icon('plus');
-  render();
-  if (openAddSpending) { try { history.replaceState(null, '', '#overview'); } catch (e) {} S.current = todayYm(); render(); quickAdd('spending'); }
-  updateBadge(); updateWidgetData();
-  // Opening the app in a new calendar month: offer last month's recap once.
-  setTimeout(() => maybeAutoRecap(Calc.addMonths(todayYm(), -1)), 400);
+  let booted = false;
+  function boot() {
+    render();
+    if (!booted && openAddSpending) { try { history.replaceState(null, '', '#overview'); } catch (e) {} S.current = todayYm(); render(); quickAdd('spending'); }
+    booted = true;
+    updateBadge(); updateWidgetData();
+    // Opening the app in a new calendar month: offer last month's recap once.
+    setTimeout(() => maybeAutoRecap(Calc.addMonths(todayYm(), -1)), 400);
+  }
+  if (lockBox) showLock(); else boot();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
