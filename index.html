@@ -251,6 +251,18 @@ table.sched th:first-child { background: var(--surface-2); z-index: 2; }
 
 .field { margin: 14px 0; }
 .field[hidden] { display: none; }
+.emoji-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.emoji-opt input { position: absolute; opacity: 0; }
+.emoji-opt span { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; border: 2px solid var(--line); font-size: 1.4rem; cursor: pointer; }
+.emoji-opt input:checked + span { border-color: var(--primary); background: var(--primary-soft); }
+.emoji-opt input:focus-visible + span { outline: 3px solid var(--primary); outline-offset: 2px; }
+.goal-icon { font-size: 1.6rem; width: 2.6rem; height: 2.6rem; min-width: 44px; border-radius: 12px; background: var(--surface-2); display: grid; place-items: center; flex: none; }
+.idea-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.idea { border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 12px; text-align: left; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--shadow); color: var(--text); }
+.idea .e { font-size: 1.6rem; }
+.idea .n { font-weight: 700; }
+.idea .d { font-size: .8rem; color: var(--muted); }
+.idea .t { font-size: .85rem; font-weight: 650; color: var(--primary); }
 .field label { display: block; font-weight: 650; font-size: .92rem; margin-bottom: 6px; }
 .field .hint { font-size: .8rem; color: var(--muted); margin-top: 4px; }
 .field input[type=text], .field input[type=date], .field select {
@@ -834,8 +846,23 @@ const Ics = (() => {
 })();
 if (typeof module !== 'undefined') module.exports = Ics;
 
+/* ---------- Savings goal ideas (starting points in Canadian dollars; change them to suit you) ---------- */
+const GOAL_ICONS = ['🎯', '🛟', '✈️', '🏕️', '🎮', '🏠', '🚗', '🎁', '🔧', '🐾', '📱', '🎓', '💍', '👶', '🏥', '💰'];
+const GOAL_IDEAS = [
+  { key: 'emergency', name: 'Emergency fund', icon: '🛟', target: null, months: 12, desc: '3 months of your bills and spending, for job loss or surprises. Start with $1,000.' },
+  { key: 'vacation', name: 'Vacation', icon: '✈️', target: 3000, months: 12, desc: 'A week away without putting it on a credit card.' },
+  { key: 'weekend', name: 'Weekend trip', icon: '🏕️', target: 600, months: 4, desc: 'A short getaway: gas, a hotel night or campsite, and food.' },
+  { key: 'hobbies', name: 'Toys and hobbies', icon: '🎮', target: 500, months: 6, desc: 'Gear, games or equipment for something you enjoy.' },
+  { key: 'home', name: 'House and home projects', icon: '🏠', target: 2500, months: 12, desc: 'Repairs, furniture or a small renovation.' },
+  { key: 'vehicle', name: 'New vehicle (down payment)', icon: '🚗', target: 5000, months: 24, desc: 'A bigger down payment means a smaller loan and less interest.' },
+  { key: 'holidays', name: 'Holidays and gifts', icon: '🎁', target: 1000, months: 10, desc: 'Birthdays and December, without the January credit card bill.' },
+  { key: 'carcare', name: 'Car repairs and maintenance', icon: '🔧', target: 1200, months: 12, desc: 'Tires, brakes and the surprise repair.' },
+  { key: 'pet', name: 'Pet costs', icon: '🐾', target: 1000, months: 12, desc: 'Vet visits and emergencies for your pet.' },
+  { key: 'tech', name: 'Tech and phone upgrade', icon: '📱', target: 1200, months: 12, desc: 'Pay cash for your next phone or computer.' },
+];
+
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.10.0';
+const APP_VERSION = '1.11.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1201,7 +1228,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
           </div>
           <div class="card tap" data-act="go" data-v="savings">
             <strong>Savings goals</strong>
-            ${S.goals.length ? S.goals.map((g) => { const p = num(g.target) ? Math.min(100, (num(g.saved) / num(g.target)) * 100) : 0; return `<div style="margin-top:12px"><div class="row between small"><span>${esc(g.name)}</span><span class="muted">${money(g.saved)} of ${money(g.target)}</span></div><div class="bar blue"><span style="width:${p}%"></span></div></div>`; }).join('') : '<div class="muted small" style="margin-top:6px">No goals yet.</div>'}
+            ${S.goals.length ? S.goals.map((g) => { const p = num(g.target) ? Math.min(100, (num(g.saved) / num(g.target)) * 100) : 0; return `<div style="margin-top:12px"><div class="row between small"><span>${esc(goalIcon(g))} ${esc(g.name)}</span><span class="muted">${money(g.saved)} of ${money(g.target)}</span></div><div class="bar blue"><span style="width:${p}%"></span></div></div>`; }).join('') : '<div class="muted small" style="margin-top:6px">No goals yet.</div>'}
           </div>
           ${catWatchCard()}
           ${dailyCard()}
@@ -1520,6 +1547,26 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <p class="muted small">Every month each debt gets its minimum payment and the rest of your debt budget goes to the first debt in the plan. When a debt is paid off, its payment rolls into the next one. Interest is figured monthly (rate ÷ 12). Schedules run up to 10 years.</p>` : '');
   }
 
+  const goalIcon = (g) => g.icon || (GOAL_IDEAS.find((i) => i.name.toLowerCase() === String(g.name || '').trim().toLowerCase()) || {}).icon || '🎯';
+  // Goal ideas, minus ones I already have a goal for (matched by name).
+  function ideaList() {
+    const have = new Set(S.goals.map((g) => String(g.name || '').trim().toLowerCase()));
+    return GOAL_IDEAS.filter((i) => !have.has(i.name.toLowerCase())).map((i) => {
+      let t = i.target;
+      if (i.key === 'emergency') { const m = M(); const base = m ? m.bills.reduce((a, x) => a + num(x.planned), 0) + m.spending.reduce((a, x) => a + num(x.planned), 0) : 0; t = base > 0 ? Math.ceil((base * 3) / 100) * 100 : 3000; }
+      return { ...i, target: t, monthly: Math.max(5, Math.round(t / i.months / 5) * 5) };
+    });
+  }
+  const ideaGrid = (list) => `<div class="idea-grid">${list.map((i) => `<button class="idea" data-act="goal-idea" data-k="${i.key}"><span class="e" aria-hidden="true">${i.icon}</span><span class="n">${esc(i.name)}</span><span class="d">${esc(i.desc)}</span><span class="t">${money(i.target)} · ${money(i.monthly)}/mo for ${i.months} months</span></button>`).join('')}</div>`;
+  function showIdeas() {
+    const list = ideaList();
+    openSheet(`${sheetHead('Savings goal ideas')}${list.length ? ideaGrid(list) : '<p class="muted">You already have a goal for every idea here.</p>'}<p class="muted small" style="margin-bottom:0">Amounts are starting points. You can change everything before saving.</p>`, true);
+  }
+  function pickIdea(k) {
+    const i = ideaList().find((x) => x.key === k); if (!i) return;
+    openItem('goals', null, { name: i.name, icon: i.icon, target: i.target, monthly: i.monthly, wantMonths: i.months });
+  }
+
   function vSavings() {
     const sa = (M() && M().saveActual) || {};
     const tt = r2(S.goals.reduce((a, g) => a + num(g.target), 0)), ts = r2(S.goals.reduce((a, g) => a + num(g.saved), 0)), tm = r2(S.goals.reduce((a, g) => a + num(g.monthly), 0));
@@ -1527,14 +1574,17 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       const c = Calc.goal(g, S.current);
       const p = num(g.target) ? Math.min(100, (num(g.saved) / num(g.target)) * 100) : 0;
       const reach = c.status === 'reached' ? '<span class="chip good">Goal reached 🎉</span>' : c.status === 'add-monthly' ? '<span class="chip warn">Add a monthly amount</span>' : c.months ? `<span class="chip blue">${c.months} months · by ${ymLabel(c.date)}</span>` : '';
-      return `<div class="card"><div class="item"><div class="main"><div class="title">${esc(g.name)}</div><div class="meta">${money(g.monthly)} a month${has(g.rate) && num(g.rate) ? ` · ${pct(g.rate)} interest` : ''}${has(sa[g.id]) ? ` · Added this month: ${money(sa[g.id])}` : ''}</div></div>
+      return `<div class="card"><div class="item"><div class="goal-icon" aria-hidden="true">${esc(goalIcon(g))}</div><div class="main"><div class="title">${esc(g.name)}</div><div class="meta">${money(g.monthly)} a month${has(g.rate) && num(g.rate) ? ` · ${pct(g.rate)} interest` : ''}${has(sa[g.id]) ? ` · Added this month: ${money(sa[g.id])}` : ''}</div></div>
         <div class="amt num">${Math.round(p)}%<span class="sub">saved</span></div></div>
         <div class="bar blue"><span style="width:${p}%"></span></div><div class="row between small"><span>${money(g.saved)} saved</span><span class="muted">Target ${money(g.target)}</span></div>
         <div class="badges" style="margin-top:8px">${reach}</div>
         ${c.needed !== null ? `<div class="notice info" style="margin:10px 0 0">${icon('info')}<div>To reach it in <b>${g.wantMonths} months</b>, save <b>${money(r2(c.needed))}</b> a month.</div></div>` : ''}
         ${acts}</div>`;
     });
-    return head('Savings goals', 'See how long each goal takes, or what to save to hit a deadline', reorderBtn('goals', S.goals.length)) + reorderNote('goals') + addBtn('goals', 'Add a savings goal') +
+    const ideas = ideaList();
+    return head('Savings goals', 'See how long each goal takes, or what to save to hit a deadline', reorderBtn('goals', S.goals.length)) + reorderNote('goals') +
+      `<div class="row" style="gap:8px">${addBtn('goals', 'Add a savings goal').replace('add-btn"', 'add-btn grow"')}${ideas.length && S.goals.length ? `<button class="btn add-btn" data-act="goal-ideas" style="width:auto;flex:none">💡 Get ideas</button>` : ''}</div>` +
+      (!S.goals.length && ideas.length ? `<h2>Need ideas? Tap one to start</h2>${ideaGrid(ideas.slice(0, 4))}<button class="btn block" data-act="goal-ideas" style="margin-bottom:12px">💡 See all ideas</button>` : '') +
       (S.goals.length ? `<div class="totals"><div class="row between"><span class="label">Total target</span><strong class="num">${money(tt)}</strong></div><div class="row between"><span class="label">Saved so far</span><strong class="num">${money(ts)}</strong></div><div class="row between"><span class="label">Monthly contributions</span><strong class="num">${money(tm)}</strong></div></div>` + cards : empty('savings', 'No goals yet. Tap <b>+ Add a savings goal</b>.')) +
       `<p class="muted small">Monthly contributions flow into the Overview as Savings. Leave the interest rate blank to ignore interest. Dates are estimates based on a steady monthly deposit. Tip: build a starter emergency fund first.</p>`;
   }
@@ -1909,6 +1959,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function fieldHtml_(f, v) {
     const id = `f_${f.k}`;
     if (f.type === 'toggle') return `<div class="field"><div class="toggle-field"><label for="${id}" style="margin:0">${f.label}</label><span class="switch"><input type="checkbox" id="${id}" name="${f.k}" ${v ? 'checked' : ''}><span></span></span></div>${f.hint ? `<div class="hint">${f.hint}</div>` : ''}</div>`;
+    if (f.type === 'emoji') return `<div class="field"><label>${f.label}</label><div class="emoji-row" role="radiogroup" aria-label="${f.label}">${f.options.map((e) => `<label class="emoji-opt"><input type="radio" name="${f.k}" value="${e}" ${e === v ? 'checked' : ''}><span>${e}</span></label>`).join('')}</div></div>`;
     if (f.type === 'date') return `<div class="field" data-f="${f.k}"><label for="${id}">${f.label}</label><input type="date" id="${id}" name="${f.k}" value="${esc(v || '')}">${f.hint ? `<div class="hint">${f.hint}</div>` : ''}</div>`;
     if (f.type === 'select') return `<div class="field"><label for="${id}">${f.label}</label><select id="${id}" name="${f.k}">${f.options.map(([val, l]) => `<option value="${val}" ${val === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
     let display = v;
@@ -1982,6 +2033,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         if (f.showIf && !shownBy(f.showIf)) { out[f.k] = null; continue; }
         if (f.type === 'toggle') v = el.checked;
         else if (f.type === 'select') v = el.value;
+        else if (f.type === 'emoji') { const c = form.querySelector(`input[name="${f.k}"]:checked`); v = c ? c.value : null; }
         else if (f.type === 'date') { v = el.value || null; if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) { err(f.k, 'Pick a date.'); continue; } }
         else if (f.type === 'text') v = el.value.trim();
         else if (f.type === 'money') v = parseMoney(el.value);
@@ -2014,12 +2066,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const isMonthly = (c) => ['income', 'bills', 'spending'].includes(c);
   const listOf = (c) => (isMonthly(c) ? M()[c] : S[c]);
 
-  function openItem(coll, id) {
+  // prefill (optional): starting values for a new item, e.g. from a goal idea.
+  function openItem(coll, id, prefill) {
     if (isMonthly(coll) && !M()) { go(view); toast('Start this month first.'); return; }
     const list = listOf(coll);
     const item = id ? list.find((x) => x.id === id) : null;
     let fields = [...F[coll]];
-    const values = item ? { ...item } : {};
+    const values = item ? { ...item } : { ...(prefill || {}) };
+    if (coll === 'goals') { fields.splice(1, 0, { k: 'icon', label: 'Icon', type: 'emoji', options: GOAL_ICONS }); values.icon = item ? goalIcon(item) : values.icon || '🎯'; }
     if (coll === 'debts' && M()) {
       const a = (M().debtActual || {})[id] || {};
       fields.push({ section: ymLabel(S.current) }, { k: '_paid', label: 'Paid this month', type: 'toggle' }, { k: '_amount', label: 'Actually paid this month', type: 'money', hint: 'Include any extra you paid. Counts toward Actual on the Overview.' });
@@ -2298,6 +2352,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'bench': showBench(t.dataset.t); break;
       case 'setaside': markSetAside(); break;
       case 'ics': showIcsSheet(); break;
+      case 'goal-ideas': showIdeas(); break;
+      case 'goal-idea': pickIdea(t.dataset.k); break;
       case 'debt-new': debtEdit = 'new'; render(); setTimeout(() => { const f = document.querySelector('#debtForm input'); if (f) f.focus(); }, 0); break;
       case 'debt-edit': debtEdit = t.dataset.id; reorderOn = null; render(); setTimeout(() => { const c = document.querySelector('.inline-edit'); if (c) c.scrollIntoView({ block: 'nearest' }); }, 0); break;
       case 'debt-cancel': debtEdit = null; render(); break;
