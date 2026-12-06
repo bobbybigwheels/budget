@@ -783,7 +783,48 @@ const Calc = (() => {
   // Biggest items by amount. items: [{ name, amount }].
   const topItems = (items, n = 3) => items.filter((x) => num(x.amount) > 0).sort((a, b) => num(b.amount) - num(a.amount)).slice(0, n);
 
-  return { debtShare, health, topItems, monthsUntil, setAsidePerMonth, addMonthsDate, r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress, dayKey, parseDay, addDays, weekDays, dayTotal, dailyMonth };
+  /* ---------- Month-end recap ----------
+     recap(state, ym, fx): fx.summary(ym) -> month summary (with tracked spending), fx.spent(item, ym) -> spent in a category.
+     Returns plain data; nothing is stored. */
+  function recap(state, ym, fx) {
+    const m = state.months[ym]; if (!m) return null;
+    const sm = fx.summary(ym);
+    const useActual = sm.income.actual > 0;
+    const left = useActual ? sm.left.actual : sm.left.planned;
+    const bills = m.bills || [];
+    const paid = bills.filter((b) => b.paid);
+    const cats = (m.spending || []).map((x) => ({ name: x.name, planned: num(x.planned), spent: fx.spent(x, ym) }));
+    const withPlan = cats.filter((c) => c.planned > 0 && c.spent > 0);
+    const wins = withPlan.filter((c) => c.spent <= c.planned);
+    const overs = withPlan.filter((c) => c.spent > c.planned).map((c) => ({ ...c, over: r2(c.spent - c.planned) })).sort((a, b) => b.over - a.over);
+    const reached = (state.goals || []).filter((g) => num(g.target) > 0 && num(g.saved) >= num(g.target)).map((g) => g.name);
+    const prevYm = addMonths(ym, -1);
+    const prev = state.months[prevYm] ? fx.summary(prevYm) : null;
+    const pick = (o) => (useActual && prev && prev.income.actual > 0 ? o.actual : o.planned);
+    const compare = prev ? ['income', 'bills', 'spending', 'debt', 'savings'].map((k) => ({ key: k, now: pick(sm[k]), before: pick(prev[k]), diff: r2(pick(sm[k]) - pick(prev[k])) })) : null;
+    // Tips from simple rules (at most 2)
+    const tips = [];
+    const nm = (x) => String(x ?? '').trim().toLowerCase();
+    for (const c of overs) {
+      let streak = 1;
+      for (let i = 1; i <= 5; i++) {
+        const pm = state.months[addMonths(ym, -i)]; if (!pm) break;
+        const it = (pm.spending || []).find((x) => nm(x.name) === nm(c.name));
+        if (it && num(it.planned) > 0 && fx.spent(it, addMonths(ym, -i)) > num(it.planned)) streak++; else break;
+      }
+      if (streak >= 3) { tips.push(`${c.name} was over plan ${streak} months in a row. Raise the limit to match what you really spend, or pick one small change to bring it down.`); break; }
+    }
+    if (overs.length && tips.length < 2 && !tips.length) tips.push(`${overs[0].name} went ${'$'}${overs[0].over.toFixed(2)} over. Checking it once a week next month can help catch it early.`);
+    const unpaid = bills.filter((b) => !b.paid);
+    if (unpaid.length && tips.length < 2) tips.push(`${unpaid.length} bill${unpaid.length > 1 ? 's were' : ' was'} not marked paid. If ${unpaid.length > 1 ? 'they were' : 'it was'} paid, tick ${unpaid.length > 1 ? 'them' : 'it'} so your numbers stay right.`);
+    if (left > 0 && tips.length < 2) tips.push(`You had money left. Moving some of it to a savings goal or debt early next month means it gets used on purpose.`);
+    if (!(sm.income.actual > 0) && tips.length < 2) tips.push('Fill in the actual income you received to get a truer picture next time.');
+    const mood = left >= 0 && !overs.length ? ['🎉', 'Great month!'] : left >= 0 ? ['👍', 'Good month'] : ['💪', 'Next month is a fresh start'];
+    return { ym, useActual, left: r2(left), sm, billsTotal: sm.bills.planned, billsPaid: paid.length, billsCount: bills.length, unpaid: unpaid.map((b) => b.name),
+      spentTotal: useActual || sm.spending.actual ? sm.spending.actual : null, wins: wins.map((c) => c.name), overs: overs.slice(0, 3), reached, compare, prevYm: prev ? prevYm : null, tips: tips.slice(0, 2), mood };
+  }
+
+  return { recap, debtShare, health, topItems, monthsUntil, setAsidePerMonth, addMonthsDate, r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress, dayKey, parseDay, addDays, weekDays, dayTotal, dailyMonth };
 })();
 if (typeof module !== 'undefined') module.exports = Calc;
 
@@ -911,7 +952,7 @@ const GOAL_IDEAS = [
 ];
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.13.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -960,6 +1001,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (typeof S.settings.dailyToSpending !== 'boolean') S.settings.dailyToSpending = true;
     if (!Array.isArray(S.irregular)) S.irregular = [];
     if (typeof S.settings.irregInBudget !== 'boolean') S.settings.irregInBudget = true;
+    if (typeof S.settings.autoRecap !== 'boolean') S.settings.autoRecap = true;
+    if (!S.recapSeen || typeof S.recapSeen !== 'object' || Array.isArray(S.recapSeen)) S.recapSeen = {};
     if (!(Number.isInteger(S.settings.remindDays) && S.settings.remindDays >= 0 && S.settings.remindDays <= 7)) S.settings.remindDays = 3;
     S.settings.remindOnDay = !!S.settings.remindOnDay; S.settings.icsPaydays = !!S.settings.icsPaydays;
   }
@@ -1283,6 +1326,63 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     return cards.length ? `<h2>More about ${ymLabel(S.current)}</h2><div class="ov-cards">${cards.join('')}</div>` : '';
   }
 
+  /* ---------- Month-end recap ---------- */
+  const monthHasData = (ym) => { const m = S.months[ym]; return !!m && (m.income.length + m.bills.length + m.spending.length) > 0; };
+  const recapFor = (ym) => Calc.recap(S, ym, { summary: monthSummary, spent: spentOf });
+  function recapText(r) {
+    const L = [`Money Planner: ${ymLabel(r.ym)} recap ${r.mood[0]}`, r.left >= 0 ? `Left over: ${money(r.left)}` : `Went over by: ${money(-r.left)}`,
+      `Income: ${money(r.sm.income.actual)} received of ${money(r.sm.income.planned)} planned`, `Bills: ${r.billsPaid} of ${r.billsCount} paid`,
+      `Spending: ${money(r.sm.spending.actual)} of ${money(r.sm.spending.planned)} planned`, `Debt paid: ${money(r.sm.debt.actual)}`, `Saved: ${money(r.sm.savings.actual)}`];
+    if (r.tips.length) L.push('', 'For next month:', ...r.tips.map((t) => '- ' + t));
+    return L.join('\n');
+  }
+  function showRecap(ym) {
+    const r = recapFor(ym); if (!r) return;
+    S.recapSeen[ym] = true; save();
+    const sm = r.sm;
+    const line = (l, v) => `<div class="row between" style="padding:6px 0;border-top:1px solid var(--line)"><span>${l}</span><span class="num" style="text-align:right">${v}</span></div>`;
+    const LBL = { income: 'Income', bills: 'Bills', spending: 'Spending', debt: 'Debt payments', savings: 'Savings' };
+    const goodUp = { income: true, bills: false, spending: false, debt: true, savings: true };
+    const sim = sims()[S.settings.method || 'avalanche'];
+    openSheet(`${sheetHead(`${ymLabel(ym)} recap`)}
+      <div class="card hero" style="text-align:center"><div style="font-size:2.4rem">${r.mood[0]}</div><div class="label">${r.mood[1]}</div>
+        <div class="big num ${r.left >= 0 ? 'good-t' : 'bad-t'}">${r.left >= 0 ? `${money(r.left)} left over` : `${money(-r.left)} over`}</div>
+        <div class="muted small">${r.useActual ? `Actual. Planned was ${money(sm.left.planned)}.` : 'Planned amounts (no actual income was entered).'}</div></div>
+      <div class="grid-2"><div class="card"><strong>Income and bills</strong>
+        ${line('Income received', `${money(sm.income.actual)} <span class="muted small">of ${money(sm.income.planned)}</span>`)}
+        ${line('Bills paid', `${r.billsPaid} of ${r.billsCount} · ${money(r.billsTotal)}`)}
+        ${r.unpaid.length ? `<div class="small warn-t" style="font-weight:650">Not marked paid: ${r.unpaid.map(esc).join(', ')}</div>` : ''}</div>
+      <div class="card"><strong>Spending</strong>
+        ${line('Spent', `${money(sm.spending.actual)} <span class="muted small">of ${money(sm.spending.planned)}</span>`)}
+        ${r.wins.length ? `<div class="small" style="margin-top:6px"><span class="good-t" style="font-weight:700">Under plan:</span> ${r.wins.map(esc).join(', ')}</div>` : ''}
+        ${r.overs.length ? `<div class="small" style="margin-top:6px"><span class="bad-t" style="font-weight:700">Over plan:</span> ${r.overs.map((c) => `${esc(c.name)} (+${money(c.over)})`).join(', ')}</div>` : ''}</div>
+      <div class="card"><strong>Debt and savings</strong>
+        ${line('Paid toward debt', money(sm.debt.actual))}
+        ${line('Debt-free date now', sim.months === 0 ? '—' : sim.months === 'over' ? 'Over 10 years' : ymLabel(sim.date))}
+        ${line('Added to savings', money(sm.savings.actual))}
+        ${r.reached.length ? `<div class="small good-t" style="font-weight:700;margin-top:6px">Goals reached: ${r.reached.map(esc).join(', ')} 🎉</div>` : ''}</div>
+      ${r.compare ? `<div class="card"><strong>vs ${ymLabel(r.prevYm)}</strong>${r.compare.map((c) => line(LBL[c.key], c.diff === 0 ? 'same' : `<span class="${(c.diff > 0) === goodUp[c.key] ? 'good-t' : 'bad-t'}" style="font-weight:700">${c.diff > 0 ? '▲' : '▼'} ${money(Math.abs(c.diff))}</span>`)).join('')}</div>` : ''}</div>
+      ${r.tips.length ? `<div class="notice info">${icon('info')}<div><b>Ideas for next month</b><br>${r.tips.map(esc).join('<br>')}</div></div>` : ''}
+      <div class="sheet-actions"><button class="btn" data-act="close">Close</button><button class="btn primary" data-act="recap-share" data-ym="${ym}">Share</button></div>
+      <p class="muted small">Worked out from this month's numbers each time it opens. Gentle ideas, not financial advice.</p>`, true);
+  }
+  async function shareRecap(ym) {
+    const r = recapFor(ym); if (!r) return; const text = recapText(r);
+    if (navigator.share) { try { await navigator.share({ title: `${ymLabel(ym)} recap`, text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(text); toast('Recap copied. Paste it anywhere.'); } catch (e) { toast("Couldn't copy on this device."); }
+  }
+  function showRecapList() {
+    const t = todayYm();
+    const yms = Object.keys(S.months).filter((ym) => ym < t && monthHasData(ym)).sort().reverse();
+    openSheet(`${sheetHead('Recaps')}${yms.length ? `<div class="card paylist">${yms.map((ym) => { const r = recapFor(ym); return `<button class="res" data-act="recap" data-ym="${ym}"><div class="main"><div class="title">${r.mood[0]} ${ymLabel(ym)}</div><div class="meta">${r.left >= 0 ? `${money(r.left)} left over` : `${money(-r.left)} over`}</div></div><div class="amt">›</div></button>`; }).join('')}</div>` : '<p class="muted">Recaps appear here once a month with data has ended.</p>'}`);
+  }
+  // Automatic pop-up: once per ended month (when opening the app in a new month, or moving on from an ended month).
+  function maybeAutoRecap(ym) {
+    if (!S.settings.autoRecap || sheetOpen) return;
+    if (!ym || ym >= todayYm() || S.recapSeen[ym] || !monthHasData(ym)) return;
+    showRecap(ym);
+  }
+
   function vOverview() {
     if (!M()) return head('Overview', ymLabel(S.current)) + needMonth();
     const sm = monthSummary();
@@ -1316,7 +1416,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <p class="muted" style="margin-top:0">Start with these steps. It takes about 10 minutes.</p>
       <div class="quick" style="margin-bottom:0">${steps.map(([done, act, c, ic, label], i) => `<button class="btn" data-act="${act}" ${c ? `data-c="${c}"` : ''}>${icon(done ? 'check' : ic)}<span class="${done ? 'good-t' : ''}">${i + 1}. ${label}${done ? ' ✓' : ''}</span></button>`).join('')}</div>
       <div class="row between wrap" style="margin-top:10px"><span class="muted small">Add spending categories and savings goals whenever you're ready.</span><button class="icon-btn" data-act="hide-welcome">Hide</button></div></div>`;
-    return head('Overview', ymLabel(S.current)) + welcome + `
+    const pastRecap = S.current < todayYm() && monthHasData(S.current) ? `<button class="btn block" data-act="recap" data-ym="${S.current}" style="margin-bottom:12px">📋 View ${ymLabel(S.current)} recap</button>` : '';
+    return head('Overview', ymLabel(S.current)) + pastRecap + welcome + `
       <div class="card hero">
         <div class="label">Left over this month</div>
         <div class="big num ${L.planned >= 0 ? 'good-t' : 'bad-t'}">${money(L.planned)}</div>
@@ -1783,6 +1884,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       </div></div>
       <h2>Bill comparisons</h2>
       <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Alberta typical costs</div><div class="v">Figures last updated ${ymLabel(BENCH_AS_OF)}. Only rent has a solid public figure so far; other bill types show saving tips. Kept inside the app, nothing is looked up online.</div></div></div></div></div>
+      <h2>Month-end recap</h2>
+      <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Show the recap when a month ends</div><div class="v">Pops up once for each month that has ended. You can always open past recaps from More &gt; Recaps.</div></div>
+        <span class="switch"><input type="checkbox" data-act="autorecap-toggle" aria-label="Show the recap when a month ends" ${S.settings.autoRecap ? 'checked' : ''}><span></span></span></div></div></div>
       <h2>Yearly costs</h2>
       <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Count set-aside money in the budget</div><div class="v">Adds "Set aside for yearly costs" to the Overview, so Left over goes down by that amount each month.</div></div>
         <span class="switch"><input type="checkbox" data-act="irreg-toggle" aria-label="Count set-aside money in the budget" ${S.settings.irregInBudget ? 'checked' : ''}><span></span></span></div></div></div>
@@ -2321,7 +2425,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
 
   function showMore() {
-    openSheet(`${sheetHead('More')}<div class="more-grid">${['savings', 'income', 'spending', 'calendar', 'search', 'settings'].map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}</div>`);
+    openSheet(`${sheetHead('More')}<div class="more-grid">${['savings', 'income', 'spending', 'calendar', 'search', 'settings'].map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}<button class="btn" data-act="recaps">${icon('table')}Recaps</button></div>`);
   }
 
   /* ---------- Quick add (round + button) ---------- */
@@ -2467,7 +2571,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'del': delItem(t.dataset.c, t.dataset.id); break;
       case 'paid': togglePaid(t.dataset.k, t.dataset.id); break;
       case 'prev': S.current = Calc.addMonths(S.current, -1); S.ui.calDay = null; save(); render(); break;
-      case 'next': case 'next-month': S.current = Calc.addMonths(S.current, 1); S.ui.calDay = null; save(); if (a === 'next-month' && view === 'settings') go('overview'); else render(); break;
+      case 'next': case 'next-month': { const from = S.current; setTimeout(() => maybeAutoRecap(from), 50); }
+        S.current = Calc.addMonths(S.current, 1); S.ui.calDay = null; save(); if (a === 'next-month' && view === 'settings') go('overview'); else render(); break;
       case 'start-month': withUndo('Start month', () => startMonth(S.current, t.dataset.from || null)); render(); toast(`${ymLabel(S.current)} started${lastFilled ? ` · ${filledMsg(lastFilled)}` : ''}`, { undo: true }); break;
       case 'delete-month': confirmBox(`Delete ${ymLabel(S.current)}?`, 'This removes the income, bills, spending and paid ticks for this month only. Debts and goals stay. You can undo this right after.', 'Delete month', () => { withUndo('Delete month', () => { delete S.months[S.current]; }); save(); render(); toast('Month deleted', { undo: true }); }); break;
       case 'method': if (S.settings.method === t.dataset.m) break; withUndo('Payoff plan', () => { S.settings.method = t.dataset.m; }); save(); render(); toast(`Following the ${METHOD_NAME[t.dataset.m] || 'Avalanche'} plan`, { undo: true }); break;
@@ -2486,6 +2591,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'setaside': markSetAside(); break;
       case 'ics': showIcsSheet(); break;
       case 'goal-ideas': showIdeas(); break;
+      case 'recap': showRecap(t.dataset.ym); break;
+      case 'recaps': showRecapList(); break;
+      case 'recap-share': shareRecap(t.dataset.ym); break;
+      case 'autorecap-toggle': S.settings.autoRecap = !S.settings.autoRecap; save(); render(); break;
       case 'goal-idea': pickIdea(t.dataset.k); break;
       case 'debt-new': debtEdit = 'new'; render(); setTimeout(() => { const f = document.querySelector('#debtForm input'); if (f) f.focus(); }, 0); break;
       case 'debt-edit': debtEdit = t.dataset.id; reorderOn = null; render(); setTimeout(() => { const c = document.querySelector('.inline-edit'); if (c) c.scrollIntoView({ block: 'nearest' }); }, 0); break;
@@ -2645,6 +2754,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   document.getElementById('searchBtn').innerHTML = icon('search');
   document.getElementById('fab').innerHTML = icon('plus');
   render();
+  // Opening the app in a new calendar month: offer last month's recap once.
+  setTimeout(() => maybeAutoRecap(Calc.addMonths(todayYm(), -1)), 400);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
