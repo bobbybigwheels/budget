@@ -134,7 +134,7 @@ h2 { font-size: 1.05rem; margin: 22px 0 10px; }
 .chip.bad { background: var(--bad-soft); color: var(--bad); }
 .chip.warn { background: var(--warn-soft); color: var(--warn); }
 .chip.blue { background: var(--primary-soft); color: var(--primary); }
-.good-t { color: var(--good); } .bad-t { color: var(--bad); } .gray-t { color: var(--muted); }
+.good-t { color: var(--good); } .bad-t { color: var(--bad); } .gray-t { color: var(--muted); } .warn-t { color: var(--warn); }
 
 .paid-toggle { border: 2px solid var(--line); background: var(--surface); border-radius: 12px; min-height: 44px; padding: 0 12px; font-weight: 700; font-size: .88rem; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
 .paid-toggle svg { width: 18px; height: 18px; }
@@ -176,6 +176,11 @@ h2 { font-size: 1.05rem; margin: 22px 0 10px; }
 .bar { height: 12px; background: var(--gray-soft); border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
 .bar > span { display: block; height: 100%; background: var(--good); border-radius: 999px; }
 .bar.blue > span { background: var(--primary); }
+.bar.warn > span { background: var(--warn); }
+.bar.over > span { background: var(--bad); }
+.bar.ok > span { background: var(--good); }
+.catline { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .86rem; }
+.catline .pctl { font-weight: 700; }
 
 .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 @media (min-width: 640px) { .quick { grid-template-columns: repeat(4, 1fr); } }
@@ -628,12 +633,24 @@ const Calc = (() => {
     return { groups, count, actual: r2(actual) };
   }
 
-  return { r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search };
+  /* ---------- Category budgets ---------- */
+  // How far a spending category is through its limit. warnAt is a fraction (0.8 = 80%).
+  // daysLeft (optional) = days left in the month including today, for a per-day amount.
+  function catProgress(planned, actual, warnAt = 0.8, daysLeft = null) {
+    if (!has(planned) || num(planned) <= 0) return { state: 'none', pct: null, left: null, perDay: null };
+    const p = num(planned), a = num(actual), ratio = a / p;
+    const state = ratio > 1 + 1e-9 ? 'over' : ratio >= warnAt - 1e-9 ? 'warn' : 'ok';
+    const left = r2(p - a);
+    const perDay = daysLeft && daysLeft > 0 && left > 0 ? r2(left / daysLeft) : null;
+    return { state, pct: Math.round(ratio * 100), left, perDay };
+  }
+
+  return { r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress };
 })();
 if (typeof module !== 'undefined') module.exports = Calc;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -674,6 +691,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   S.ui = S.ui || {};
   S.ui.billSort = S.ui.billSort === 'mine' ? 'mine' : 'due';
   S.ui.textSize = ['n', 'l', 'xl'].includes(S.ui.textSize) ? S.ui.textSize : 'n';
+  S.settings = S.settings || {};
+  if (![0.7, 0.8, 0.9].includes(S.settings.warnAt)) S.settings.warnAt = 0.8;
   const SEARCH_DEFAULT = { q: '', type: 'all', range: 'all', from: null, to: null, bill: 'any', amt: 'any', amtVal: null };
   const sState = () => { const cur = S.ui.search && typeof S.ui.search === 'object' ? S.ui.search : {}; S.ui.search = { ...SEARCH_DEFAULT, ...cur }; return S.ui.search; };
   sState();
@@ -802,6 +821,19 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     return num(actual) <= num(planned) ? 'good-t' : 'bad-t';
   }
   const dueText = (d) => (has(d) ? `Due on the ${ordinal(d)}` : 'No due day');
+  // Days left in the viewed month (including today), or null if it isn't the current calendar month.
+  const daysLeftIn = (ym) => (ym === todayYm() ? daysIn(ym) - new Date().getDate() + 1 : null);
+  // What counts as spent in a category (later features add tracked amounts here).
+  const spentOf = (x) => num(x.actual);
+  const catState = (x, ym = S.current) => Calc.catProgress(x.planned, spentOf(x), S.settings.warnAt, daysLeftIn(ym));
+  const STATE_LABEL = { ok: 'On track', warn: 'Close to limit', over: 'Over limit' };
+  function catBar(x) {
+    const c = catState(x);
+    if (c.state === 'none') return `<div class="catline muted" style="margin-top:8px"><span>No limit set</span></div>`;
+    return `<div class="bar ${c.state}" role="img" aria-label="${c.pct}% of limit used, ${STATE_LABEL[c.state]}"><span style="width:${Math.min(100, Math.max(0, c.pct))}%"></span></div>
+      <div class="catline"><span class="pctl ${c.state === 'over' ? 'bad-t' : c.state === 'warn' ? 'warn-t' : 'good-t'}">${c.pct}% used · ${STATE_LABEL[c.state]}</span><span>${c.left >= 0 ? `${money(c.left)} left` : `<b class="bad-t">${money(-c.left)} over</b>`}</span></div>
+      ${c.perDay ? `<div class="muted small">${money(c.perDay)} per day for the rest of the month</div>` : ''}`;
+  }
 
   /* ================= Views ================= */
   function head(title, sub, extra = '') {
@@ -825,6 +857,15 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   const reorderNote = (coll, extra = '') => (reorderOn === coll ? `<div class="notice info">${icon('info')}<div>Use the arrows, <b>Top</b>, or drag the handle to put the most important ones first. Tap <b>Done</b> when finished.${extra}</div></div>` : '');
   const empty = (ic, text) => `<div class="empty">${icon(ic)}<div>${text}</div></div>`;
+
+  // Overview card: spending categories that are close to or over their limit.
+  function catWatchCard() {
+    const m = M(); if (!m) return '';
+    const hot = m.spending.map((x) => ({ x, c: catState(x) })).filter((o) => o.c.state === 'warn' || o.c.state === 'over').sort((a, b) => b.c.pct - a.c.pct);
+    if (!hot.length) return '';
+    return `<div class="card tap" data-act="go" data-v="spending"><div class="row between"><strong>Spending to watch</strong><span class="chip ${hot.some((o) => o.c.state === 'over') ? 'bad' : 'warn'}">${hot.length}</span></div>
+      ${hot.map(({ x, c }) => `<div style="margin-top:10px"><div class="row between small"><span>${esc(x.name)}</span><span class="${c.state === 'over' ? 'bad-t' : 'warn-t'}" style="font-weight:700">${c.pct}% · ${c.state === 'over' ? `${money(-c.left)} over` : `${money(c.left)} left`}</span></div><div class="bar ${c.state}"><span style="width:${Math.min(100, c.pct)}%"></span></div></div>`).join('')}</div>`;
+  }
 
   function vOverview() {
     if (!M()) return head('Overview', ymLabel(S.current)) + needMonth();
@@ -902,6 +943,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
             <strong>Savings goals</strong>
             ${S.goals.length ? S.goals.map((g) => { const p = num(g.target) ? Math.min(100, (num(g.saved) / num(g.target)) * 100) : 0; return `<div style="margin-top:12px"><div class="row between small"><span>${esc(g.name)}</span><span class="muted">${money(g.saved)} of ${money(g.target)}</span></div><div class="bar blue"><span style="width:${p}%"></span></div></div>`; }).join('') : '<div class="muted small" style="margin-top:6px">No goals yet.</div>'}
           </div>
+          ${catWatchCard()}
         </div>
       </div>
       <button class="btn block" data-act="next-month" style="margin-top:6px">${icon('calendar')} Go to next month (${ymLabel(Calc.addMonths(S.current, 1))})</button>`;
@@ -917,9 +959,20 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (coll === 'spending' && diff !== null) chip = diff > 0 ? `<span class="chip bad">${money(diff)} over</span>` : `<span class="chip good">${money(-diff)} under</span>`;
       if (isIncome && diff !== null) chip = diff >= 0 ? `<span class="chip good">Received</span>` : `<span class="chip warn">${money(-diff)} short</span>`;
       return `<div class="card"><div class="item"><div class="main"><div class="title">${esc(x.name)}</div><div class="meta">Planned ${money(x.planned)}</div>${chip ? `<div class="badges">${chip}</div>` : ''}</div>
-        <div class="amt num ${varianceClass(x.planned, x.actual, isIncome)}">${has(x.actual) ? money(x.actual) : '—'}<span class="sub">actual</span></div></div>${acts}</div>`;
+        <div class="amt num ${varianceClass(x.planned, x.actual, isIncome)}">${has(x.actual) ? money(x.actual) : '—'}<span class="sub">actual</span></div></div>${coll === 'spending' ? catBar(x) : ''}${acts}</div>`;
     });
-    return head(title, sub, reorderBtn(coll, list.length)) + reorderNote(coll) + addBtn(coll, addLabel) + (list.length ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta, isIncome) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div></div>` + cards : empty(coll === 'income' ? 'income' : 'spending', emptyText));
+    let catSum = '';
+    if (coll === 'spending' && list.length) {
+      const st = list.map((x) => catState(x).state);
+      const nw = st.filter((x) => x === 'warn').length, no = st.filter((x) => x === 'over').length;
+      const spent = r2(list.reduce((a, x) => a + spentOf(x), 0));
+      const c = Calc.catProgress(tp, spent, S.settings.warnAt, daysLeftIn(S.current));
+      const parts = [nw ? `${nw} categor${nw > 1 ? 'ies' : 'y'} close to the limit` : '', no ? `${no} over` : ''].filter(Boolean);
+      catSum = `<div class="card"><div class="row between"><strong>Spent so far</strong><span class="num"><b>${money(spent)}</b> <span class="muted">of ${money(tp)}</span></span></div>
+        ${c.state === 'none' ? '' : `<div class="bar ${c.state}" role="img" aria-label="${c.pct}% of planned spending used"><span style="width:${Math.min(100, Math.max(0, c.pct))}%"></span></div><div class="catline"><span class="pctl">${c.pct}% used</span><span>${c.left >= 0 ? `${money(c.left)} left` : `<b class="bad-t">${money(-c.left)} over</b>`}${c.perDay ? ` · ${money(c.perDay)}/day` : ''}</span></div>`}
+        <div class="small ${no ? 'bad-t' : nw ? 'warn-t' : 'good-t'}" style="margin-top:6px;font-weight:650">${parts.length ? parts.join(', ') : 'All categories on track'}</div></div>`;
+    }
+    return head(title, sub, reorderBtn(coll, list.length)) + reorderNote(coll) + addBtn(coll, addLabel) + catSum + (list.length ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta, isIncome) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div></div>` + cards : empty(coll === 'income' ? 'income' : 'spending', emptyText));
   }
 
   function vBills() {
@@ -1056,6 +1109,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         ${set('Currency', cur, 'edit-currency')}
         ${set('Paydays', `${has(S.settings.payday1) ? ordinal(S.settings.payday1) : 'not set'}${has(S.settings.payday2) ? ` and ${ordinal(S.settings.payday2)}` : ''} of the month`, 'edit-paydays')}
         ${set('Extra debt payment', `${money(S.settings.extraDebt)} a month on top of minimums`, 'edit-extra')}
+        <div class="setting stack"><div class="grow"><div class="k">Warn me when a category reaches</div><div class="v">Spending bars turn yellow at this point, and red when over the limit</div></div>
+          <div class="seg" role="group" aria-label="Warning level">${[0.7, 0.8, 0.9].map((w) => `<button data-act="warnat" data-w="${w}" aria-pressed="${S.settings.warnAt === w}">${w * 100}%</button>`).join('')}</div></div>
       </div></div>
       <h2>Display</h2>
       <div class="settings-list"><div class="card">
@@ -1572,6 +1627,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'calday': S.ui.calDay = +t.dataset.d === S.ui.calDay ? null : +t.dataset.d; render(); break;
       case 'hide-welcome': S.ui.hideWelcome = true; save(); render(); break;
       case 'theme': S.ui.theme = t.dataset.t; save(); render(); break;
+      case 'warnat': { const w = +t.dataset.w; if ([0.7, 0.8, 0.9].includes(w)) { S.settings.warnAt = w; save(); render(); } break; }
       case 'textsize': S.ui.textSize = ['n', 'l', 'xl'].includes(t.dataset.s) ? t.dataset.s : 'n'; save(); render(); break;
       case 'fab': showQuickAdd(); break;
       case 'qa': quickAdd(t.dataset.k); break;
