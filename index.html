@@ -426,7 +426,17 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
 .help li { margin: 6px 0; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-.version-tag { margin-top: auto; padding: 8px 14px; font-size: .78rem; color: var(--muted); }
+.version-tag { margin-top: auto; padding: 8px 14px; font-size: .78rem; color: var(--muted); background: none; border: 0; font-family: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.version-tag:hover, #verTag:hover { text-decoration: underline; }
+#verTag { cursor: pointer; }
+/* Latest updates sheet */
+details.upd { margin: 0 0 10px; }
+details.upd summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 32px; color: var(--text); font-weight: 600; }
+details.upd summary::-webkit-details-marker { display: none; }
+details.upd summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; }
+details.upd[open] summary::after { transform: rotate(-135deg); }
+details.upd ul { margin: 8px 0 0; padding-left: 20px; }
+details.upd li { margin: 4px 0; line-height: 1.4; }
 .brand small { font-size: .7rem; font-weight: 600; color: var(--muted); margin-left: 6px; }
 @media (max-width: 420px) {
   .topbar { padding-left: 12px; padding-right: 12px; gap: 8px; }
@@ -825,7 +835,7 @@ body.has-side main { padding-bottom: calc(var(--nav-h) + 96px + var(--side-h, 0p
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">Money Planner<small id="verTag"></small></div>
+  <div class="brand">Money Planner<small id="verTag" role="button" tabindex="0" data-act="updates" aria-label="Latest updates"></small></div>
   <div class="month-switch" role="group" aria-label="Choose month">
     <button id="prevBtn" data-act="prev" aria-label="Previous month"></button>
     <div class="month-label" id="monthLabel" aria-live="polite"></div>
@@ -1954,7 +1964,62 @@ const Sync = (() => {
 if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.22.0';
+const APP_VERSION = '1.23.0';
+/* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
+   the top of UPDATES for the new version (plain words, 2-4 items,
+   no dates). The app shows the newest 5. Keep at most 10 entries;
+   delete the oldest when adding past that. */
+const UPDATES = [
+  { v: '1.23.0', title: 'Latest updates', items: [
+    'See what changed in the last 5 versions: More > Latest updates, or tap the version number.',
+    "After each update, a short \"What's new\" shows once. Turn it off in Settings > About.",
+  ] },
+  { v: '1.22.0', title: 'Canadian mortgage rules check', items: [
+    'On the Mortgage page, rate type (fixed or variable) and how interest is figured are now set separately, with the usual choice picked for you.',
+    'An "Open mortgage" switch, and the lump-sum card shows your prepayment year and the room left.',
+    'New "Cost to break my mortgage" estimate on the Mortgage page.',
+    'Warnings when a variable rate reaches its trigger rate, and tips for renewal time.',
+  ] },
+  { v: '1.21.0', title: 'Mortgage section', items: [
+    'New Mortgage page (More > Mortgage) that works out interest the Canadian way.',
+    'See where each payment goes, and try extra payments or lump sums to see your new paid-off date.',
+    'A "Count in my budget" switch, and a renewal reminder you can add to your calendar.',
+    'Home equity shows in Net worth.',
+  ] },
+  { v: '1.20.0', title: 'Themes and shortcuts', items: [
+    'Themes: tap the palette button on Overview to try Standard, Professional, 90s jazz cup, Windows 95 or Real tree camo.',
+    'Pick your own bottom bar tabs in Settings > Display.',
+    'Round category buttons on the side add spending in one tap.',
+    'Add debts back to back, and untick a debt or yearly cost to leave it out of the budget.',
+  ] },
+  { v: '1.19.0', title: 'Shared budget with a partner', items: [
+    'Settings > Shared budget: send your partner an encrypted file, and open theirs to bring in their changes.',
+    'When you both changed the same thing, pick "Keep mine" or "Use theirs". Merging can be undone.',
+    'A small initial shows who last changed each item.',
+  ] },
+  { v: '1.18.0', title: 'App lock', items: [
+    'Settings > Privacy > Lock the app with a passcode or passphrase. Your data is then stored encrypted.',
+    'It locks itself after a time you pick, and hides the screen in the app switcher.',
+    "There is no way to recover a forgotten passcode, so keep a backup file.",
+  ] },
+];
+/* Latest updates helpers (pure, no DOM). */
+const Updates = (() => {
+  const VER = /^\d+\.\d+\.\d+$/;
+  const valid = (v) => typeof v === 'string' && VER.test(v);
+  // -1 / 0 / 1, numeric per part, so 1.9.0 < 1.10.0.
+  function cmpVersion(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let k = 0; k < Math.max(x.length, y.length); k++) { const d = (x[k] || 0) - (y[k] || 0); if (d) return d < 0 ? -1 : 1; }
+    return 0;
+  }
+  // Entries no newer than the running version, highest first (sorted, so the array order can't show them wrong).
+  const shown = (list, cur) => list.filter((u) => u && valid(u.v) && cmpVersion(u.v, cur) <= 0).sort((a, b) => cmpVersion(b.v, a.v));
+  const latest = (n = 5, list = UPDATES, cur = APP_VERSION) => shown(list, cur).slice(0, n);
+  const since = (ver, list = UPDATES, cur = APP_VERSION) => shown(list, cur).filter((u) => cmpVersion(u.v, ver) > 0).slice(0, 5);
+  return { valid, cmpVersion, latest, since };
+})();
+if (typeof module !== 'undefined') module.exports = { UPDATES, Updates };
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1981,9 +2046,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   /* ================= Storage ================= */
   let storageOK = true;
   let S;
+  let freshInstall = false; // true when no saved data was found at start (Latest updates: no pop-up on a new install)
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
+      if (!raw) freshInstall = true;
       if (raw) { const d = JSON.parse(raw); if (d && d.months && d.debts) return d; }
     } catch (e) { storageOK = false; }
     return seedState();
@@ -2061,6 +2128,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       mo.open = mo.open === true;
     }
     if (typeof S.ui.showInsights !== 'boolean') S.ui.showInsights = true;
+    // Latest updates: last version this device has seen (per device, never merged or backed up).
+    if (!Updates.valid(S.ui.seenVersion)) S.ui.seenVersion = freshInstall ? APP_VERSION : '1.22.0';
+    if (typeof S.ui.whatsNewPopup !== 'boolean') S.ui.whatsNewPopup = true;
     S.settings.badge = !!S.settings.badge;
     if (![0, 1, 5, 15].includes(S.settings.autoLockMin)) S.settings.autoLockMin = 5;
     if (!S.deleted || typeof S.deleted !== 'object' || Array.isArray(S.deleted)) S.deleted = {};
@@ -2136,6 +2206,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     insights: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
     palette: '<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
     mortgage: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M12 11v7M14 12.5c-.3-.6-1-1-2-1-1.1 0-1.8.6-1.8 1.3 0 1.9 3.8 1 3.8 2.9 0 .8-.8 1.4-2 1.4-1 0-1.7-.4-2-1.1"/>',
+    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m12 8 1.4 2.6L16 12l-2.6 1.4L12 16l-1.4-2.6L8 12l2.6-1.4z"/>',
     sort: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m13 16 4 4 4-4"/>',
   };
   const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -2155,7 +2226,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function go(v) { if (v !== view) { dayView = null; padVal = ''; padCat = ''; debtEdit = null; debtAddCount = 0; debtRun = []; if (v !== 'debts') pendingExtra = null; } view = v; reorderOn = null; try { history.replaceState(null, '', '#' + v); } catch (e) {} closeSheet(); render(); window.scrollTo(0, 0); }
 
   function renderNav() {
-    const side = VIEWS.filter(([k]) => k !== 'glance').map(([k, l, i]) => `<button class="navbtn" data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></button>`).join('') + `<div class="version-tag">Version ${APP_VERSION}</div>`;
+    const side = VIEWS.filter(([k]) => k !== 'glance').map(([k, l, i]) => `<button class="navbtn" data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></button>`).join('') + `<button type="button" class="version-tag" data-act="updates" aria-label="Latest updates, version ${APP_VERSION}">Version ${APP_VERSION}</button>`;
     document.getElementById('sidenav').innerHTML = side;
     const tabs = bottomTabs(), inMore = !tabs.includes(view), nav = document.getElementById('bottomnav');
     nav.style.gridTemplateColumns = `repeat(${tabs.length + 1}, minmax(0, 1fr))`;
@@ -4058,7 +4129,12 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <button class="btn danger block" data-act="reset">${icon('trash')} Erase all data</button>
       </div>
       <div class="notice info">${icon('info')}<div>This is a planning tool, not financial advice. Never enter account numbers or passwords.</div></div>
-      <p class="muted small" style="text-align:center">Money Planner · version ${APP_VERSION}</p>`;
+      <h2 id="set-about">About</h2>
+      <div class="card">
+        <div class="row between wrap" style="gap:8px"><span>Money Planner · version ${APP_VERSION}</span><button class="btn sm" data-act="updates">${icon('spark')} Latest updates</button></div>
+        <div class="settings-list" style="margin-top:6px"><div class="setting"><div class="grow"><div class="k">Show what's new after an update</div><div class="v small">A short list of changes, once, the first time the app opens after an update.</div></div>
+          <span class="switch"><input type="checkbox" data-act="whatsnew-toggle" ${S.ui.whatsNewPopup ? 'checked' : ''} aria-label="Show what's new after an update"><span></span></span></div></div>
+      </div>`;
   }
 
   /* ---------- Today: daily spend tracker ---------- */
@@ -4598,9 +4674,29 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
 
   // More lists every page not in the bottom bar (in menu order), then Recaps, then Settings last, so nothing is ever out of reach.
+  /* ---------- Latest updates ---------- */
+  function updatesHtml(list, openAll) {
+    return list.map((u, i) => `<details class="card upd" ${openAll || i === 0 ? 'open' : ''}><summary><span class="chip">${esc(u.v)}</span> <b>${esc(u.title)}</b>${u.v === APP_VERSION ? ' <span class="chip good">This version</span>' : ''}</summary>
+      <ul>${u.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>`).join('');
+  }
+  function showUpdates() {
+    openSheet(`${sheetHead('Latest updates')}${updatesHtml(Updates.latest(5))}<p class="muted small">Older changes are in the WHAT'S NEW files in the app folder.</p>`);
+  }
+  // Once after an update: runs after the month-end recap check, never over a lock screen, a recap or the Add spending shortcut.
+  function maybeWhatsNew() {
+    if (lockBox && !lockKey) return;
+    if (Updates.cmpVersion(S.ui.seenVersion, APP_VERSION) >= 0) return;
+    if (!S.ui.whatsNewPopup) { S.ui.seenVersion = APP_VERSION; save(); return; }
+    if (sheetOpen || openAddSpending || view === 'glance') return; // try again next time the app opens
+    const list = Updates.since(S.ui.seenVersion);
+    S.ui.seenVersion = APP_VERSION; save();
+    if (!list.length) return;
+    openSheet(`${sheetHead(`What's new in ${esc(APP_VERSION)}`)}${updatesHtml(list, list.length <= 2)}
+      <div class="sheet-actions"><button class="btn" data-act="updates">See all updates</button><button class="btn primary" data-act="close">Got it</button></div>`);
+  }
   function showMore() {
     const rest = VIEWS.map((v) => v[0]).filter((k) => k !== 'glance' && k !== 'settings' && !bottomTabs().includes(k));
-    openSheet(`${sheetHead('More')}<div class="more-grid">${rest.map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}<button class="btn" data-act="recaps">${icon('table')}Recaps</button><button class="btn" data-act="go" data-v="settings">${icon('settings')}Settings</button></div>`);
+    openSheet(`${sheetHead('More')}<div class="more-grid">${rest.map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}<button class="btn" data-act="updates">${icon('spark')}Latest updates</button><button class="btn" data-act="recaps">${icon('table')}Recaps</button><button class="btn" data-act="go" data-v="settings">${icon('settings')}Settings</button></div>`);
   }
 
   /* ---------- Bottom bar: choose the tabs (Settings > Display) ---------- */
@@ -4874,6 +4970,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'ins-toggle': S.ui.showInsights = !S.ui.showInsights; save(); render(); break;
       case 'recap': showRecap(t.dataset.ym); break;
       case 'recaps': showRecapList(); break;
+      case 'updates': showUpdates(); break;
+      case 'whatsnew-toggle': S.ui.whatsNewPopup = !S.ui.whatsNewPopup; save(); break;
       case 'recap-share': shareRecap(t.dataset.ym); break;
       case 'autorecap-toggle': S.settings.autoRecap = !S.settings.autoRecap; save(); render(); break;
       case 'goal-idea': pickIdea(t.dataset.k); break;
@@ -4999,6 +5097,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     else if (e.target.id === 'extraBox') { const v = parseMoney(e.target.value); if (has(v) && !Number.isNaN(v) && v >= 0) extraPreview(v, true); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'extraBox') { e.preventDefault(); e.target.blur(); } });
+  // Non-button elements acting as buttons (the header version number): Enter or Space taps them.
+  document.addEventListener('keydown', (e) => { const t = e.target; if ((e.key === 'Enter' || e.key === ' ') && t && t.getAttribute && t.getAttribute('role') === 'button' && t.dataset.act) { e.preventDefault(); t.click(); } });
 
   // Search page: typing updates only the results (the box keeps focus so the phone keyboard stays up).
   let searchT;
@@ -5087,7 +5187,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     booted = true;
     updateBadge(); updateWidgetData();
     // Opening the app in a new calendar month: offer last month's recap once.
-    setTimeout(() => maybeAutoRecap(Calc.addMonths(todayYm(), -1)), 400);
+    setTimeout(() => { maybeAutoRecap(Calc.addMonths(todayYm(), -1)); maybeWhatsNew(); }, 400);
   }
   if (lockBox) showLock(); else boot();
 
