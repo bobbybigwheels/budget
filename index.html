@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Money Planner</title>
 <meta name="description" content="Personal budget: income, bills, spending, debt payoff and savings goals.">
-<meta name="theme-color" content="#2f5597">
+<meta name="theme-color" content="#ffffff" id="themeColor">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -24,14 +24,14 @@
   --primary: #2f5597;
   --primary-ink: #ffffff;
   --primary-soft: #dfe7f5;
-  --good: #17804f;
+  --good: #13703f;
   --good-soft: #dcf2e6;
-  --bad: #c0392b;
+  --bad: #b03224;
   --bad-soft: #fbe3e0;
-  --warn: #9a6700;
+  --warn: #855800;
   --warn-soft: #fff2cc;
   --gray-soft: #eceff3;
-  --c1: #2f5597; --c2: #d98b2b; --c3: #7a4fb3; --c4: #1d8f8a; --c5: #8fb0de;
+  --c1: #2f5597; --c2: #b56d12; --c3: #7a4fb3; --c4: #1d8f8a; --c5: #7b8797;
   --radius: 16px;
   --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 2px 8px rgba(20, 30, 50, .05);
   --nav-h: 68px;
@@ -39,9 +39,9 @@
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg:#0f141c; --surface:#18202c; --surface-2:#202a38; --text:#e8edf5; --muted:#9aa7ba; --line:#2b3646; --primary:#7ea6ec; --primary-ink:#0f141c; --primary-soft:#22324c; --good:#4cc38a; --good-soft:#163527; --bad:#f07466; --bad-soft:#3d1f1c; --warn:#e6b44c; --warn-soft:#3a2f14; --gray-soft:#232c39; --c1:#7ea6ec; --c2:#e8a654; --c3:#ad8be0; --c4:#4cc0ba; --c5:#4d6890; --shadow:none; color-scheme: dark; }
+  :root:not([data-theme="light"]) { --bg:#0f141c; --surface:#18202c; --surface-2:#202a38; --text:#e8edf5; --muted:#9aa7ba; --line:#2b3646; --primary:#7ea6ec; --primary-ink:#0f141c; --primary-soft:#22324c; --good:#4cc38a; --good-soft:#163527; --bad:#f07466; --bad-soft:#3d1f1c; --warn:#e6b44c; --warn-soft:#3a2f14; --gray-soft:#232c39; --c1:#7ea6ec; --c2:#e8a654; --c3:#ad8be0; --c4:#4cc0ba; --c5:#828fa3; --shadow:none; color-scheme: dark; }
 }
-:root[data-theme="dark"] { --bg:#0f141c; --surface:#18202c; --surface-2:#202a38; --text:#e8edf5; --muted:#9aa7ba; --line:#2b3646; --primary:#7ea6ec; --primary-ink:#0f141c; --primary-soft:#22324c; --good:#4cc38a; --good-soft:#163527; --bad:#f07466; --bad-soft:#3d1f1c; --warn:#e6b44c; --warn-soft:#3a2f14; --gray-soft:#232c39; --c1:#7ea6ec; --c2:#e8a654; --c3:#ad8be0; --c4:#4cc0ba; --c5:#4d6890; --shadow:none; color-scheme: dark; }
+:root[data-theme="dark"] { --bg:#0f141c; --surface:#18202c; --surface-2:#202a38; --text:#e8edf5; --muted:#9aa7ba; --line:#2b3646; --primary:#7ea6ec; --primary-ink:#0f141c; --primary-soft:#22324c; --good:#4cc38a; --good-soft:#163527; --bad:#f07466; --bad-soft:#3d1f1c; --warn:#e6b44c; --warn-soft:#3a2f14; --gray-soft:#232c39; --c1:#7ea6ec; --c2:#e8a654; --c3:#ad8be0; --c4:#4cc0ba; --c5:#828fa3; --shadow:none; color-scheme: dark; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -306,6 +306,89 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
 .month-switch { flex: none; }
 .brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
+/* ---------- Text size (Settings > Display) ---------- */
+:root.ts-l { font-size: 19px; }
+:root.ts-xl { font-size: 21px; }
+.dueday { width: 2.6rem; height: 2.6rem; min-width: 44px; min-height: 44px; }
+.calday .n { line-height: 1.6; min-width: 1.1rem; }
+.navbtn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root.ts-xl .bottomnav .navbtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+:root.ts-xl .bottomnav .navbtn svg { width: 28px; height: 28px; }
+:root.ts-l .item, :root.ts-xl .item { flex-wrap: wrap; }
+:root.ts-l .item .main, :root.ts-xl .item .main { flex-basis: 9rem; }
+.sumtable th + th, .sumtable td + td { padding-left: 8px; }
+:root.ts-l .sumtable td, :root.ts-xl .sumtable td { font-size: .88rem; }
+:root.ts-l .sumtable th, :root.ts-xl .sumtable th { font-size: .7rem; }
+:root.ts-l .sumtable td + td, :root.ts-xl .sumtable td + td { white-space: nowrap; }
+:root.ts-xl .compare { grid-template-columns: 1fr; }
+:root.ts-xl .hero .big { font-size: 2.1rem; }
+@media (max-width: 420px) { :root.ts-xl .month-label { font-size: .8rem; } :root.ts-xl .brand { display: none; } }
+.setting.stack { flex-wrap: wrap; }
+.setting.stack .grow { flex-basis: 100%; }
+.setting.stack .seg { flex-wrap: wrap; }
+
+/* ---------- Top bar search button ---------- */
+.top-icon { border: 0; background: var(--surface-2); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--text); }
+.top-icon svg { width: 22px; height: 22px; }
+.top-icon[aria-current="page"] { background: var(--primary-soft); color: var(--primary); }
+.month-switch { margin-left: 0; }
+.topbar .brand { margin-right: auto; }
+@media (max-width: 420px) {
+  .top-icon { width: 40px; height: 40px; }
+  .brand { white-space: normal; line-height: 1.1; font-size: .9rem; overflow: visible; }
+  .month-switch { gap: 0; }
+}
+
+/* ---------- Floating quick-add button ---------- */
+.fab { position: fixed; right: 16px; bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom)); z-index: 25; width: 60px; height: 60px; border: 0; border-radius: 50%; background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; box-shadow: 0 4px 14px rgba(10, 20, 40, .3), 0 1px 3px rgba(10, 20, 40, .2); }
+.fab svg { width: 30px; height: 30px; stroke-width: 2.4; }
+.fab:hover { filter: brightness(1.06); }
+.fab[hidden], body.sheet-open .fab { display: none; }
+main { padding-bottom: calc(var(--nav-h) + 96px + env(safe-area-inset-bottom)); }
+body:not(.sheet-open) .toast { bottom: calc(var(--nav-h) + 92px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) {
+  .fab { right: 28px; bottom: 28px; }
+  main { padding-bottom: 110px; }
+  body:not(.sheet-open) .toast { bottom: 28px; }
+}
+.qa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.qa-grid .btn { min-height: 72px; flex-direction: column; gap: 4px; border-radius: 16px; background: var(--surface-2); text-align: center; line-height: 1.2; }
+.qa-grid .btn svg { width: 26px; height: 26px; color: var(--primary); }
+.qa-grid .btn.first { grid-column: 1 / -1; background: var(--primary-soft); flex-direction: row; gap: 10px; }
+
+/* ---------- Search ---------- */
+.search-box { position: relative; margin-bottom: 10px; }
+.search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; color: var(--muted); pointer-events: none; }
+.search-box input { width: 100%; min-height: 54px; padding: 0 44px 0 46px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); color: var(--text); font-size: 1.05rem; -webkit-appearance: none; appearance: none; }
+.search-box input:focus { border-color: var(--primary); outline: none; }
+.search-box .clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+.search-box .clear svg { position: static; transform: none; width: 18px; height: 18px; }
+.filters { margin-bottom: 12px; }
+.frow { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; scrollbar-width: none; align-items: center; }
+.frow::-webkit-scrollbar { display: none; }
+.frow .flabel { font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; flex: none; min-width: 4.4rem; }
+.fchip { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; min-height: 38px; padding: 0 14px; font-size: .88rem; font-weight: 600; white-space: nowrap; flex: none; }
+.fchip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.fextra { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0 2px; }
+.fextra select, .fextra input { min-height: 44px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface); color: var(--text); padding: 0 10px; font-size: 1rem; }
+.fextra input { width: 8rem; }
+.res-group { margin-bottom: 14px; }
+.res-group h2 { margin: 16px 0 8px; }
+.res { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: none; padding: 12px 0; border-top: 1px solid var(--line); color: inherit; }
+.res:first-child { border-top: 0; }
+.res:hover .title { color: var(--primary); }
+.res .main { flex: 1; min-width: 0; }
+.res .title { font-weight: 650; overflow-wrap: anywhere; }
+.res .meta { color: var(--muted); font-size: .86rem; margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.res .amt { text-align: right; font-weight: 700; white-space: nowrap; }
+.res .amt .sub { display: block; font-weight: 500; font-size: .8rem; color: var(--muted); }
+.res-total { font-weight: 650; margin: 4px 0 10px; }
+
+/* ---------- Reduce motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
 </style>
 </head>
 <body>
@@ -316,6 +399,7 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
     <div class="month-label" id="monthLabel" aria-live="polite"></div>
     <button id="nextBtn" data-act="next" aria-label="Next month"></button>
   </div>
+  <button class="top-icon" id="searchBtn" data-act="go" data-v="search" aria-label="Search"></button>
 </header>
 <div class="shell">
   <nav class="sidenav" id="sidenav" aria-label="Sections"></nav>
@@ -334,6 +418,7 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
   </main>
 </div>
 <nav class="bottomnav" id="bottomnav" aria-label="Sections"></nav>
+<button class="fab" id="fab" data-act="fab" aria-label="Add something" hidden></button>
 <script>
 /* Budget calculation engine — mirrors the formulas in the original Numbers spreadsheet. */
 const Calc = (() => {
@@ -475,12 +560,80 @@ const Calc = (() => {
     return true;
   }
 
-  return { r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem };
+  /* ---------- Overdue check ---------- */
+  const daysInYm = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
+  // True if something due on this day of month ym is not paid and the day has passed. now = { ym, day } (today).
+  function overdue(due, paid, ym, now) {
+    if (paid || !has(due)) return false;
+    if (ym < now.ym) return true;
+    if (ym > now.ym) return false;
+    return Math.min(num(due), daysInYm(ym)) < now.day;
+  }
+
+  /* ---------- Search ---------- */
+  // Finds items by name in every month (income, bills, spending) plus debts and goals.
+  // query: any text; every word must appear somewhere in the name (case and extra spaces ignored).
+  // f (filters): { type: 'all'|'income'|'bills'|'spending'|'debts'|'goals', range: 'all'|'this'|'3'|'12'|'custom', from, to (YYYY-MM),
+  //   bill: 'any'|'paid'|'unpaid'|'overdue', amt: 'any'|'over'|'under'|'overplan', amtVal }. now = { ym, day } (today).
+  // Returns { groups: [{ ym (null for debts and goals), items }], count, actual }.
+  function search(state, query, f = {}, now) {
+    const norm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const words = norm(query).split(' ').filter(Boolean);
+    const match = (name) => { const n = norm(name); return words.every((w) => n.includes(w)); };
+    const type = f.type || 'all', bill = f.bill || 'any', amt = f.amt || 'any';
+    let lo = null, hi = null;
+    if (f.range === 'this') lo = hi = now.ym;
+    else if (f.range === '3') { lo = addMonths(now.ym, -2); hi = now.ym; }
+    else if (f.range === '12') { lo = addMonths(now.ym, -11); hi = now.ym; }
+    else if (f.range === 'custom') { lo = f.from || null; hi = f.to || null; if (lo && hi && lo > hi) [lo, hi] = [hi, lo]; }
+    const inRange = (ym) => (!lo || ym >= lo) && (!hi || ym <= hi);
+    const amtVal = has(f.amtVal) ? num(f.amtVal) : null;
+    const amtOk = (x) => {
+      if (amt === 'overplan') return has(x.actual) && num(x.actual) > num(x.planned);
+      if ((amt === 'over' || amt === 'under') && amtVal !== null) {
+        if (!has(x.amount)) return false;
+        return amt === 'over' ? num(x.amount) > amtVal : num(x.amount) < amtVal;
+      }
+      return true;
+    };
+    const wantType = (k) => type === 'all' || type === k;
+    const groups = [];
+    let count = 0, actual = 0;
+    const months = (state.months && typeof state.months === 'object') ? Object.keys(state.months).sort().reverse() : [];
+    for (const ym of months) {
+      if (!inRange(ym)) continue;
+      const m = state.months[ym] || {};
+      const items = [];
+      for (const kind of ['income', 'bills', 'spending']) {
+        if (!wantType(kind) || (bill !== 'any' && kind !== 'bills')) continue;
+        for (const x of m[kind] || []) {
+          if (!match(x.name)) continue;
+          const od = kind === 'bills' ? overdue(x.due, x.paid, ym, now) : false;
+          if (bill === 'paid' && !x.paid) continue;
+          if (bill === 'unpaid' && x.paid) continue;
+          if (bill === 'overdue' && !od) continue;
+          const r = { kind, ym, id: x.id, name: x.name, planned: x.planned, actual: x.actual, amount: has(x.actual) ? x.actual : x.planned, due: x.due, paid: !!x.paid, overdue: od };
+          if (!amtOk(r)) continue;
+          items.push(r); actual += num(x.actual);
+        }
+      }
+      if (items.length) { groups.push({ ym, items }); count += items.length; }
+    }
+    if (bill === 'any') {
+      const shared = [];
+      if (wantType('debts')) for (const d of state.debts || []) { const r = { kind: 'debts', ym: null, id: d.id, name: d.name, planned: d.minimum, actual: null, amount: d.balance, balance: d.balance, minimum: d.minimum }; if (match(d.name) && amtOk(r)) shared.push(r); }
+      if (wantType('goals')) for (const g of state.goals || []) { const r = { kind: 'goals', ym: null, id: g.id, name: g.name, planned: g.target, actual: null, amount: g.saved, saved: g.saved, target: g.target }; if (match(g.name) && amtOk(r)) shared.push(r); }
+      if (shared.length) { groups.push({ ym: null, items: shared }); count += shared.length; }
+    }
+    return { groups, count, actual: r2(actual) };
+  }
+
+  return { r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search };
 })();
 if (typeof module !== 'undefined') module.exports = Calc;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -520,6 +673,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   S = load();
   S.ui = S.ui || {};
   S.ui.billSort = S.ui.billSort === 'mine' ? 'mine' : 'due';
+  S.ui.textSize = ['n', 'l', 'xl'].includes(S.ui.textSize) ? S.ui.textSize : 'n';
+  const SEARCH_DEFAULT = { q: '', type: 'all', range: 'all', from: null, to: null, bill: 'any', amt: 'any', amtVal: null };
+  const sState = () => { const cur = S.ui.search && typeof S.ui.search === 'object' ? S.ui.search : {}; S.ui.search = { ...SEARCH_DEFAULT, ...cur }; return S.ui.search; };
+  sState();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 
   const uid = (p) => `${p}${S.nextId++}`;
@@ -565,6 +722,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     up: '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>', down: '<path d="M12 5v14"/><path d="m6 13 6 6 6-6"/>',
     top: '<path d="M5 4h14"/><path d="M12 20V9"/><path d="m7 13 5-5 5 5"/>',
     grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
     sort: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m13 16 4 4 4-4"/>',
   };
   const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -573,7 +731,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const VIEWS = [
     ['overview', 'Overview', 'home'], ['income', 'Income', 'income'], ['bills', 'Bills', 'bills'],
     ['spending', 'Spending', 'spending'], ['debts', 'Debts', 'debts'], ['savings', 'Savings', 'savings'],
-    ['calendar', 'Bill Calendar', 'calendar'], ['settings', 'Settings', 'settings'],
+    ['calendar', 'Bill Calendar', 'calendar'], ['search', 'Search', 'search'], ['settings', 'Settings', 'settings'],
   ];
   const BOTTOM = ['overview', 'bills', 'debts', 'savings'];
   let view = (location.hash || '').slice(1);
@@ -590,6 +748,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       BOTTOM.map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="navbtn" data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></button>`; }).join('') +
       `<button class="navbtn" data-act="more" ${inMore ? 'aria-current="page"' : ''}>${icon('more')}<span>More</span></button>`;
     document.getElementById('monthLabel').textContent = ymLabel(S.current);
+    const sb = document.getElementById('searchBtn');
+    if (view === 'search') sb.setAttribute('aria-current', 'page'); else sb.removeAttribute('aria-current');
+    document.getElementById('fab').hidden = view === 'settings';
   }
 
   /* ================= Month handling ================= */
@@ -633,13 +794,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       ...S.debts.filter((d) => has(d.name)).map((d) => ({ kind: 'debt', id: d.id, name: `${d.name} (min payment)`, due: d.due, amount: d.minimum, paid: !!(da[d.id] && da[d.id].paid) })),
     ];
   }
-  function isOverdue(due, paid) {
-    if (paid || !has(due)) return false;
-    const t = todayYm();
-    if (S.current < t) return true;
-    if (S.current > t) return false;
-    return Math.min(num(due), daysIn(S.current)) < new Date().getDate();
-  }
+  const nowObj = () => ({ ym: todayYm(), day: new Date().getDate() });
+  function isOverdue(due, paid) { return Calc.overdue(due, paid, S.current, nowObj()); }
   function varianceClass(planned, actual, isIncome) {
     if (!has(actual)) return 'gray-t';
     if (isIncome) return num(actual) >= num(planned) ? 'good-t' : 'bad-t';
@@ -900,8 +1056,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         ${set('Currency', cur, 'edit-currency')}
         ${set('Paydays', `${has(S.settings.payday1) ? ordinal(S.settings.payday1) : 'not set'}${has(S.settings.payday2) ? ` and ${ordinal(S.settings.payday2)}` : ''} of the month`, 'edit-paydays')}
         ${set('Extra debt payment', `${money(S.settings.extraDebt)} a month on top of minimums`, 'edit-extra')}
-        <div class="setting"><div class="grow"><div class="k">Appearance</div><div class="v">Light, dark, or match your device</div></div>
-          <div class="seg">${['auto','light','dark'].map((t) => `<button data-act="theme" data-t="${t}" aria-pressed="${theme === t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>
+      </div></div>
+      <h2>Display</h2>
+      <div class="settings-list"><div class="card">
+        <div class="setting stack"><div class="grow"><div class="k">Appearance</div><div class="v">Light, dark, or match your device</div></div>
+          <div class="seg" role="group" aria-label="Appearance">${['auto','light','dark'].map((t) => `<button data-act="theme" data-t="${t}" aria-pressed="${theme === t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>
+        <div class="setting stack"><div class="grow"><div class="k">Text size</div><div class="v">Make words and numbers bigger across the app</div></div>
+          <div class="seg" role="group" aria-label="Text size">${[['n', 'Normal'], ['l', 'Large'], ['xl', 'Extra large']].map(([k, l]) => `<button data-act="textsize" data-s="${k}" aria-pressed="${(S.ui.textSize || 'n') === k}">${l}</button>`).join('')}</div></div>
       </div></div>
       <h2>Months</h2>
       <div class="card">
@@ -926,6 +1087,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
           <li><b>Savings</b>: add goals to see how long they'll take, or what to save each month to hit a deadline.</li>
           <li><b>Bill Calendar</b>: set your paydays to see which paycheque covers each bill. Tap <b>Mark paid</b> as you pay.</li>
           <li><b>Each month</b>: use the arrow at the top to move to the next month and tap <b>Start</b> to copy your plan.</li>
+          <li><b>Round + button</b> (bottom right): add spending, a bill, income, a debt payment or a savings deposit from any page.</li>
+          <li><b>Search</b> (magnifying glass at the top): find anything by name across every month, with filters.</li>
         </ol>
         <p class="muted small">Type percentages as 5.95 or 5.95%. Overview shows the big picture: planned vs actual and what's left over.</p>
       </div>
@@ -937,6 +1100,59 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <p class="muted small" style="text-align:center">Money Planner · version ${APP_VERSION}</p>`;
   }
 
+  /* ---------- Search page ---------- */
+  function vSearch() {
+    const f = sState();
+    const chips = (key, opts) => opts.map(([v, l]) => `<button class="fchip" data-act="sf" data-f="${key}" data-v="${v}" aria-pressed="${f[key] === v}">${l}</button>`).join('');
+    const yms = Object.keys(S.months).sort().reverse();
+    const monthSel = (key, label) => `<label class="small">${label} <select data-sf="${key}" aria-label="${label} month"><option value="">Any</option>${yms.map((ym) => `<option value="${ym}" ${f[key] === ym ? 'selected' : ''}>${ymLabel(ym)}</option>`).join('')}</select></label>`;
+    const changed = ['type', 'range', 'bill', 'amt'].some((k) => f[k] !== SEARCH_DEFAULT[k]);
+    return head('Search', 'Find income, bills, spending, debts and goals in every month') + `
+      <div class="search-box">${icon('search')}<input type="text" id="searchBox" value="${esc(f.q)}" placeholder="Type a name, e.g. hydro" aria-label="Search by name" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+        <button class="clear" data-act="sclear" aria-label="Clear search" ${f.q ? '' : 'hidden'}>${icon('x')}</button></div>
+      <div class="filters">
+        <div class="frow" role="group" aria-label="Type"><span class="flabel">Type</span>${chips('type', [['all', 'All'], ['income', 'Income'], ['bills', 'Bills'], ['spending', 'Spending'], ['debts', 'Debts'], ['goals', 'Goals']])}</div>
+        <div class="frow" role="group" aria-label="Months"><span class="flabel">Months</span>${chips('range', [['this', 'This month'], ['3', 'Last 3'], ['12', 'Last 12'], ['all', 'All'], ['custom', 'From / to']])}</div>
+        ${f.range === 'custom' ? `<div class="fextra">${monthSel('from', 'From')}${monthSel('to', 'To')}</div>` : ''}
+        <div class="frow" role="group" aria-label="Bills"><span class="flabel">Bills</span>${chips('bill', [['any', 'Any'], ['paid', 'Paid'], ['unpaid', 'Not paid'], ['overdue', 'Overdue']])}</div>
+        <div class="frow" role="group" aria-label="Amount"><span class="flabel">Amount</span>${chips('amt', [['any', 'Any'], ['over', 'Over…'], ['under', 'Under…'], ['overplan', 'Over plan']])}</div>
+        ${f.amt === 'over' || f.amt === 'under' ? `<div class="fextra"><label for="amtVal" class="small">${f.amt === 'over' ? 'More than' : 'Less than'}</label><div class="prefix"><span>$</span><input type="text" id="amtVal" inputmode="decimal" autocomplete="off" value="${has(f.amtVal) ? esc(num(f.amtVal).toFixed(2)) : ''}" placeholder="0.00"></div></div>` : ''}
+        ${changed ? `<button class="icon-btn" data-act="sreset" style="margin-top:6px">${icon('x')} Clear filters</button>` : ''}
+      </div>
+      <div id="searchResults" aria-live="polite">${searchResultsHtml()}</div>`;
+  }
+  const KIND = { income: ['Income', 'good'], bills: ['Bill', 'blue'], spending: ['Spending', 'warn'], debts: ['Debt', ''], goals: ['Goal', ''] };
+  function searchResultsHtml() {
+    const f = sState();
+    const r = Calc.search(S, f.q, f, nowObj());
+    if (!r.count) return `<div class="empty">${icon('search')}<div><b>Nothing found</b><br>Tip: type fewer letters (like <b>hyd</b> for Hydro), or set Months and Type to <b>All</b>.</div></div>`;
+    const row = (x) => {
+      const [kl, kc] = KIND[x.kind];
+      let meta = `<span class="chip ${kc}">${kl}</span>`, amt;
+      if (x.kind === 'debts') { meta += `<span>Min ${money(x.minimum)}</span>`; amt = `${money(x.balance)}<span class="sub">balance</span>`; }
+      else if (x.kind === 'goals') { meta += `<span>Target ${money(x.target)}</span>`; amt = `${money(x.saved)}<span class="sub">saved</span>`; }
+      else {
+        if (x.kind === 'bills') meta += x.paid ? '<span class="chip good">Paid</span>' : x.overdue ? '<span class="chip bad">Overdue</span>' : '<span class="chip">Not paid</span>';
+        meta += `<span>Planned ${money(x.planned)}</span>`;
+        amt = `<span class="${varianceClass(x.planned, x.actual, x.kind === 'income')}">${has(x.actual) ? money(x.actual) : '—'}</span><span class="sub">actual</span>`;
+      }
+      return `<button class="res" data-act="sr" data-c="${x.kind}" data-id="${esc(x.id)}" data-ym="${x.ym || ''}"><div class="main"><div class="title">${esc(x.name) || '<span class="muted">(no name)</span>'}</div><div class="meta">${meta}</div></div><div class="amt num">${amt}</div></button>`;
+    };
+    const MAX = 300; let shown = 0;
+    const groups = r.groups.map((g) => {
+      const items = g.items.slice(0, Math.max(0, MAX - shown)); shown += items.length;
+      if (!items.length) return '';
+      return `<div class="res-group"><h2>${g.ym ? ymLabel(g.ym) : 'Debts and savings goals'}</h2><div class="card" style="padding:4px 16px">${items.map(row).join('')}</div></div>`;
+    }).join('');
+    return `<div class="res-total">${r.count} result${r.count === 1 ? '' : 's'}, ${money(r.actual)} actual</div>` + groups +
+      (r.count > MAX ? `<p class="muted small">Showing the first ${MAX}. Type more of the name to narrow it down.</p>` : '') +
+      `<p class="muted small">Tap a result to edit it. Bills, income and spending open in their month.</p>`;
+  }
+  function updateSearchResults() {
+    const box = document.getElementById('searchResults'); if (box) box.innerHTML = searchResultsHtml();
+    const c = document.querySelector('.search-box .clear'); if (c) c.hidden = !sState().q;
+  }
+
   function render() {
     renderNav();
     const v = {
@@ -944,15 +1160,22 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       income: () => moneyListView('income', 'Income', 'Money coming in this month', 'Income source', 'Add income', 'No income yet. Tap <b>+ Add income</b> to start.', true),
       bills: vBills,
       spending: () => moneyListView('spending', 'Spending', 'Everyday spending that changes month to month', 'Category', 'Add a spending category', 'No spending categories yet. Tap <b>+ Add a spending category</b>, for example Groceries or Eating out.'),
-      debts: vDebts, savings: vSavings, calendar: vCalendar, settings: vSettings,
+      debts: vDebts, savings: vSavings, calendar: vCalendar, search: vSearch, settings: vSettings,
     }[view];
-    document.getElementById('view').innerHTML = v();
     applyTheme();
+    document.getElementById('view').innerHTML = v();
   }
+  const darkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function applyTheme() {
-    const t = S.ui.theme || 'auto';
-    if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+    const t = S.ui.theme || 'auto', root = document.documentElement;
+    if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+    root.classList.toggle('ts-l', S.ui.textSize === 'l');
+    root.classList.toggle('ts-xl', S.ui.textSize === 'xl');
+    // Match the phone's status bar / browser bar to the top bar colour.
+    const dark = t === 'dark' || (t === 'auto' && !!darkMq && darkMq.matches);
+    const meta = document.getElementById('themeColor'); if (meta) meta.setAttribute('content', dark ? '#18202c' : '#ffffff');
   }
+  if (darkMq) { try { darkMq.addEventListener('change', applyTheme); } catch (e) { try { darkMq.addListener(applyTheme); } catch (e2) {} } }
 
   /* ================= Sheets (modals) ================= */
   let sheetOpen = null;
@@ -963,13 +1186,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     scrim.innerHTML = `<div class="sheet ${wide ? 'wide' : ''}" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
     scrim.addEventListener('click', (e) => { if (e.target === scrim) closeSheet(); });
     document.body.appendChild(scrim);
+    document.body.classList.add('sheet-open');
     sheetOpen = scrim;
     document.body.style.overflow = 'hidden';
     const f = scrim.querySelector('input[type=text], select, .btn.primary');
     if (f && window.matchMedia('(pointer:fine)').matches) f.focus();
     return scrim;
   }
-  function closeSheet() { if (sheetOpen) { sheetOpen.remove(); sheetOpen = null; document.body.style.overflow = ''; } }
+  function closeSheet() { if (sheetOpen) { sheetOpen.remove(); sheetOpen = null; document.body.style.overflow = ''; document.body.classList.remove('sheet-open'); } }
   const sheetHead = (t) => `<div class="sheet-head"><h2>${t}</h2><button class="close" data-act="close" aria-label="Close">${icon('x')}</button></div>`;
 
   function confirmBox(title, msg, yesLabel, onYes, danger = true) {
@@ -1027,7 +1251,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function parseInt_(s) { s = String(s ?? '').trim(); if (s === '') return null; const n = +s; return isNaN(n) || !Number.isInteger(n) ? NaN : n; }
   function fieldHtml(f, v) {
     const id = `f_${f.k}`;
-    if (f.type === 'toggle') return `<div class="field"><div class="toggle-field"><label for="${id}" style="margin:0">${f.label}</label><span class="switch"><input type="checkbox" id="${id}" name="${f.k}" ${v ? 'checked' : ''}><span></span></span></div></div>`;
+    if (f.type === 'toggle') return `<div class="field"><div class="toggle-field"><label for="${id}" style="margin:0">${f.label}</label><span class="switch"><input type="checkbox" id="${id}" name="${f.k}" ${v ? 'checked' : ''}><span></span></span></div>${f.hint ? `<div class="hint">${f.hint}</div>` : ''}</div>`;
     if (f.type === 'select') return `<div class="field"><label for="${id}">${f.label}</label><select id="${id}" name="${f.k}">${f.options.map(([val, l]) => `<option value="${val}" ${val === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
     let display = v;
     if (f.type === 'percent' && has(v)) display = +(num(v) * 100).toFixed(6);
@@ -1193,7 +1417,70 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
 
   function showMore() {
-    openSheet(`${sheetHead('More')}<div class="more-grid">${['income', 'spending', 'calendar', 'settings'].map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}</div>`);
+    openSheet(`${sheetHead('More')}<div class="more-grid">${['income', 'spending', 'calendar', 'search', 'settings'].map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}</div>`);
+  }
+
+  /* ---------- Quick add (round + button) ---------- */
+  const QA = [['spending', 'Spending', 'spending'], ['bills', 'Bill', 'bills'], ['income', 'Income', 'income'], ['debtpay', 'Debt payment', 'debts'], ['savedep', 'Savings deposit', 'savings']];
+  const QA_FIRST = { spending: 'spending', bills: 'bills', calendar: 'bills', income: 'income', debts: 'debtpay', savings: 'savedep' };
+  function showQuickAdd() {
+    const first = QA_FIRST[view] || 'spending';
+    const list = [...QA.filter((q) => q[0] === first), ...QA.filter((q) => q[0] !== first)];
+    openSheet(`${sheetHead(`Add to ${ymLabel(S.current)}`)}<div class="qa-grid">${list.map(([k, l, i], n) => `<button class="btn ${n === 0 ? 'first' : ''}" data-act="qa" data-k="${k}">${icon(i)}<span>${l}</span></button>`).join('')}</div>
+      <p class="muted small" style="margin-bottom:0">Adds to the month shown at the top. Use the arrows there to pick another month.</p>`);
+  }
+  function quickAdd(k) {
+    if (!M()) { askStartMonth(k); return; }
+    if (k === 'debtpay') debtPayment();
+    else if (k === 'savedep') savingsDeposit();
+    else if (isMonthly(k)) openItem(k);
+  }
+  function askStartMonth(k) {
+    const from = latestBefore(S.current);
+    openSheet(`${sheetHead(`Start ${ymLabel(S.current)}?`)}<p>${ymLabel(S.current)} isn't set up yet. Start it first, then you can add this.</p>
+      ${from ? `<button class="btn primary big block" data-act="qa-start" data-k="${k}" data-from="${from}">${icon('plus')} Start (copy plan from ${ymLabel(from)})</button><div style="height:10px"></div>` : ''}
+      <button class="btn block ${from ? '' : 'primary'}" data-act="qa-start" data-k="${k}" data-from="">Start with a blank month</button>
+      <p class="muted small" style="margin-bottom:0">Copying keeps your planned amounts and clears Actual amounts and Paid ticks.</p>`);
+  }
+  const noneYet = (title, text, coll, label) => openSheet(`${sheetHead(title)}<p>${text}</p><div class="sheet-actions"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="add" data-c="${coll}">${icon('plus')} ${label}</button></div>`);
+  function debtPayment() {
+    const debts = S.debts.filter((d) => has(d.name));
+    if (!debts.length) { noneYet('Debt payment', "You haven't added any debts yet.", 'debts', 'Add a debt'); return; }
+    openForm({
+      title: 'Debt payment', saveLabel: 'Save payment', undoLabel: 'Debt payment',
+      fields: [
+        { k: 'debt', label: 'Which debt?', type: 'select', options: debts.map((d) => [d.id, `${esc(d.name)} (min ${money(d.minimum)})`]) },
+        { k: 'amount', label: `Actually paid in ${ymLabel(S.current)}`, type: 'money', hint: 'Include any extra you paid. Leave blank to use the minimum payment. This replaces any amount already entered for this debt this month, and marks it paid.' },
+      ],
+      values: { debt: debts[0].id },
+      onSave: (o) => {
+        const d = S.debts.find((x) => x.id === o.debt); if (!d) return false;
+        const m = M(); m.debtActual = m.debtActual || {};
+        const amount = has(o.amount) ? o.amount : has(d.minimum) ? num(d.minimum) : null;
+        m.debtActual[d.id] = { paid: true, amount };
+        toast(`${d.name}: ${money(amount)} paid`, { undo: true });
+      },
+    });
+  }
+  function savingsDeposit() {
+    const goals = S.goals.filter((g) => has(g.name));
+    if (!goals.length) { noneYet('Savings deposit', "You haven't added any savings goals yet.", 'goals', 'Add a savings goal'); return; }
+    openForm({
+      title: 'Savings deposit', saveLabel: 'Save deposit', undoLabel: 'Savings deposit',
+      fields: [
+        { k: 'goal', label: 'Which goal?', type: 'select', options: goals.map((g) => [g.id, esc(g.name)]) },
+        { k: 'amount', label: 'Amount you put in', type: 'money', req: true },
+        { k: 'addSaved', label: 'Also add to Saved so far', type: 'toggle', hint: `This deposit always counts as Savings (actual) for ${ymLabel(S.current)} on the Overview. Leave this on to also raise the goal's Saved so far total. Turn it off if you already updated that total yourself.` },
+      ],
+      values: { goal: goals[0].id, addSaved: true },
+      onSave: (o) => {
+        const g = S.goals.find((x) => x.id === o.goal); if (!g) return false;
+        const m = M(); m.saveActual = m.saveActual || {};
+        m.saveActual[g.id] = r2(num(m.saveActual[g.id]) + o.amount);
+        if (o.addSaved) g.saved = r2(num(g.saved) + o.amount);
+        toast(`${money(o.amount)} added to ${g.name}`, { undo: true });
+      },
+    });
   }
 
   /* ================= Export / import ================= */
@@ -1285,6 +1572,19 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'calday': S.ui.calDay = +t.dataset.d === S.ui.calDay ? null : +t.dataset.d; render(); break;
       case 'hide-welcome': S.ui.hideWelcome = true; save(); render(); break;
       case 'theme': S.ui.theme = t.dataset.t; save(); render(); break;
+      case 'textsize': S.ui.textSize = ['n', 'l', 'xl'].includes(t.dataset.s) ? t.dataset.s : 'n'; save(); render(); break;
+      case 'fab': showQuickAdd(); break;
+      case 'qa': quickAdd(t.dataset.k); break;
+      case 'qa-start':
+        withUndo('Start month', () => startMonth(S.current, t.dataset.from || null)); render(); toast(`${ymLabel(S.current)} started`);
+        quickAdd(t.dataset.k); break;
+      case 'sf': { const f = sState(); const k = t.dataset.f; if (!(k in SEARCH_DEFAULT)) break; f[k] = t.dataset.v; save(); render(); break; }
+      case 'sreset': { const q = sState().q; S.ui.search = { ...SEARCH_DEFAULT, q }; save(); render(); break; }
+      case 'sclear': { sState().q = ''; save(); render(); const b = document.getElementById('searchBox'); if (b) b.focus(); break; }
+      case 'sr': {
+        if (t.dataset.ym && S.months[t.dataset.ym]) { S.current = t.dataset.ym; S.ui.calDay = null; save(); render(); }
+        openItem(t.dataset.c, t.dataset.id); break;
+      }
       case 'edit-extra':
         openForm({ title: 'Extra debt payment', fields: [{ k: 'extraDebt', label: 'Extra payment per month (on top of minimums)', type: 'money', hint: 'The more you add here, the faster the debt disappears.' }], values: { extraDebt: S.settings.extraDebt }, onSave: (o) => { S.settings.extraDebt = o.extraDebt ?? 0; toast('Saved', { undo: true }); } });
         break;
@@ -1310,6 +1610,26 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (e.target.closest && e.target.closest('input, select, textarea, [contenteditable]')) return;
       e.preventDefault(); undo();
     }
+  });
+
+  // Search page: typing updates only the results (the box keeps focus so the phone keyboard stays up).
+  let searchT;
+  document.addEventListener('input', (e) => {
+    const el = e.target; if (el.id !== 'searchBox' && el.id !== 'amtVal') return;
+    clearTimeout(searchT);
+    searchT = setTimeout(() => {
+      const f = sState();
+      if (el.id === 'searchBox') f.q = el.value;
+      else { const v = parseMoney(el.value); f.amtVal = Number.isNaN(v) ? null : v; }
+      save(); updateSearchResults();
+    }, 200);
+  });
+  document.addEventListener('change', (e) => {
+    const k = e.target.dataset && e.target.dataset.sf; if (!k) return;
+    sState()[k] = e.target.value || null; save(); render();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.target.id === 'searchBox' || e.target.id === 'amtVal')) { e.preventDefault(); e.target.blur(); }
   });
 
   /* ---------- Reordering ---------- */
@@ -1362,6 +1682,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   document.getElementById('verTag').textContent = 'v' + APP_VERSION;
   document.getElementById('prevBtn').innerHTML = icon('left');
   document.getElementById('nextBtn').innerHTML = icon('right');
+  document.getElementById('searchBtn').innerHTML = icon('search');
+  document.getElementById('fab').innerHTML = icon('plus');
   render();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
