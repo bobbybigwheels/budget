@@ -427,6 +427,10 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 .version-tag { margin-top: auto; padding: 8px 14px; font-size: .78rem; color: var(--muted); background: none; border: 0; font-family: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.ins-group { margin: 10px 0 2px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: .72rem; }
+.ins-group:first-child { margin-top: 0; }
+.grid-2.one { grid-template-columns: 1fr; }
+.grid-2.three > :last-child { grid-column: 1 / -1; }
 .version-tag:hover, #verTag:hover { text-decoration: underline; }
 #verTag { cursor: pointer; }
 /* Latest updates sheet */
@@ -1964,12 +1968,17 @@ const Sync = (() => {
 if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.23.0';
+const APP_VERSION = '1.24.0';
 /* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
    the top of UPDATES for the new version (plain words, 2-4 items,
    no dates). The app shows the newest 5. Keep at most 10 entries;
    delete the oldest when adding past that. */
 const UPDATES = [
+  { v: '1.24.0', title: 'Choose what Insights shows', items: [
+    'Settings > Insights: turn each part of the Insights page on or off, and each small Insights card on Spending, Bills, Debts and Savings.',
+    'On the Insights page, tap "Choose what shows" to get there quickly.',
+    '"Hide all" can be undone; "Show all" brings everything back.',
+  ] },
   { v: '1.23.0', title: 'Latest updates', items: [
     'See what changed in the last 5 versions: More > Latest updates, or tap the version number.',
     "After each update, a short \"What's new\" shows once. Turn it off in Settings > About.",
@@ -2097,6 +2106,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   // Themes (Settings > Display and the Overview button). key, name, has a dark version. Per device, never shared.
   const SKINS = [['standard', 'Standard', true], ['pro', 'Professional', true], ['jazz', '90s jazz cup', false], ['win95', 'Windows 95', false], ['camo', 'Real tree camo', true]];
+  // Insights parts that can be turned off one by one (Settings > Insights). Per device, in S.ui.insShow.
+  const INS_PAGE = [['habits', 'Spending habits', 'Your biggest categories over the last few months'], ['trends', 'Growing and shrinking', 'Categories going up or down lately'],
+    ['debtFree', 'Debt-free date', 'When your debts are paid off on your current plan'], ['leftOver', 'Money left over projection', 'Where your average left over is heading'],
+    ['goals', 'Savings goals', 'When each goal is reached'], ['incomeVsOut', 'Income vs outgoing chart', 'Money in and out, month by month'],
+    ['patterns', 'Patterns', 'Overspent months, spikes and bills that went up'], ['tips', 'Ideas (tips)', 'Gentle ideas from your own numbers']];
+  const INS_CARDS = [['spending', 'Spending page card', 'Top categories and the biggest change'], ['bills', 'Bills page card', 'This month vs last month, and bills that went up'],
+    ['debts', 'Debts page card', 'Debt-free date and what $50 more would do'], ['savings', 'Savings page card', 'Which goals are on track']];
+  const INS_KEYS = [...INS_PAGE, ...INS_CARDS].map((x) => x[0]);
   const skinInfo = (k) => SKINS.find((x) => x[0] === k) || SKINS[0];
   const NAV_PICKABLE = ['overview', 'today', 'income', 'bills', 'spending', 'debts', 'mortgage', 'savings', 'calendar', 'networth', 'insights', 'search'];
   function normalize() {
@@ -2128,6 +2145,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       mo.open = mo.open === true;
     }
     if (typeof S.ui.showInsights !== 'boolean') S.ui.showInsights = true;
+    { // Insights parts on/off (1.24.0). The old single switch turned off the four page cards; carry that over once.
+      const o = S.ui.insShow && typeof S.ui.insShow === 'object' && !Array.isArray(S.ui.insShow) ? S.ui.insShow : null, ins = {};
+      for (const k of INS_KEYS) ins[k] = o ? o[k] !== false : true;
+      if (!o && S.ui.showInsights === false) ['spending', 'bills', 'debts', 'savings'].forEach((k) => { ins[k] = false; });
+      S.ui.insShow = ins;
+      S.ui.showInsights = ['spending', 'bills', 'debts', 'savings'].some((k) => ins[k]); // kept in step for older versions
+    }
     // Latest updates: last version this device has seen (per device, never merged or backed up).
     if (!Updates.valid(S.ui.seenVersion)) S.ui.seenVersion = freshInstall ? APP_VERSION : '1.22.0';
     if (typeof S.ui.whatsNewPopup !== 'boolean') S.ui.whatsNewPopup = true;
@@ -2722,46 +2746,60 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <div class="legend row wrap" style="gap:14px"><span class="small"><span class="dot" style="background:var(--c4)"></span>Income</span><span class="small"><span class="dot" style="background:var(--c2)"></span>Outgoing</span></div>`;
   }
   const outOf = (sm, act) => { const v = (o) => num(act ? o.actual : o.planned); return r2(v(sm.bills) + v(sm.spending) + v(sm.debt) + v(sm.savings) + v(sm.setaside || {})); };
+  const insOn = (k) => S.ui.insShow[k] !== false;
   function vInsights() {
-    const n = S.ui.insRange;
-    const hist = insHist(n), all = insHist(120);
-    const rk = Insights.rank(hist).slice(0, 8);
-    const tr = Insights.trends(all);
-    const lt = Insights.leftTrend(all.slice(-12));
-    const pt = Insights.patterns(all.slice(-12));
-    const d50 = debtPlus50();
-    const tp = Insights.tips(S, all, { goal: (g) => Calc.goal(g, S.current), debtPlus50: d50 && d50.sooner > 0 ? `Putting $50 more a month on debt would make you debt-free ${d50.sooner} month${d50.sooner > 1 ? 's' : ''} sooner and save about ${money(d50.saved)} in interest.` : null });
-    const sim = sims()[S.settings.method || 'avalanche'];
+    const n = S.ui.insRange, on = insOn;
+    const choose = `<button class="icon-btn" data-act="ins-choose" aria-label="Choose what shows on Insights">${icon('settings')} Choose what shows</button>`;
+    if (!INS_PAGE.some(([k]) => on(k))) return head('Insights', 'The big picture across all your months', choose) + `<div class="empty">${icon('insights')}<p>All insights are turned off.</p><button class="btn primary" data-act="ins-choose">Choose what shows</button></div>`;
+    // Only work out what is shown.
+    const all = insHist(120);
+    const hist = on('habits') ? insHist(n) : null;
+    const rk = on('habits') ? Insights.rank(hist).slice(0, 8) : [];
+    const tr = on('trends') ? Insights.trends(all) : [];
+    const lt = on('leftOver') ? Insights.leftTrend(all.slice(-12)) : null;
+    const pt = on('patterns') ? Insights.patterns(all.slice(-12)) : null;
+    let tp = [];
+    if (on('tips')) { const d50 = debtPlus50(); tp = Insights.tips(S, all, { goal: (g) => Calc.goal(g, S.current), debtPlus50: d50 && d50.sooner > 0 ? `Putting $50 more a month on debt would make you debt-free ${d50.sooner} month${d50.sooner > 1 ? 's' : ''} sooner and save about ${money(d50.saved)} in interest.` : null }); }
+    const sim = on('debtFree') ? sims()[S.settings.method || 'avalanche'] : null;
     const few = all.length < 2;
     const maxT = rk.length ? rk[0].total : 1;
     const seg = `<div class="seg" role="group" aria-label="Months">${[3, 6, 12].map((k) => `<button data-act="insrange" data-n="${k}" aria-pressed="${n === k}">${k} months</button>`).join('')}</div>`;
-    const debtLine = sim.months !== 0 && sim.rows.length ? lineChart([{ name: 'Total debt', color: 'var(--c3)', values: sim.rows.slice(0, typeof sim.months === 'number' ? sim.months : 120).filter((_, i, a) => i % Math.max(1, Math.ceil(a.length / 24)) === 0 || i === a.length - 1).map((r) => r.balance), bold: true }],
+    const debtLine = sim && sim.months !== 0 && sim.rows.length ? lineChart([{ name: 'Total debt', color: 'var(--c3)', values: sim.rows.slice(0, typeof sim.months === 'number' ? sim.months : 120).filter((_, i, a) => i % Math.max(1, Math.ceil(a.length / 24)) === 0 || i === a.length - 1).map((r) => r.balance), bold: true }],
       sim.rows.slice(0, typeof sim.months === 'number' ? sim.months : 120).filter((_, i, a) => i % Math.max(1, Math.ceil(a.length / 24)) === 0 || i === a.length - 1).map((r) => ymLabel(r.ym, true)), { label: 'Total debt over the payoff plan' }) : '';
-    return head('Insights', 'The big picture across all your months') + `
-      ${few ? `<div class="notice info">${icon('info')}<div>Trends appear after a few months of data. For now, here's what can be worked out.</div></div>` : ''}
+    const habitsHtml = on('habits') ? `
       <div class="row between wrap"><h2>Spending habits</h2>${seg}</div>
       <div class="card">${rk.length ? rk.map((x) => `<div style="margin:8px 0"><div class="row between small"><span>${esc(x.name)} <span class="muted">· ${x.kind}</span></span><span class="num" style="font-weight:700">${money(x.total)}${x.usedPlanned ? '*' : ''}</span></div><div class="bar blue"><span style="width:${(x.total / maxT) * 100}%"></span></div></div>`).join('') : '<p class="muted small">No amounts yet.</p>'}
-        <p class="muted small" style="margin-bottom:0">Totals over the last ${Math.min(n, hist.length)} month${hist.length === 1 ? '' : 's'} with data.${rk.some((x) => x.usedPlanned) ? ' * includes planned amounts where no actual was entered.' : ''}</p></div>
-      ${tr.length ? `<div class="card"><strong>Growing and shrinking</strong><p class="muted small" style="margin:2px 0 6px">Last 3 months compared with the 3 before (monthly average).</p>${tr.slice(0, 6).map((t) => `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${esc(t.name)}</span><span class="${t.change > 0 ? 'bad-t' : 'good-t'}" style="font-weight:700">${t.change > 0 ? '▲' : '▼'} ${Math.round(Math.abs(t.change) * 100)}% <span class="muted" style="font-weight:500">(${money(t.before)} → ${money(t.recent)})</span></span></div>`).join('')}</div>` : (all.length < 4 ? '<p class="muted small">Growing and shrinking categories show once you have 4 or more months.</p>' : '')}
-      <h2>Projections</h2>
-      <div class="grid-2"><div class="card tap" data-act="go" data-v="debts"><strong>Debt-free</strong><div style="font-size:1.4rem;font-weight:800;margin-top:4px">${sim.months === 0 ? 'No debt balances' : sim.months === 'over' ? 'Over 10 years' : ymLabel(sim.date)}</div>${typeof sim.months === 'number' && sim.months > 0 ? `<div class="muted small">${sim.months} months · ${money(sim.totalInterest)} interest still to pay (${METHOD_NAME[S.settings.method || 'avalanche']} plan)</div>` : ''}${debtLine}</div>
-        <div class="card"><strong>Money left over</strong><div class="muted small">Average per month: <b class="${lt.avg >= 0 ? 'good-t' : 'bad-t'}">${money(lt.avg)}</b></div>
+        <p class="muted small" style="margin-bottom:0">Totals over the last ${Math.min(n, hist.length)} month${hist.length === 1 ? '' : 's'} with data.${rk.some((x) => x.usedPlanned) ? ' * includes planned amounts where no actual was entered.' : ''}</p></div>` : '';
+    const trendsHtml = !on('trends') ? '' : tr.length ? `<div class="card"><strong>Growing and shrinking</strong><p class="muted small" style="margin:2px 0 6px">Last 3 months compared with the 3 before (monthly average).</p>${tr.slice(0, 6).map((t) => `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${esc(t.name)}</span><span class="${t.change > 0 ? 'bad-t' : 'good-t'}" style="font-weight:700">${t.change > 0 ? '▲' : '▼'} ${Math.round(Math.abs(t.change) * 100)}% <span class="muted" style="font-weight:500">(${money(t.before)} → ${money(t.recent)})</span></span></div>`).join('')}</div>` : (all.length < 4 ? '<p class="muted small">Growing and shrinking categories show once you have 4 or more months.</p>' : '');
+    const proj = [
+      on('debtFree') ? `<div class="card tap" data-act="go" data-v="debts"><strong>Debt-free</strong><div style="font-size:1.4rem;font-weight:800;margin-top:4px">${sim.months === 0 ? 'No debt balances' : sim.months === 'over' ? 'Over 10 years' : ymLabel(sim.date)}</div>${typeof sim.months === 'number' && sim.months > 0 ? `<div class="muted small">${sim.months} months · ${money(sim.totalInterest)} interest still to pay (${METHOD_NAME[S.settings.method || 'avalanche']} plan)</div>` : ''}${debtLine}</div>` : '',
+      on('leftOver') ? `<div class="card"><strong>Money left over</strong><div class="muted small">Average per month: <b class="${lt.avg >= 0 ? 'good-t' : 'bad-t'}">${money(lt.avg)}</b></div>
           <div class="row between small" style="margin-top:8px"><span>If it carries on, in 6 months</span><b class="num">${money(lt.in6)}</b></div><div class="row between small"><span>In 12 months</span><b class="num">${money(lt.in12)}</b></div>
-          <p class="muted small" style="margin-bottom:0">A straight-line average of past months (actual where income was entered).</p></div>
-        <div class="card tap" data-act="go" data-v="savings"><strong>Savings goals</strong>${S.goals.length ? S.goals.map((g) => { const c = Calc.goal(g, S.current); return `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${esc(goalIcon(g))} ${esc(g.name)}</span><span>${c.status === 'reached' ? '<span class="good-t">Reached</span>' : c.status === 'add-monthly' ? '<span class="warn-t">No monthly amount</span>' : c.date ? ymLabel(c.date, true) : '—'}</span></div>`; }).join('') : '<p class="muted small">No goals yet.</p>'}</div>
-        ${all.length ? `<div class="card"><strong>Income vs outgoing</strong>${barChart(all.slice(-Math.max(n, 3)).map((h) => { const act = h.sm.income.actual > 0; return { label: ymLabel(h.ym, true).slice(0, 3), a: act ? h.sm.income.actual : h.sm.income.planned, b: outOf(h.sm, act) }; }))}<p class="muted small" style="margin-bottom:0">Actual where income was entered, otherwise planned.</p></div>` : ''}</div>
+          <p class="muted small" style="margin-bottom:0">A straight-line average of past months (actual where income was entered).</p></div>` : '',
+      on('goals') ? `<div class="card tap" data-act="go" data-v="savings"><strong>Savings goals</strong>${S.goals.length ? S.goals.map((g) => { const c = Calc.goal(g, S.current); return `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${esc(goalIcon(g))} ${esc(g.name)}</span><span>${c.status === 'reached' ? '<span class="good-t">Reached</span>' : c.status === 'add-monthly' ? '<span class="warn-t">No monthly amount</span>' : c.date ? ymLabel(c.date, true) : '—'}</span></div>`; }).join('') : '<p class="muted small">No goals yet.</p>'}</div>` : '',
+      on('incomeVsOut') && all.length ? `<div class="card"><strong>Income vs outgoing</strong>${barChart(all.slice(-Math.max(n, 3)).map((h) => { const act = h.sm.income.actual > 0; return { label: ymLabel(h.ym, true).slice(0, 3), a: act ? h.sm.income.actual : h.sm.income.planned, b: outOf(h.sm, act) }; }))}<p class="muted small" style="margin-bottom:0">Actual where income was entered, otherwise planned.</p></div>` : '',
+    ].filter(Boolean);
+    const projHtml = proj.length ? `
+      ${!on('habits') && on('incomeVsOut') && all.length ? `<div class="row between wrap"><h2>Projections</h2>${seg}</div>` : '<h2>Projections</h2>'}
+      <div class="grid-2${proj.length === 1 ? ' one' : proj.length === 3 ? ' three' : ''}">${proj.join('\n        ')}</div>` : '';
+    const patHtml = on('patterns') ? `
       <h2>Patterns</h2>
       <div class="card">${!pt.overMonths.length && !pt.spikes.length && !pt.billsUp.length ? '<p class="muted small" style="margin:0">Nothing stands out yet.</p>' : ''}
         ${pt.overMonths.length ? `<div class="small"><b>Overspent months:</b> ${pt.overMonths.map((o) => `${ymLabel(o.ym, true)} (+${money(o.over)})`).join(', ')}</div>` : ''}
         ${pt.spikes.length ? `<div class="small" style="margin-top:6px"><b>Spikes:</b> ${pt.spikes.map((x) => `${esc(x.name)} in ${ymLabel(x.ym, true)} (${money(x.amount)} vs ${money(x.avg)} average)`).join('; ')}</div>` : ''}
-        ${pt.billsUp.length ? `<div class="small" style="margin-top:6px"><b>Bills that went up:</b> ${pt.billsUp.map((x) => `${esc(x.name)} in ${ymLabel(x.ym, true)} (${money(x.from)} → ${money(x.to)})`).join('; ')}</div>` : ''}</div>
+        ${pt.billsUp.length ? `<div class="small" style="margin-top:6px"><b>Bills that went up:</b> ${pt.billsUp.map((x) => `${esc(x.name)} in ${ymLabel(x.ym, true)} (${money(x.from)} → ${money(x.to)})`).join('; ')}</div>` : ''}</div>` : '';
+    const tipsHtml = on('tips') ? `
       <h2>Ideas</h2>
       <div class="card">${tp.length ? `<ul style="padding-left:20px;margin:0">${tp.map((t) => `<li style="margin:6px 0">${esc(t)}</li>`).join('')}</ul>` : '<p class="muted small" style="margin:0">No ideas yet. Check back after a month or two.</p>'}
-        <p class="muted small" style="margin-bottom:0">Gentle ideas from your own numbers, not professional financial advice.</p></div>`;
+        <p class="muted small" style="margin-bottom:0">Gentle ideas from your own numbers, not professional financial advice.</p></div>` : '';
+    // The months seg belongs to Spending habits; with that off it moves next to Projections when the Income vs outgoing chart (which also uses it) is on.
+    return head('Insights', 'The big picture across all your months', choose) + `
+      ${few ? `<div class="notice info">${icon('info')}<div>Trends appear after a few months of data. For now, here's what can be worked out.</div></div>` : ''}${habitsHtml}
+      ${trendsHtml}${projHtml}${patHtml}${tipsHtml}`;
   }
   // Small insight card for a section page.
   function sectionInsights(sec) {
-    if (!S.ui.showInsights) return '';
+    if (!insOn(sec)) return '';
     const link = `<button class="icon-btn" data-act="go" data-v="insights" style="margin-top:8px">${icon('insights')} See all insights</button>`;
     const box = (body) => (body ? `<div class="card ins-card"><strong>${icon('insights')} Insights</strong>${body}${link}</div>` : '');
     const m = M(); const prev = S.months[Calc.addMonths(S.current, -1)];
@@ -4029,6 +4067,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       paydays + totals + (cal.list.length ? `<button class="btn block" data-act="ics" style="margin-bottom:12px">${icon('calplus')} Add all bills to my calendar</button>` : '') + body + `<p class="muted small">Bills are pulled from the Bills tab and debt minimums from the Debts tab. Marking one paid fills in its Actual amount if it's empty.</p>`;
   }
 
+  const insRow = ([k, name, what]) => `<div class="setting"><div class="grow"><div class="k">${name}</div><div class="v">${what}</div></div>
+          <span class="switch"><input type="checkbox" data-act="ins-show" data-k="${k}" aria-label="${name}" ${insOn(k) ? 'checked' : ''}><span></span></span></div>`;
   function vSettings() {
     const cur = S.currency || 'CAD';
     const theme = S.ui.theme || 'auto';
@@ -4066,9 +4106,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         ${badgeSupported() ? `<div class="setting"><div class="grow"><div class="k">Show left to spend on the app icon</div><div class="v">Shows whole dollars left as a badge on the installed app's icon. Badges can only show whole positive numbers, so it disappears at $0 or less. On iPhone it needs notification permission (no notifications are sent).</div></div>
           <span class="switch"><input type="checkbox" data-act="badge-toggle" aria-label="Show left to spend on the app icon" ${S.settings.badge ? 'checked' : ''}><span></span></span></div>` : ''}
       </div></div>
-      <h2>Insights</h2>
-      <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Show insight cards on each page</div><div class="v">Small cards on Spending, Bills, Debts and Savings. The Insights page is always there.</div></div>
-        <span class="switch"><input type="checkbox" data-act="ins-toggle" aria-label="Show insight cards on each page" ${S.ui.showInsights ? 'checked' : ''}><span></span></span></div></div></div>
+      <h2 id="set-insights">Insights</h2>
+      <div class="settings-list"><div class="card">
+        <div class="muted small ins-group">On the Insights page</div>
+        ${INS_PAGE.map(insRow).join('')}
+        <div class="muted small ins-group">On other pages</div>
+        ${INS_CARDS.map(insRow).join('')}
+        <div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn sm" data-act="ins-all" data-on="1">Show all</button><button class="btn sm" data-act="ins-all" data-on="0">Hide all</button></div>
+      </div></div>
       <h2>Month-end recap</h2>
       <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Show the recap when a month ends</div><div class="v">Pops up once for each month that has ended. You can always open past recaps from More &gt; Recaps.</div></div>
         <span class="switch"><input type="checkbox" data-act="autorecap-toggle" aria-label="Show the recap when a month ends" ${S.settings.autoRecap ? 'checked' : ''}><span></span></span></div></div></div>
@@ -4967,7 +5012,21 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'imp-save-clean': if (imp) impSaveClean(); break;
       case 'imp-do': if (imp) impDo(); break;
       case 'insrange': S.ui.insRange = [3, 6, 12].includes(+t.dataset.n) ? +t.dataset.n : 6; save(); render(); break;
-      case 'ins-toggle': S.ui.showInsights = !S.ui.showInsights; save(); render(); break;
+      case 'ins-show': { const k = t.dataset.k; if (!INS_KEYS.includes(k)) break; S.ui.insShow[k] = !insOn(k); normalize(); save(); render(); break; }
+      case 'ins-all': {
+        const v = t.dataset.on === '1';
+        const set = () => { INS_KEYS.forEach((k) => { S.ui.insShow[k] = v; }); normalize(); };
+        if (!v) lastUndo = { ui: { insShow: { ...S.ui.insShow }, showInsights: S.ui.showInsights }, label: 'Hide all', at: Date.now() };
+        set(); save(); render();
+        if (!v) toast('All insights hidden', { undo: true });
+        break;
+      }
+      case 'ins-choose': {
+        go('settings');
+        const el = document.getElementById('set-insights');
+        if (el) { const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; el.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); }
+        break;
+      }
       case 'recap': showRecap(t.dataset.ym); break;
       case 'recaps': showRecapList(); break;
       case 'updates': showUpdates(); break;
