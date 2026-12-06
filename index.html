@@ -239,6 +239,7 @@ table.sched th:first-child { background: var(--surface-2); z-index: 2; }
 @keyframes fade { from { opacity: 0; } }
 
 .field { margin: 14px 0; }
+.field[hidden] { display: none; }
 .field label { display: block; font-weight: 650; font-size: .92rem; margin-bottom: 6px; }
 .field .hint { font-size: .8rem; color: var(--muted); margin-top: 4px; }
 .field input[type=text], .field select {
@@ -650,7 +651,7 @@ const Calc = (() => {
 if (typeof module !== 'undefined') module.exports = Calc;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -781,10 +782,31 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   function startMonth(ym, copyFrom) {
     const src = copyFrom ? S.months[copyFrom] : null;
-    const clone = (arr) => (arr || []).map((x) => ({ ...x, actual: null, ...(x.paid !== undefined ? { paid: false } : {}) }));
+    const clone = (arr) => (arr || []).map((x) => { const y = { ...x, actual: null, ...(x.paid !== undefined ? { paid: false } : {}) }; delete y.recFilled; return y; });
     S.months[ym] = { income: clone(src && src.income), bills: clone(src && src.bills), spending: clone(src && src.spending), debtActual: {}, saveActual: {}, extraActual: null };
+    lastFilled = fillRecurring(ym);
     save();
   }
+  let lastFilled = 0, fillChanged = false;
+  // Recurring spending: fills in the actual amount for items marked "Same amount every month".
+  // Past months fill straight away; the current month waits for the charge day (if one is set); future months wait.
+  // Once filled (recFilled), a hand-typed change is never overwritten.
+  function fillRecurring(ym) {
+    const m = S.months[ym]; if (!m || !Array.isArray(m.spending)) return 0;
+    const t = todayYm(); if (ym > t) return 0;
+    const day = new Date().getDate(); let n = 0;
+    for (const x of m.spending) {
+      const r = x.recurring; if (!r || !r.on || x.recFilled) continue;
+      if (ym === t && has(r.day) && Math.min(num(r.day), daysIn(ym)) > day) continue;
+      const amt = has(r.amount) ? num(r.amount) : has(x.planned) ? num(x.planned) : null;
+      if (amt === null) continue;
+      if (!has(x.actual)) { x.actual = amt; n++; }
+      if (!has(x.planned)) x.planned = amt;
+      x.recFilled = true; fillChanged = true;
+    }
+    return n;
+  }
+  const filledMsg = (n) => (n ? `${n} recurring item${n > 1 ? 's' : ''} filled in` : '');
   function needMonth() {
     if (M()) return '';
     const from = latestBefore(S.current);
@@ -956,19 +978,24 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const cards = orderedCards(coll, list, (x, acts) => {
       const diff = has(x.actual) ? r2(num(x.actual) - num(x.planned)) : null;
       let chip = '';
-      if (coll === 'spending' && diff !== null) chip = diff > 0 ? `<span class="chip bad">${money(diff)} over</span>` : `<span class="chip good">${money(-diff)} under</span>`;
+      if (coll === 'spending' && diff !== null) chip = diff > 0 ? `<span class="chip bad">${money(diff)} over</span>` : diff === 0 ? `<span class="chip good">On plan</span>` : `<span class="chip good">${money(-diff)} under</span>`;
       if (isIncome && diff !== null) chip = diff >= 0 ? `<span class="chip good">Received</span>` : `<span class="chip warn">${money(-diff)} short</span>`;
+      if (coll === 'spending' && x.recurring && x.recurring.on) chip += `<span class="chip blue">Repeats monthly${has(x.recurring.day) ? ` · ${ordinal(x.recurring.day)}` : ''}</span>`;
       return `<div class="card"><div class="item"><div class="main"><div class="title">${esc(x.name)}</div><div class="meta">Planned ${money(x.planned)}</div>${chip ? `<div class="badges">${chip}</div>` : ''}</div>
         <div class="amt num ${varianceClass(x.planned, x.actual, isIncome)}">${has(x.actual) ? money(x.actual) : '—'}<span class="sub">actual</span></div></div>${coll === 'spending' ? catBar(x) : ''}${acts}</div>`;
     });
     let catSum = '';
+    if (coll === 'spending') {
+      const rec = list.filter((x) => x.recurring && x.recurring.on);
+      if (rec.length) catSum += `<button class="btn block" data-act="recurring-list" style="margin-bottom:12px;justify-content:space-between"><span>Recurring: <b class="num">${money(r2(rec.reduce((a, x) => a + num(has(x.recurring.amount) ? x.recurring.amount : x.planned), 0)))}</b> a month</span><span class="muted small">${rec.length} item${rec.length > 1 ? 's' : ''} ›</span></button>`;
+    }
     if (coll === 'spending' && list.length) {
       const st = list.map((x) => catState(x).state);
       const nw = st.filter((x) => x === 'warn').length, no = st.filter((x) => x === 'over').length;
       const spent = r2(list.reduce((a, x) => a + spentOf(x), 0));
       const c = Calc.catProgress(tp, spent, S.settings.warnAt, daysLeftIn(S.current));
       const parts = [nw ? `${nw} categor${nw > 1 ? 'ies' : 'y'} close to the limit` : '', no ? `${no} over` : ''].filter(Boolean);
-      catSum = `<div class="card"><div class="row between"><strong>Spent so far</strong><span class="num"><b>${money(spent)}</b> <span class="muted">of ${money(tp)}</span></span></div>
+      catSum += `<div class="card"><div class="row between"><strong>Spent so far</strong><span class="num"><b>${money(spent)}</b> <span class="muted">of ${money(tp)}</span></span></div>
         ${c.state === 'none' ? '' : `<div class="bar ${c.state}" role="img" aria-label="${c.pct}% of planned spending used"><span style="width:${Math.min(100, Math.max(0, c.pct))}%"></span></div><div class="catline"><span class="pctl">${c.pct}% used</span><span>${c.left >= 0 ? `${money(c.left)} left` : `<b class="bad-t">${money(-c.left)} over</b>`}${c.perDay ? ` · ${money(c.perDay)}/day` : ''}</span></div>`}
         <div class="small ${no ? 'bad-t' : nw ? 'warn-t' : 'good-t'}" style="margin-top:6px;font-weight:650">${parts.length ? parts.join(', ') : 'All categories on track'}</div></div>`;
     }
@@ -1209,6 +1236,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
 
   function render() {
+    const nf = fillRecurring(S.current) + (S.current !== todayYm() ? fillRecurring(todayYm()) : 0);
+    if (fillChanged) { fillChanged = false; save(); }
+    if (nf) setTimeout(() => toast(filledMsg(nf)), 0);
     renderNav();
     const v = {
       overview: vOverview,
@@ -1304,7 +1334,12 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function parseMoney(s) { s = String(s ?? '').replace(/[$,\s]/g, '').replace(/^\((.*)\)$/, '-$1'); if (s === '') return null; const n = +s; return isNaN(n) ? NaN : r2(n); }
   function parsePct(s) { s = String(s ?? '').replace(/[%\s]/g, ''); if (s === '') return null; const n = +s; return isNaN(n) ? NaN : +(n / 100).toFixed(8); }
   function parseInt_(s) { s = String(s ?? '').trim(); if (s === '') return null; const n = +s; return isNaN(n) || !Number.isInteger(n) ? NaN : n; }
-  function fieldHtml(f, v) {
+  function fieldHtml(f, v, values = {}) {
+    const html = fieldHtml_(f, v);
+    if (!f.showIf) return html;
+    return html.replace('<div class="field"', `<div class="field" data-showif="${f.showIf}" ${values[f.showIf] ? '' : 'hidden'}`);
+  }
+  function fieldHtml_(f, v) {
     const id = `f_${f.k}`;
     if (f.type === 'toggle') return `<div class="field"><div class="toggle-field"><label for="${id}" style="margin:0">${f.label}</label><span class="switch"><input type="checkbox" id="${id}" name="${f.k}" ${v ? 'checked' : ''}><span></span></span></div>${f.hint ? `<div class="hint">${f.hint}</div>` : ''}</div>`;
     if (f.type === 'select') return `<div class="field"><label for="${id}">${f.label}</label><select id="${id}" name="${f.k}">${f.options.map(([val, l]) => `<option value="${val}" ${val === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
@@ -1318,11 +1353,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   // addAnother: show "Add & add another" (for new items). keep: field keys that stay filled for the next entry.
   function openForm({ title, fields, values = {}, onSave, onDelete, saveLabel = 'Save', undoLabel = 'Change', addAnother = false, keep = [] }) {
-    const body = fields.map((f) => (f.section ? `<div class="sheet-section">${f.section}</div>` : fieldHtml(f, values[f.k]))).join('');
+    const body = fields.map((f) => (f.section ? `<div class="sheet-section">${f.section}</div>` : fieldHtml(f, values[f.k], values))).join('');
     const s = openSheet(`${sheetHead(title)}<form id="theForm" novalidate>${body}
       <div class="sheet-actions ${addAnother ? 'three' : ''}">${onDelete ? `<button type="button" class="btn danger" id="delBtn" style="flex:0 0 auto">${icon('trash')}<span class="visually-hidden">Delete</span></button>` : ''}<button type="button" class="btn cancel" data-act="close">Cancel</button>${addAnother ? `<button type="button" class="btn" id="anotherBtn">Add &amp; add another</button>` : ''}<button type="submit" class="btn primary">${saveLabel}</button></div></form>`);
     const form = s.querySelector('#theForm');
     if (onDelete) s.querySelector('#delBtn').onclick = onDelete;
+    // Fields with showIf appear only while that toggle is on.
+    const syncShow = () => form.querySelectorAll('[data-showif]').forEach((el) => { const tg = form.elements[el.dataset.showif]; el.hidden = !(tg && tg.checked); });
+    form.addEventListener('change', (e) => { if (e.target.type === 'checkbox') syncShow(); });
     let added = 0;
     const inputs = () => [...form.querySelectorAll('input[type=text], select')];
     const resetForm = () => {
@@ -1333,6 +1371,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         else if (f.type === 'select') el.value = values[f.k] ?? (f.options[0] && f.options[0][0]);
         else el.value = '';
       }
+      syncShow();
       const h = s.querySelector('.sheet-head h2');
       let c = h.querySelector('.add-count');
       if (!c) { c = document.createElement('span'); c.className = 'chip good add-count'; h.appendChild(c); }
@@ -1359,6 +1398,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         if (f.section) continue;
         const el = form.elements[f.k];
         let v;
+        if (f.showIf && !(form.elements[f.showIf] && form.elements[f.showIf].checked)) { out[f.k] = null; continue; }
         if (f.type === 'toggle') v = el.checked;
         else if (f.type === 'select') v = el.value;
         else if (f.type === 'text') v = el.value.trim();
@@ -1402,6 +1442,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       fields.push({ section: ymLabel(S.current) }, { k: '_paid', label: 'Paid this month', type: 'toggle' }, { k: '_amount', label: 'Actually paid this month', type: 'money', hint: 'Include any extra you paid. Counts toward Actual on the Overview.' });
       values._paid = !!a.paid; values._amount = a.amount;
     }
+    if (coll === 'spending') {
+      const r = (item && item.recurring) || {};
+      fields.push({ k: '_rOn', label: 'Same amount every month', type: 'toggle', hint: 'For subscriptions, gym, transit pass and the like. The amount fills itself in each month.' },
+        { k: '_rAmt', label: 'Amount each month', type: 'money', showIf: '_rOn', hint: 'Leave blank to use the planned amount.' },
+        { k: '_rDay', label: 'Usually charged on day (optional)', type: 'day', showIf: '_rOn', hint: 'This month, it fills in once this day has passed.' });
+      values._rOn = !!r.on; values._rAmt = r.amount; values._rDay = r.day;
+    }
     if (coll === 'goals' && M()) {
       fields.push({ section: ymLabel(S.current) }, { k: '_added', label: 'Added this month (actual)', type: 'money' });
       values._added = (M().saveActual || {})[id];
@@ -1418,6 +1465,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         else { target = { id: uid(coll[0]), ...out }; if (coll === 'bills' && target.paid === undefined) target.paid = false; list.push(target); }
         if (coll === 'debts' && M()) { M().debtActual = M().debtActual || {}; M().debtActual[target.id] = { paid: !!extra._paid, amount: extra._amount }; }
         if (coll === 'goals' && M()) { M().saveActual = M().saveActual || {}; M().saveActual[target.id] = extra._added; }
+        if (coll === 'spending') {
+          const was = target.recurring;
+          if (extra._rOn) {
+            target.recurring = { on: true, amount: extra._rAmt ?? null, day: extra._rDay ?? null };
+            if (!was || !was.on) delete target.recFilled;
+          } else delete target.recurring;
+        }
         toast(item ? 'Saved' : `Added ${out.name}`, { undo: true });
       },
       onDelete: item ? () => delItem(coll, id) : null,
@@ -1469,6 +1523,17 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       sheetOpen.querySelectorAll('[data-sm]').forEach((b) => (b.onclick = () => { method = b.dataset.sm; draw(); }));
     };
     draw();
+  }
+
+  function showRecurring() {
+    const m = M(); if (!m) return;
+    const rec = m.spending.filter((x) => x.recurring && x.recurring.on);
+    const amt = (x) => num(has(x.recurring.amount) ? x.recurring.amount : x.planned);
+    const tot = r2(rec.reduce((a, x) => a + amt(x), 0));
+    openSheet(`${sheetHead('Recurring spending')}<p class="muted" style="margin-top:0">Items marked "Same amount every month". They fill themselves in each month.</p>
+      <div class="card paylist">${rec.map((x) => `<div class="item"><div class="main"><div class="title">${esc(x.name)}</div><div class="meta">${has(x.recurring.day) ? `Usually on the ${ordinal(x.recurring.day)}` : 'No set day'}${x.recFilled ? ' · filled in this month' : ' · not filled in yet'}</div></div><div class="amt num">${money(amt(x))}</div></div>`).join('')}</div>
+      <div class="totals"><div class="row between"><span class="label">Total a month</span><strong class="num">${money(tot)}</strong></div><div class="row between"><span class="label">Total a year</span><strong class="num">${money(r2(tot * 12))}</strong></div></div>
+      <p class="muted small">To stop one repeating, edit it and turn off "Same amount every month".</p>`);
   }
 
   function showMore() {
@@ -1610,7 +1675,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'paid': togglePaid(t.dataset.k, t.dataset.id); break;
       case 'prev': S.current = Calc.addMonths(S.current, -1); S.ui.calDay = null; save(); render(); break;
       case 'next': case 'next-month': S.current = Calc.addMonths(S.current, 1); S.ui.calDay = null; save(); if (a === 'next-month' && view === 'settings') go('overview'); else render(); break;
-      case 'start-month': withUndo('Start month', () => startMonth(S.current, t.dataset.from || null)); render(); toast(`${ymLabel(S.current)} started`, { undo: true }); break;
+      case 'start-month': withUndo('Start month', () => startMonth(S.current, t.dataset.from || null)); render(); toast(`${ymLabel(S.current)} started${lastFilled ? ` · ${filledMsg(lastFilled)}` : ''}`, { undo: true }); break;
       case 'delete-month': confirmBox(`Delete ${ymLabel(S.current)}?`, 'This removes the income, bills, spending and paid ticks for this month only. Debts and goals stay. You can undo this right after.', 'Delete month', () => { withUndo('Delete month', () => { delete S.months[S.current]; }); save(); render(); toast('Month deleted', { undo: true }); }); break;
       case 'method': if (S.settings.method === t.dataset.m) break; withUndo('Payoff plan', () => { S.settings.method = t.dataset.m; }); save(); render(); toast(`Following the ${t.dataset.m === 'snowball' ? 'Snowball' : 'Avalanche'} plan`, { undo: true }); break;
       case 'undo': undo(); break;
@@ -1623,6 +1688,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'billsort': S.ui.billSort = t.dataset.m === 'mine' ? 'mine' : 'due'; if (S.ui.billSort === 'due' && reorderOn === 'bills') reorderOn = null; save(); render(); break;
       case 'move': moveAndSave(t.dataset.c, t.dataset.id, t.dataset.dir); break;
       case 'schedule': showSchedule(); break;
+      case 'recurring-list': showRecurring(); break;
       case 'calmode': S.ui.calMode = t.dataset.m; save(); render(); break;
       case 'calday': S.ui.calDay = +t.dataset.d === S.ui.calDay ? null : +t.dataset.d; render(); break;
       case 'hide-welcome': S.ui.hideWelcome = true; save(); render(); break;
