@@ -1,0 +1,34 @@
+MONEY PLANNER 1.29.0 - WHAT'S NEW (script 39)
+
+Before installing: Settings > Save a backup file. Your data carries over.
+Only the look changes; nothing changes until you pick a new theme.
+
+NEW THEMES (Overview palette button, or Settings > Display > Theme)
+- Marathon: a bold sci-fi graphic look inspired by Bungie's Marathon
+  (2026): square black-outlined cards, acid lime and hot pink, a barcode
+  strip on the top bar, hazard stripes, crop marks and tiny technical
+  labels. Light (off-white) and dark (black). Our own drawing of the
+  style; no game logos or artwork.
+- Cat: ginger and cream, faint paw prints, a cat peeking over the Left
+  over card, a paw under the current tab and ears on the + button.
+  Dark mode is a black cat with golden eyes.
+- Plant: houseplant greens, a trailing pothos vine along the top bar, a
+  monstera leaf in the Left over card, a sprout on the current tab and
+  a terracotta-pot + button. Light and dark.
+
+REAL TREE CAMO, REDONE
+- Now looks like Realtree-style hunting camo: a soft, out-of-focus
+  woods background with sharp branches and dry oak leaves (with shadows)
+  in front. It's on the top bar, the Left over card, the bottom bar,
+  the + button and lightly behind every page. Text sits on dark pills
+  so it stays readable; blaze orange marks the current tab.
+
+CHECK YOUR WORK (on your iPhone)
+1. Open the app: "What's new in 1.29.0" shows once.
+2. Overview > palette button: try Marathon, Cat and Plant. Then
+   Settings > Appearance: Light and Dark for each.
+3. Try Real tree camo in light and dark. Read the Left over card and
+   the bottom tabs in bright light.
+4. Settings > Text size > Extra large with each new theme: nothing
+   should be cut off.
+5. Switch back to your favourite theme. Undo on the toast works.
