@@ -202,6 +202,24 @@ body.privacy .shell, body.privacy .scrim { filter: blur(18px); }
 .inb-check:not(.on) svg { border-color: var(--muted); }
 .card.off .item .main > .title, .card.off .item .main > .meta, .card.off .item .amt, .card.off .bar, .card.off .bar + .row { opacity: .6; }
 .chip.offchip { background: var(--gray-soft); color: var(--muted); }
+
+/* Mortgage page */
+.mgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px 16px; margin-top: 14px; }
+.mgrid .k { font-size: .76rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; font-weight: 700; }
+.mgrid .v { font-weight: 750; font-size: 1.05rem; }
+.msplit { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--gray-soft); margin: 10px 0 6px; }
+.msplit .i { background: var(--bad); } .msplit .p { background: var(--good); }
+table.mcompare { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; }
+table.mcompare th, table.mcompare td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; font-size: .9rem; }
+table.mcompare th:first-child, table.mcompare th[scope=row] { text-align: left; font-weight: 600; }
+table.mcompare thead th { font-size: .76rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+table.myears tr.tap { cursor: pointer; }
+.grid-2.tight { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-items: start; }
+.notice.good { background: var(--good-soft); color: var(--text); } .notice.good svg { color: var(--good); }
+.notice.bad { background: var(--bad-soft); color: var(--text); } .notice.bad svg { color: var(--bad); }
+.card.hero.off .big, .card.hero.off .mgrid { opacity: .6; }
+.ts-l .grid-2.tight, .ts-xl .grid-2.tight { grid-template-columns: 1fr; }
+.ts-l table.mcompare th, .ts-l table.mcompare td, .ts-xl table.mcompare th, .ts-xl table.mcompare td { font-size: .78rem; padding: 6px 3px; }
 .paid-toggle { border: 2px solid var(--line); background: var(--surface); border-radius: 12px; min-height: 44px; padding: 0 12px; font-weight: 700; font-size: .88rem; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
 .paid-toggle svg { width: 18px; height: 18px; }
 .paid-toggle.on { background: var(--good-soft); border-color: var(--good); color: var(--good); }
@@ -730,6 +748,8 @@ body.has-side main { padding-bottom: calc(var(--nav-h) + 96px + var(--side-h, 0p
 :root[data-skin="win95"] .sumtable tr.total td { border-top-color: #000; }
 :root[data-skin="win95"] .notice.info { background: #ffffe1; color: #000; border: 1px solid #000; border-radius: 0; }
 :root[data-skin="win95"] .notice.warn { background: #ffffe1; color: #6a4400; border: 1px solid #000; border-radius: 0; }
+:root[data-skin="win95"] .notice.good, :root[data-skin="win95"] .notice.bad { background: #ffffe1; color: #000; border: 1px solid #000; border-radius: 0; }
+:root[data-skin="win95"] .msplit { border-radius: 0; }
 /* Taskbar, with a Start-style "More" button */
 :root[data-skin="win95"] .bottomnav { background: #c0c0c0; border-top: 1px solid #dfdfdf; box-shadow: inset 0 1px #ffffff; }
 :root[data-skin="win95"] .bottomnav .navbtn { color: #000; margin: 4px 2px; height: calc(var(--nav-h) - 8px); box-shadow: var(--w95-up); background: #c0c0c0; }
@@ -946,12 +966,14 @@ const Calc = (() => {
   // opts.skipIrreg: leave yearly-cost bills (irregId) out of Bills, because they're paid from the set-aside money.
   // opts.paidDebts: every debt (also ones left out of the budget), so payments already made still count in actual.
   // opts.offIrreg: ids of yearly costs left out of the budget; their bills are left out of Bills.
+  // opts.offMort: ids of mortgages left out of the budget; their linked bills (mortId) are left out of Bills.
   function summary(month, debts, goals, extra, extraSpend = 0, opts = {}) {
     const s = (arr, k) => r2((arr || []).reduce((a, x) => a + num(x[k]), 0));
     const da = month.debtActual || {}, sa = month.saveActual || {};
     const income = { planned: s(month.income, 'planned'), actual: s(month.income, 'actual') };
     const offIrreg = opts.offIrreg || [];
-    const billList = (month.bills || []).filter((b) => (opts.skipIrreg ? !b.irregId : !(b.irregId && offIrreg.includes(b.irregId))));
+    const offMort = opts.offMort || [];
+    const billList = (month.bills || []).filter((b) => !(b.mortId && offMort.includes(b.mortId)) && (opts.skipIrreg ? !b.irregId : !(b.irregId && offIrreg.includes(b.irregId))));
     const bills = { planned: s(billList, 'planned'), actual: s(billList, 'actual') };
     const setaside = { planned: r2(num(opts.setAside && opts.setAside.planned)), actual: r2(num(opts.setAside && opts.setAside.actual)) };
     const spending = { planned: s(month.spending, 'planned'), actual: r2(s(month.spending, 'actual') + num(extraSpend)) };
@@ -1178,6 +1200,8 @@ const Calc = (() => {
     for (const a of state.assets || []) { const v = num(assetValue(a)); items[a.id] = v; own += v; }
     for (const d of state.debts || []) { const v = Math.max(0, num(d.balance)); items[d.id] = v; owe += v; }
     for (const d of state.otherDebts || []) { const v = Math.max(0, num(d.balance)); items[d.id] = v; owe += v; }
+    // Mortgages always count here, even when left out of the budget (the money is still owed).
+    for (const d of state.mortgages || []) { const v = Math.max(0, num(d.balance)); items[d.id] = v; owe += v; }
     return { assets: r2(own), debts: r2(owe), net: r2(own - owe), items };
   }
 
@@ -1539,7 +1563,7 @@ const Ics = (() => {
   }
   // Reminder at 9 a.m., n days before (n = 0: on the day).
   const trigger = (n) => (n <= 0 ? 'PT9H' : `-P${n - 1}DT15H`);
-  // events: [{ uid, date: 'YYYY-MM-DD', summary, description, rrule }]; opts: { remindDays, remindOnDay, now }
+  // events: [{ uid, date: 'YYYY-MM-DD', summary, description, rrule, alarms (optional: days before) }]; opts: { remindDays, remindOnDay, now }
   function build(events, opts = {}) {
     const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Money Planner//Bills//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Money Planner bills'];
     const st = stamp(opts.now || new Date());
@@ -1551,8 +1575,11 @@ const Ics = (() => {
       if (e.rrule) L.push(`RRULE:${e.rrule}`);
       L.push('TRANSP:TRANSPARENT');
       const alarms = [];
-      if (opts.remindDays > 0) alarms.push(opts.remindDays);
-      if (opts.remindOnDay || !(opts.remindDays > 0)) alarms.push(0);
+      if (Array.isArray(e.alarms)) alarms.push(...e.alarms); // an event can bring its own reminders (mortgage renewal: 120 and 30 days)
+      else {
+        if (opts.remindDays > 0) alarms.push(opts.remindDays);
+        if (opts.remindOnDay || !(opts.remindDays > 0)) alarms.push(0);
+      }
       for (const n of alarms) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escText(e.summary)}`, `TRIGGER:${trigger(n)}`, 'END:VALARM');
       L.push('END:VEVENT');
     }
@@ -1562,6 +1589,206 @@ const Ics = (() => {
   return { build, monthlyRule, escText, fold };
 })();
 if (typeof module !== 'undefined') module.exports = Ics;
+
+/* ---------- Mortgage: Canadian mortgage maths (pure, no DOM) ----------
+   Fixed-rate Canadian mortgages compound twice a year ("semi-annual, not in advance").
+   rate is a fraction (0.05 = 5%). Dates are 'YYYY-MM-DD'. Amounts are rounded to the cent each payment. */
+const Mortgage = (() => {
+  const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
+  const num = (x) => (x === null || x === undefined || x === '' || isNaN(+x) ? 0 : +x);
+  const has = (x) => !(x === null || x === undefined || x === '');
+  const PER = { monthly: 12, semimonthly: 24, biweekly: 26, accelbiweekly: 26, weekly: 52, accelweekly: 52 };
+  const FREQ_NAME = { monthly: 'Monthly', semimonthly: 'Twice a month (1st and 15th)', biweekly: 'Every 2 weeks', accelbiweekly: 'Every 2 weeks, accelerated', weekly: 'Weekly', accelweekly: 'Weekly, accelerated' };
+  const perYear = (f) => PER[f] || 12;
+  // Interest rate for one payment period, n payments a year.
+  function periodicRate(rate, compounding, n) {
+    rate = num(rate);
+    return compounding === 'monthly' ? Math.pow(1 + rate / 12, 12 / n) - 1 : Math.pow(1 + rate / 2, 2 / n) - 1;
+  }
+  // Level payment that pays off balance b over `periods` payments at periodic rate i.
+  function level(b, i, periods) {
+    if (!(periods > 0)) return 0;
+    if (i === 0) return b / periods;
+    return (b * i) / (1 - Math.pow(1 + i, -periods));
+  }
+  // Regular payment for a frequency, from the monthly payment the way Canadian lenders do it:
+  // accelerated = monthly / 2 (or / 4); regular bi-weekly = monthly x 12 / 26; weekly = monthly x 12 / 52; twice a month = monthly / 2.
+  function regularPayment(balance, rate, compounding, months, freq) {
+    const mo = level(num(balance), periodicRate(rate, compounding, 12), Math.round(num(months)));
+    const f = { monthly: 1, semimonthly: 1 / 2, biweekly: 12 / 26, weekly: 12 / 52, accelbiweekly: 1 / 2, accelweekly: 1 / 4 }[freq] ?? 1;
+    return r2(mo * f);
+  }
+  const amortLeft = (m) => num(m.amortYears) * 12 + num(m.amortMonths);
+  // The payment to use: the one typed in, otherwise worked out from the amortization left.
+  const paymentOf = (m) => (has(m.payment) && num(m.payment) > 0 ? r2(num(m.payment)) : amortLeft(m) > 0 ? regularPayment(m.balance, m.rate, m.compounding, amortLeft(m), m.frequency) : 0);
+  // What the mortgage costs in an average month (payment x payments a year / 12).
+  const monthlyCost = (m) => r2((paymentOf(m) * perYear(m.frequency)) / 12);
+
+  /* Dates */
+  const pad = (n) => String(n).padStart(2, '0');
+  const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+  const dim = (y, m) => new Date(y, m, 0).getDate(); // m is 1 to 12
+  // Payment dates: monthly keeps the day (or the month's last day), twice a month uses the 1st and 15th, bi-weekly +14 days, weekly +7.
+  function dateStepper(start, freq) {
+    const s = parse(start), y0 = s.getFullYear(), m0 = s.getMonth() + 1, d0 = s.getDate();
+    if (freq === 'monthly') return (k) => { const t = y0 * 12 + (m0 - 1) + k, y = Math.floor(t / 12), m = (t % 12) + 1; return `${y}-${pad(m)}-${pad(Math.min(d0, dim(y, m)))}`; };
+    if (freq === 'semimonthly') {
+      // first slot on or after the start date: 1st, 15th, or the next month's 1st
+      const first = d0 <= 1 ? 0 : d0 <= 15 ? 1 : 2;
+      return (k) => { const j = first + k, t = y0 * 12 + (m0 - 1) + Math.floor(j / 2), y = Math.floor(t / 12), m = (t % 12) + 1; return `${y}-${pad(m)}-${j % 2 ? '15' : '01'}`; };
+    }
+    const step = freq === 'weekly' || freq === 'accelweekly' ? 7 : 14;
+    return (k) => key(new Date(y0, m0 - 1, d0 + step * k, 12));
+  }
+  function monthsBetween(a, b) { // whole months from date a to date b (b later), rounded
+    if (!a || !b) return 0;
+    const A = parse(a), B = parse(b);
+    return Math.round((B - A) / (864e5 * 30.436875));
+  }
+  function daysBetween(a, b) { return Math.round((parse(b) - parse(a)) / 864e5); }
+
+  /* Schedule
+     opts: { extraPerPayment, oneTime: { date, amount }, yearly: { month (1-12), amount }, start (date, default m.nextPayDate) }
+     Lump sums are capped each prepayment year (calendar year, or mortgage year from the anniversary) at prepayPct of the original amount (or today's balance when that's blank),
+     counting lump sums already logged that year. Extra per payment is capped at prepayIncreasePct of the regular payment. */
+  function schedule(m, opts = {}) {
+    const n = perYear(m.frequency);
+    const i = periodicRate(m.rate, m.compounding, n);
+    const start = opts.start || m.nextPayDate || key(new Date());
+    const startBal = r2(Math.max(0, num(m.balance)));
+    const P = paymentOf(m);
+    const empty = { rows: [], totals: { interest: 0, paid: 0, extra: 0, payoffDate: null, payments: 0 }, payment: P, i, n, start, startBalance: startBal, notes: [], capped50: false };
+    if (!(startBal > 0)) return empty;
+    const firstInt = r2(startBal * i);
+    if (!(P > firstInt)) return { error: 'payment-too-low', minPayment: r2(firstInt + 0.01), payment: P, trigger: m.rateType === 'variable' };
+    const notes = [];
+    // Extra on every payment
+    let per = r2(Math.max(0, num(opts.extraPerPayment)));
+    if (per > 0 && has(m.prepayIncreasePct) && !m.open) {
+      const cap = r2(P * num(m.prepayIncreasePct));
+      if (per > cap) { notes.push({ kind: 'per', asked: per, allowed: cap }); per = cap; }
+    }
+    // Yearly lump-sum room
+    const base = has(m.original) && num(m.original) > 0 ? num(m.original) : startBal;
+    const limit = has(m.prepayPct) && !m.open ? r2(base * num(m.prepayPct)) : Infinity;
+    const used = {};
+    for (const l of m.lumpSums || []) if (l && l.date) { const y = yearKey(m, l.date); used[y] = r2((used[y] || 0) + num(l.amount)); }
+    const take = (kind, date, amount) => {
+      const y = yearKey(m, date), room = Math.max(0, r2(limit - (used[y] || 0)));
+      const ok = r2(Math.min(amount, room));
+      if (ok < amount) notes.push({ kind, date, asked: r2(amount), allowed: ok, limit, year: yearLabel(m, date) });
+      used[y] = r2((used[y] || 0) + ok);
+      return ok;
+    };
+    const one = opts.oneTime && has(opts.oneTime.amount) && num(opts.oneTime.amount) > 0 ? { date: opts.oneTime.date || start, amount: num(opts.oneTime.amount), done: false } : null;
+    const yearly = opts.yearly && has(opts.yearly.amount) && num(opts.yearly.amount) > 0 && num(opts.yearly.month) >= 1 && num(opts.yearly.month) <= 12 ? { month: Math.round(num(opts.yearly.month)), amount: num(opts.yearly.amount), doneYears: {} } : null;
+    const dateAt = dateStepper(start, m.frequency);
+    const rows = [];
+    let bal = startBal, totInt = 0, totPaid = 0, totExtra = 0;
+    const max = n * 50;
+    for (let k = 0; k < max && bal > 0; k++) {
+      const date = dateAt(k);
+      const interest = r2(bal * i);
+      const pay = r2(Math.min(P, bal + interest));
+      const principal = r2(pay - interest);
+      const afterReg = r2(bal - principal);
+      let lump = 0;
+      if (afterReg > 0) {
+        if (one && !one.done && date >= one.date) { one.done = true; lump += take('one', date, one.amount); }
+        if (yearly && +date.slice(5, 7) === yearly.month && !yearly.doneYears[date.slice(0, 4)]) { yearly.doneYears[date.slice(0, 4)] = true; lump += take('yearly', date, yearly.amount); }
+      }
+      const extra = r2(Math.min(per + lump, afterReg));
+      bal = r2(afterReg - extra);
+      rows.push({ n: k + 1, date, payment: pay, interest, principal, extra, balance: bal });
+      totInt += interest; totPaid += pay + extra; totExtra += extra;
+    }
+    const done = bal <= 0;
+    return {
+      rows, payment: P, i, n, start, startBalance: startBal, notes, capped50: !done, limit,
+      totals: { interest: r2(totInt), paid: r2(totPaid), extra: r2(totExtra), payoffDate: done && rows.length ? rows[rows.length - 1].date : null, payments: rows.length },
+    };
+  }
+  // Balance owing on a date (after any payment made that day).
+  function atDate(sched, date) {
+    if (!sched || sched.error || !date) return null;
+    let b = sched.startBalance;
+    for (const r of sched.rows) { if (r.date > date) break; b = r.balance; }
+    return b;
+  }
+  // Without vs with extra payments.
+  function compare(m, extras = {}) {
+    const base = schedule(m), withExtra = schedule(m, extras);
+    if (base.error) return base;
+    const timeSaved = base.totals.payoffDate && withExtra.totals.payoffDate ? Math.max(0, monthsBetween(withExtra.totals.payoffDate, base.totals.payoffDate)) : 0;
+    return {
+      base, withExtra, notes: withExtra.notes,
+      interestSaved: r2(base.totals.interest - withExtra.totals.interest), timeSaved,
+      balanceAtRenewal: m.termEnd ? { base: atDate(base, m.termEnd), withExtra: atDate(withExtra, m.termEnd) } : null,
+    };
+  }
+  // Totals for each calendar year of a schedule.
+  function byYear(sched) {
+    const out = [];
+    for (const r of (sched && sched.rows) || []) {
+      const y = r.date.slice(0, 4);
+      let g = out[out.length - 1];
+      if (!g || g.year !== y) { g = { year: y, paid: 0, interest: 0, principal: 0, balance: 0, rows: [] }; out.push(g); }
+      g.paid = r2(g.paid + r.payment + r.extra); g.interest = r2(g.interest + r.interest); g.principal = r2(g.principal + r.principal + r.extra); g.balance = r.balance; g.rows.push(r);
+    }
+    return out;
+  }
+  // Renewal: days and months to go, and how urgent (amber from 120 days, red from 30).
+  function renewal(termEnd, today) {
+    if (!termEnd) return null;
+    const days = daysBetween(today, termEnd);
+    return { days, months: Math.max(0, monthsBetween(today, termEnd)), level: days < 0 ? 'past' : days <= 30 ? 'red' : days <= 120 ? 'amber' : 'ok' };
+  }
+  // Prepayment year: calendar year, or the year starting on the mortgage anniversary (lenders differ).
+  // Returns a key: 'YYYY' (calendar) or 'aYYYY' = the anniversary year that started in YYYY.
+  function yearKey(m, date) {
+    if (m.prepayYear !== 'anniversary' || !m.termStart) return date.slice(0, 4);
+    const y = +date.slice(0, 4);
+    return 'a' + (date.slice(5) >= m.termStart.slice(5) ? y : y - 1);
+  }
+  // Start and end of the prepayment year that holds date.
+  function yearSpan(m, date) {
+    const k = yearKey(m, date);
+    if (k[0] !== 'a') return { from: `${k}-01-01`, to: `${k}-12-31` };
+    const y = +k.slice(1), md = m.termStart.slice(5);
+    const fix = (yy) => `${yy}-${md === '02-29' ? '02-28' : md}`;
+    return { from: fix(y), to: key(new Date(+fix(y + 1).slice(0, 4), +md.slice(0, 2) - 1, (md === '02-29' ? 28 : +md.slice(3)) - 1, 12)) };
+  }
+  const yearLabel = (m, date) => { const k = yearKey(m, date); return k[0] === 'a' ? `the mortgage year starting ${yearSpan(m, date).from}` : k; };
+  // Lump sums still allowed in the prepayment year that holds date (null for an open mortgage or no limit set).
+  function roomThisYear(m, date) {
+    if (!has(m.prepayPct) || m.open) return null;
+    date = String(date).length === 4 ? `${date}-06-30` : date;
+    const k = yearKey(m, date);
+    const base = has(m.original) && num(m.original) > 0 ? num(m.original) : num(m.balance);
+    const usedY = (m.lumpSums || []).filter((l) => l && l.date && yearKey(m, l.date) === k).reduce((a, l) => a + num(l.amount), 0);
+    return { limit: r2(base * num(m.prepayPct)), used: r2(usedY), left: r2(Math.max(0, base * num(m.prepayPct) - usedY)), span: yearSpan(m, date) };
+  }
+  // Cost to break the mortgage before the term ends (FCAC: closed fixed = the higher of 3 months' interest and the
+  // interest rate differential; variable = 3 months' interest; open = none). Interest Act s.10: on a term over 5 years,
+  // once 5 years have passed the most is 3 months' interest. compareRate = lender's rate today for a term close to the time left.
+  function penalty(m, compareRate, today) {
+    const bal = Math.max(0, num(m.balance)), rate = num(m.rate);
+    const monthsLeft = m.termEnd ? Math.max(0, monthsBetween(today, m.termEnd)) : 0;
+    const three = r2((bal * rate * 3) / 12);
+    const ird = has(compareRate) ? r2(Math.max(0, (bal * (rate - num(compareRate)) * monthsLeft) / 12)) : null;
+    const s10 = !!(m.termStart && m.termEnd && monthsBetween(m.termStart, m.termEnd) > 60 && monthsBetween(m.termStart, today) >= 60);
+    let estimate, rule;
+    if (m.open) { estimate = 0; rule = 'open'; }
+    else if (m.rateType === 'variable') { estimate = three; rule = 'variable'; }
+    else if (s10) { estimate = three; rule = 's10'; }
+    else if (ird === null) { estimate = null; rule = 'need-rate'; }
+    else { estimate = Math.max(three, ird); rule = ird > three ? 'ird' : 'three'; }
+    return { monthsLeft, three, ird, estimate, rule };
+  }
+  return { PER, FREQ_NAME, perYear, periodicRate, regularPayment, paymentOf, monthlyCost, amortLeft, dateStepper, monthsBetween, daysBetween, schedule, atDate, compare, byYear, renewal, roomThisYear, yearKey, yearSpan, penalty };
+})();
+if (typeof module !== 'undefined') module.exports = Mortgage;
 
 /* ---------- Savings goal ideas (starting points in Canadian dollars; change them to suit you) ---------- */
 const GOAL_ICONS = ['🎯', '🛟', '✈️', '🏕️', '🎮', '🏠', '🚗', '🎁', '🔧', '🐾', '📱', '🎓', '💍', '👶', '🏥', '💰'];
@@ -1623,7 +1850,7 @@ const Vault = (() => {
    4. mine deleted A at t3, theirs A(t2) -> stays deleted. Theirs A(t4) -> comes back (changed after my delete).
    5. theirs has month 2027-01, mine doesn't -> month added. */
 const Sync = (() => {
-  const SHARED = ['debts', 'goals', 'irregular', 'assets', 'otherDebts'];
+  const SHARED = ['debts', 'goals', 'irregular', 'assets', 'otherDebts', 'mortgages'];
   const MONTHLY = ['income', 'bills', 'spending'];
   const META = ['debtActual', 'saveActual', 'extraActual', 'setAsideActual', 'setAsideBy', 'irregAdded'];
   const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -1727,7 +1954,7 @@ const Sync = (() => {
 if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.20.0';
+const APP_VERSION = '1.22.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1788,7 +2015,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   // Safe defaults for anything newer versions added. Runs after load, restore and erase, so older data always works.
   // Pages that can go in the phone's bottom tab bar (Settings always stays in More). A new page only needs its key added here.
   // Side buttons: up to 5 shortcuts, each a spending category (by name) or a page.
-  const SIDE_PAGES = ['overview', 'today', 'bills', 'debts', 'savings', 'calendar', 'networth', 'insights', 'search'];
+  const SIDE_PAGES = ['overview', 'today', 'bills', 'debts', 'mortgage', 'savings', 'calendar', 'networth', 'insights', 'search'];
   function cleanSideBtns(o) {
     o = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
     const items = [], seen = new Set();
@@ -1804,7 +2031,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   // Themes (Settings > Display and the Overview button). key, name, has a dark version. Per device, never shared.
   const SKINS = [['standard', 'Standard', true], ['pro', 'Professional', true], ['jazz', '90s jazz cup', false], ['win95', 'Windows 95', false], ['camo', 'Real tree camo', true]];
   const skinInfo = (k) => SKINS.find((x) => x[0] === k) || SKINS[0];
-  const NAV_PICKABLE = ['overview', 'today', 'income', 'bills', 'spending', 'debts', 'savings', 'calendar', 'networth', 'insights', 'search'];
+  const NAV_PICKABLE = ['overview', 'today', 'income', 'bills', 'spending', 'debts', 'mortgage', 'savings', 'calendar', 'networth', 'insights', 'search'];
   function normalize() {
     S.ui = S.ui || {};
     S.ui.navTabs = Calc.cleanNavTabs(S.ui.navTabs, NAV_PICKABLE);
@@ -1821,6 +2048,18 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (typeof S.settings.autoRecap !== 'boolean') S.settings.autoRecap = true;
     if (!Array.isArray(S.assets)) S.assets = [];
     if (!Array.isArray(S.otherDebts)) S.otherDebts = [];
+    if (!Array.isArray(S.mortgages)) S.mortgages = [];
+    S.mortgages = S.mortgages.filter((x) => x && typeof x === 'object' && x.id);
+    for (const mo of S.mortgages) {
+      if (!Array.isArray(mo.lumpSums)) mo.lumpSums = [];
+      if (!['semi', 'monthly'].includes(mo.compounding)) mo.compounding = 'semi';
+      if (!Mortgage.PER[mo.frequency]) mo.frequency = 'monthly';
+      if (mo.prepayPct === undefined) mo.prepayPct = 0.15;
+      if (mo.prepayIncreasePct === undefined) mo.prepayIncreasePct = 0.15;
+      if (!['fixed', 'variable'].includes(mo.rateType)) mo.rateType = mo.compounding === 'monthly' ? 'variable' : 'fixed';
+      if (!['calendar', 'anniversary'].includes(mo.prepayYear)) mo.prepayYear = 'calendar';
+      mo.open = mo.open === true;
+    }
     if (typeof S.ui.showInsights !== 'boolean') S.ui.showInsights = true;
     S.settings.badge = !!S.settings.badge;
     if (![0, 1, 5, 15].includes(S.settings.autoLockMin)) S.settings.autoLockMin = 5;
@@ -1896,6 +2135,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     networth: '<path d="M3 20h18"/><path d="M6 16V11M10 16V7M14 16v-4M18 16V5"/>',
     insights: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
     palette: '<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
+    mortgage: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M12 11v7M14 12.5c-.3-.6-1-1-2-1-1.1 0-1.8.6-1.8 1.3 0 1.9 3.8 1 3.8 2.9 0 .8-.8 1.4-2 1.4-1 0-1.7-.4-2-1.1"/>',
     sort: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m13 16 4 4 4-4"/>',
   };
   const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -1903,7 +2143,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   /* ================= Navigation ================= */
   const VIEWS = [
     ['overview', 'Overview', 'home'], ['today', 'Today', 'today'], ['income', 'Income', 'income'], ['bills', 'Bills', 'bills'],
-    ['spending', 'Spending', 'spending'], ['debts', 'Debts', 'debts'], ['savings', 'Savings', 'savings'],
+    ['spending', 'Spending', 'spending'], ['debts', 'Debts', 'debts'], ['mortgage', 'Mortgage', 'mortgage'], ['savings', 'Savings', 'savings'],
     ['calendar', 'Bill Calendar', 'calendar'], ['networth', 'Net worth', 'networth'], ['insights', 'Insights', 'insights'], ['glance', 'Left to spend', 'today'], ['search', 'Search', 'search'], ['settings', 'Settings', 'settings'],
   ];
   const bottomTabs = () => S.ui.navTabs;
@@ -2030,6 +2270,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     S.months[ym] = { income: clone(src && src.income), bills: clone(src && src.bills).filter((b) => !b.irregId).map((b) => { delete b.irregPrev; return b; }), spending: clone(src && src.spending), debtActual: {}, saveActual: {}, extraActual: null };
     lastFilled = fillRecurring(ym);
     syncIrregular(ym);
+    mortBillsSync();
     save();
   }
   // Adds each yearly/irregular cost as a bill in the month it's due (once per due date, even if that bill is later deleted).
@@ -2087,6 +2328,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const budgetDebts = () => S.debts.filter(Calc.inBudget);
   const budgetIrreg = () => S.irregular.filter(Calc.inBudget);
   const offIrregIds = () => S.irregular.filter((it) => !Calc.inBudget(it)).map((it) => it.id);
+  // Mortgages switched off: their linked bill (mortId) is left out of every budget sum, like an unticked debt.
+  const offMortIds = () => S.mortgages.filter((x) => !Calc.inBudget(x)).map((x) => x.id);
+  const mortBillOff = (b) => !!(b && b.mortId && offMortIds().includes(b.mortId));
   function sims() {
     const ds = budgetDebts();
     return {
@@ -2099,7 +2343,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const m = M(); if (!m) return [];
     const da = m.debtActual || {};
     return [
-      ...m.bills.map((b) => ({ kind: 'bill', id: b.id, name: b.name, due: b.due, amount: b.planned, paid: !!b.paid, pay: b.pay, payCard: b.payCard })),
+      ...m.bills.filter((b) => !mortBillOff(b)).map((b) => ({ kind: 'bill', id: b.id, name: b.name, due: b.due, amount: b.planned, paid: !!b.paid, pay: b.pay, payCard: b.payCard })),
       ...budgetDebts().filter((d) => has(d.name)).map((d) => ({ kind: 'debt', id: d.id, name: `${d.name} (min payment)`, due: d.due, amount: d.minimum, paid: !!(da[d.id] && da[d.id].paid) })),
     ];
   }
@@ -2125,7 +2369,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const setAsideTotal = (ym = S.current) => { const by = ((S.months[ym] || {}).setAsideBy) || {}; return budgetIrreg().reduce((a, it) => a + Calc.setAsidePerMonth({ ...it, set: num(it.set) - num(by[it.id]) }, ym), 0); };
   const monthSummary = (ym = S.current) => {
     const m = S.months[ym], on = S.settings.irregInBudget && S.irregular.length > 0;
-    return Calc.summary(m, budgetDebts(), S.goals, S.settings.extraDebt, tracked(ym).total, { paidDebts: S.debts, ...(on ? { setAside: { planned: setAsideTotal(ym), actual: m.setAsideActual }, skipIrreg: true } : { offIrreg: offIrregIds() }) });
+    return Calc.summary(m, budgetDebts(), S.goals, S.settings.extraDebt, tracked(ym).total, { paidDebts: S.debts, offMort: offMortIds(), ...(on ? { setAside: { planned: setAsideTotal(ym), actual: m.setAsideActual }, skipIrreg: true } : { offIrreg: offIrregIds() }) });
   };
   const catState = (x, ym = S.current) => Calc.catProgress(x.planned, spentOf(x, ym), S.settings.warnAt, daysLeftIn(ym));
   const STATE_LABEL = { ok: 'On track', warn: 'Close to limit', over: 'Over limit' };
@@ -2323,7 +2567,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const nwNow = () => Calc.netWorth(S, assetValue);
   // Keeps this calendar month's snapshot up to date (past months stay as they were).
   function snapshotNetWorth() {
-    if (!S.assets.length && !S.otherDebts.length && !S.debts.length) return;
+    if (!S.assets.length && !S.otherDebts.length && !S.debts.length && !S.mortgages.length) return;
     const cur = nwNow(), ym = todayYm(), old = S.netWorth[ym];
     if (old && old.net === cur.net && old.assets === cur.assets && old.debts === cur.debts && JSON.stringify(old.items) === JSON.stringify(cur.items)) return;
     S.netWorth[ym] = cur; fillChanged = true;
@@ -2374,13 +2618,15 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <button class="btn primary add-btn" data-act="add" data-c="otherDebts">${icon('plus')} Add something I owe</button>
         <div class="totals"><div class="row between"><span class="label">Total</span><strong class="num">${money(cur.debts)}</strong></div></div>
         ${planDebts.length ? `<div class="card tap" data-act="go" data-v="debts"><strong>From your Debts page</strong>${planDebts.map((d) => `<div class="row between small" style="margin-top:6px"><span>${esc(d.name)}</span><span class="num">${money(d.balance)}</span></div>`).join('')}<div class="muted small" style="margin-top:6px">Counted automatically. Edit them on the Debts page.</div></div>` : ''}
+        ${S.mortgages.length ? `<div class="card tap" data-act="go" data-v="mortgage"><strong>From your Mortgage page</strong>${S.mortgages.map((mo) => `<div class="row between small" style="margin-top:6px"><span>${esc(mo.name)}${Calc.inBudget(mo) ? '' : ' <span class="chip offchip">Not in budget</span>'}</span><span class="num">${money(mo.balance)}</span></div>`).join('')}<div class="muted small" style="margin-top:6px">Always counted here, even when left out of the budget.</div></div>` : ''}
+        ${S.mortgages.length && mortDup().length ? `<div class="notice warn">${icon('warn')}<div>Your mortgage may be counted twice: it's on the Mortgage page and below. <button class="btn sm" data-act="go" data-v="mortgage">Fix it</button></div></div>` : ''}
         ${oweCards}
-        <p class="muted small">Add things owed that aren't in your payoff plan here, like a mortgage.</p>
+        <p class="muted small">Add things owed that aren't in your payoff plan here, like a loan from family. ${S.mortgages.length ? '' : 'For a mortgage, use the Mortgage page: it works out interest the Canadian way.'}</p>
       </div></div>
       <p class="muted small">Home and vehicle values are your own estimates. A snapshot is saved for each month whenever something changes, so you can see the trend.</p>`;
   }
   function netWorthCard() {
-    if (!S.assets.length && !S.otherDebts.length) return `<div class="card tap" data-act="go" data-v="networth"><strong>Net worth</strong><div class="muted small" style="margin-top:4px">Add what you own to see your whole picture ›</div></div>`;
+    if (!S.assets.length && !S.otherDebts.length && !S.mortgages.length) return `<div class="card tap" data-act="go" data-v="networth"><strong>Net worth</strong><div class="muted small" style="margin-top:4px">Add what you own to see your whole picture ›</div></div>`;
     const cur = nwNow();
     return `<div class="card tap" data-act="go" data-v="networth"><div class="row between"><strong>Net worth</strong><span class="num ${cur.net >= 0 ? 'good-t' : 'bad-t'}" style="font-weight:800">${money(cur.net)}</span></div><div class="muted small">Own ${money(cur.assets)} · Owe ${money(cur.debts)}</div></div>`;
   }
@@ -3064,7 +3310,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const at = (d) => `${ym}-${String(Math.min(d, dim)).padStart(2, '0')}`;
     for (const b of (m ? m.bills : [])) {
       if (onlyId && b.id !== onlyId) continue;
-      if (b.irregId) continue;
+      if (b.irregId || (mortBillOff(b) && !onlyId)) continue;
       if (!has(b.due)) { skipped.push(b.name); continue; }
       ev.push({ uid: `${b.id}@money-planner`, date: at(num(b.due)), summary: `Bill: ${b.name} (${money(b.planned)})`, description: `Planned amount: ${money(b.planned)}\nFrom Money Planner`, rrule: Ics.monthlyRule(num(b.due)), label: b.name, when: `Every month on the ${ordinal(b.due)}` });
     }
@@ -3076,6 +3322,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (!onlyId && S.settings.icsPaydays) for (const [k, d] of [['payday1', S.settings.payday1], ['payday2', S.settings.payday2]]) {
       if (!has(d)) continue;
       ev.push({ uid: `${k}@money-planner`, date: at(num(d)), summary: 'Payday', description: 'From Money Planner', rrule: Ics.monthlyRule(num(d)), label: 'Payday', when: `Every month on the ${ordinal(d)}` });
+    }
+    // Mortgage renewal: all-day event, reminders 120 and 30 days before (counts even when the mortgage is left out of the budget).
+    if (!onlyId || onlyId.startsWith('ren:')) for (const mo of S.mortgages) {
+      if (!mo.termEnd || (onlyId && onlyId !== 'ren:' + mo.id)) continue;
+      ev.push({ uid: `renew-${mo.id}@money-planner`, date: mo.termEnd, summary: `Mortgage renewal: ${mo.name}`, description: `Your mortgage term ends${mo.lender ? ` with ${mo.lender}` : ''}. Compare offers before you sign.\nFrom Money Planner`, alarms: [120, 30], label: `${mo.name} renewal`, when: `${dateLabel(mo.termEnd)}, reminders 120 and 30 days before` });
     }
     // calItems debt minimums too
     if (!onlyId) for (const d of budgetDebts().filter((x) => has(x.name) && has(x.due))) ev.push({ uid: `${d.id}@money-planner`, date: at(num(d.due)), summary: `Bill: ${d.name} minimum (${money(d.minimum)})`, description: `Minimum payment: ${money(d.minimum)}\nFrom Money Planner`, rrule: Ics.monthlyRule(num(d.due)), label: `${d.name} (min payment)`, when: `Every month on the ${ordinal(d.due)}` });
@@ -3130,13 +3381,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (!M()) return head('Bills', ymLabel(S.current)) + needMonth();
     const list = M().bills;
     // A yearly-cost bill that is unticked (left out) isn't counted when set-aside money isn't in the budget.
-    const offIds = S.settings.irregInBudget ? [] : offIrregIds(), billOff = (b) => !!(b.irregId && offIds.includes(b.irregId));
+    const offIds = S.settings.irregInBudget ? [] : offIrregIds(), billOff = (b) => !!(b.irregId && offIds.includes(b.irregId)) || mortBillOff(b);
     const tp = r2(list.filter((x) => !billOff(x)).reduce((a, x) => a + num(x.planned), 0)), ta = r2(list.filter((x) => !billOff(x)).reduce((a, x) => a + num(x.actual), 0));
     const mine = S.ui.billSort === 'mine' || reorderOn === 'bills';
     const sorted = mine ? list : [...list].sort((a, b) => (has(a.due) ? a.due : 99) - (has(b.due) ? b.due : 99));
     const cards = orderedCards('bills', sorted, (b, acts) => {
       const od = isOverdue(b.due, b.paid);
-      const pc = payChip(b) + (b.irregId ? `<span class="chip blue">${(() => { const it = S.irregular.find((x) => x.id === b.irregId); return it ? (+it.every === 12 ? 'Yearly' : EVERY(it.every)) : 'Yearly'; })()}</span>` : '') + (billOff(b) ? '<span class="chip offchip">Not in budget</span>' : '');
+      const pc = payChip(b) + (b.irregId ? `<span class="chip blue">${(() => { const it = S.irregular.find((x) => x.id === b.irregId); return it ? (+it.every === 12 ? 'Yearly' : EVERY(it.every)) : 'Yearly'; })()}</span>` : '') + (b.mortId && mortOf(b.mortId) ? '<span class="chip blue">Mortgage</span>' : '') + (billOff(b) ? '<span class="chip offchip">Not in budget</span>' : '');
       return `<div class="card"><div class="item"><div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}${byChip(b)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div>${pc ? `<div class="badges">${pc}</div>` : ''}</div>
         <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${reorderOn === 'bills' ? '' : benchLine(b)}${reorderOn === 'bills' || !has(b.due) ? acts : acts.replace('<div class="item-actions">', `<div class="item-actions"><button class="icon-btn" data-act="ics-one" data-id="${b.irregId ? 'irr:' + b.irregId : b.id}" aria-label="Add ${esc(b.name)} to calendar">${icon('calplus')} Calendar</button>`)}</div>`;
     });
@@ -3317,7 +3568,307 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <div class="compare">${methodCard('avalanche', A, 'Avalanche', 'Highest interest rate first. Usually the least interest.')}${methodCard('snowball', B, 'Snowball', 'Smallest balance first. Quick wins.')}${methodCard('custom', C, 'My order', 'Extra goes to debts in your list order, top first.')}</div>
         ${advice ? `<div class="notice info" style="margin-top:12px">${icon('info')}<div>${advice}</div></div>` : ''}
         <button class="btn block" data-act="schedule" style="margin-top:4px">${icon('table')} View month-by-month schedule</button>${sectionInsights('debts')}
-        <p class="muted small">Every month each debt gets its minimum payment and the rest of your debt budget goes to the first debt in the plan. When a debt is paid off, its payment rolls into the next one. Interest is figured monthly (rate ÷ 12). Schedules run up to 10 years.</p>` : '');
+        <p class="muted small">Every month each debt gets its minimum payment and the rest of your debt budget goes to the first debt in the plan. When a debt is paid off, its payment rolls into the next one. Interest is figured monthly (rate ÷ 12). Schedules run up to 10 years.</p>` : '') +
+      `<h2 style="margin-top:28px">Mortgage</h2>` + mortDebtsCard();
+  }
+
+  /* ---------- Mortgage (its own page; kept apart from the Debts payoff plan) ---------- */
+  let mortSel = null, mortAllYears = false;
+  const mortCalc = {}; // calculator inputs per mortgage while on the page (not saved until "Save as my plan")
+  const mortOf = (id) => S.mortgages.find((x) => x.id === id);
+  const curMort = () => mortOf(mortSel) || S.mortgages[0] || null;
+  const mortBills = (mo, ym = S.current) => ((S.months[ym] || {}).bills || []).filter((b) => b.mortId === mo.id);
+  const rateLine = (mo) => `${mo.rateType === 'variable' ? 'Variable' : 'Fixed'}, ${mo.open ? 'open' : 'closed'} · interest figured ${mo.compounding === 'monthly' ? 'monthly' : 'twice a year'}`;
+  let mortPenRate = {}; // comparison rate typed in the penalty estimate, per mortgage (not saved)
+  const MONTH_OPTS = MONTHS.map((l, i) => [String(i + 1), l]);
+  const ymd = () => Calc.dayKey(new Date());
+  const durLabel = (months) => { const y = Math.floor(months / 12), m = months % 12; return [y ? `${y} year${y > 1 ? 's' : ''}` : '', m ? `${m} month${m > 1 ? 's' : ''}` : ''].filter(Boolean).join(' ') || 'less than a month'; };
+  // Linked bills follow the mortgage: planned = monthly cost, in this calendar month and later (past months stay as they were).
+  function mortBillsSync() {
+    const t = todayYm();
+    for (const [ym, m] of Object.entries(S.months)) {
+      if (ym < t || !Array.isArray(m.bills)) continue;
+      for (const b of m.bills) { if (!b.mortId) continue; const mo = mortOf(b.mortId); if (!mo) { delete b.mortId; continue; } const c = Mortgage.monthlyCost(mo); if (c > 0 && !b.paid) b.planned = c; }
+    }
+  }
+  // Link a mortgage to a bill in the month being viewed and later months: billId = an existing bill, 'new' = make one, '' = unlink.
+  function mortLink(mo, billId) {
+    const months = Object.keys(S.months).filter((ym) => ym >= S.current);
+    for (const ym of months) for (const b of S.months[ym].bills || []) if (b.mortId === mo.id && b.id !== billId) delete b.mortId;
+    if (!billId) return;
+    const cost = Mortgage.monthlyCost(mo), due = mo.nextPayDate && mo.frequency === 'monthly' ? +mo.nextPayDate.slice(8, 10) : null;
+    if (billId === 'new') {
+      if (!M()) return;
+      const id = uid('b');
+      for (const ym of months) { const m = S.months[ym]; if (!Array.isArray(m.bills)) continue; m.bills.push({ id, name: mo.name || 'Mortgage', due, planned: cost, actual: null, paid: false, pay: 'debit', btype: null, mortId: mo.id }); }
+      return;
+    }
+    for (const ym of months) for (const b of S.months[ym].bills || []) if (b.id === billId) { b.mortId = mo.id; if (!b.paid && cost > 0) b.planned = cost; }
+  }
+  const mortHints = () => `<div class="card"><strong>Words to know</strong><ul class="help small" style="padding-left:18px;margin:6px 0 0">
+      <li><b>Amortization:</b> how long until the whole mortgage is paid off, often 25 years at the start.</li>
+      <li><b>Term:</b> how long your rate and conditions are locked in, often 5 years.</li>
+      <li><b>Renewal:</b> the end of the term, when you sign for a new rate (or switch lenders).</li>
+      <li><b>Prepayment limit:</b> the most extra you can pay each year without a penalty.</li>
+      <li><b>Fixed vs variable:</b> by law, fixed rates are figured twice a year; variable rates are usually figured monthly.</li>
+      <li><b>Mortgage insurance (CMHC):</b> needed with less than 20% down. The premium is usually added to the mortgage, so your balance already includes it.</li></ul></div>`;
+  const mortNote = () => `<p class="muted small">Estimates. Your lender's statement is the final word; payment dates and rounding can differ by a few dollars.</p>`;
+  const mortDup = () => S.otherDebts.filter((d) => d.type === 'Mortgage' || /mortgage/i.test(String(d.name || '')));
+  function calcIn(mo) {
+    if (!mortCalc[mo.id]) { const p = mo.plan || {}; mortCalc[mo.id] = { extra: p.extra ?? null, oneDate: p.oneDate || '', oneAmt: p.oneAmt ?? null, yMonth: String(p.yMonth || 6), yAmt: p.yAmt ?? null }; }
+    return mortCalc[mo.id];
+  }
+  const extrasOf = (c) => ({ extraPerPayment: c.extra, oneTime: has(c.oneAmt) ? { date: c.oneDate || null, amount: c.oneAmt } : null, yearly: has(c.yAmt) ? { month: +c.yMonth, amount: c.yAmt } : null });
+  function mortResultsHtml(mo) {
+    const c = calcIn(mo), cmp = Mortgage.compare(mo, extrasOf(c));
+    if (cmp.error) return '';
+    const { base: A, withExtra: B } = cmp, any = B.totals.extra > 0;
+    const pay = (s) => (s.totals.payoffDate ? dateLabel(s.totals.payoffDate) : 'Over 50 years');
+    const ren = cmp.balanceAtRenewal;
+    const row = (k, a, b) => `<tr><th scope="row">${k}</th><td class="num">${a}</td><td class="num">${b}</td></tr>`;
+    const notes = cmp.notes.map((n) => n.kind === 'per' ? `Extra per payment is limited to ${money(n.allowed)} (your payment increase limit), so ${money(n.allowed)} was used instead of ${money(n.asked)}.` : `The ${n.kind === 'one' ? 'one-time' : 'yearly'} lump sum in ${n.year} was cut to ${money(n.allowed)} to stay inside your yearly limit of ${money(n.limit)}.`);
+    const yrs = Mortgage.byYear(A), yb = new Map(Mortgage.byYear(B).map((g) => [g.year, g.balance]));
+    const chart = any ? lineChart([
+      { name: 'Without extra', color: 'var(--c2)', values: [A.startBalance, ...yrs.map((g) => g.balance)], dash: true },
+      { name: 'With extra', color: 'var(--c1)', values: [B.startBalance, ...yrs.map((g) => (yb.has(g.year) ? yb.get(g.year) : 0))], bold: true },
+    ], ['Now', ...yrs.map((g) => g.year)], { label: 'Balance without and with extra payments' }) : '';
+    return `<table class="mcompare"><thead><tr><th></th><th scope="col">Without extra</th><th scope="col">With extra</th></tr></thead><tbody>
+        ${row('Paid off', pay(A), pay(B))}${row('Total interest', money(A.totals.interest), money(B.totals.interest))}${ren ? row(`Balance at renewal (${dateLabel(mo.termEnd)})`, money(ren.base), money(ren.withExtra)) : ''}</tbody></table>
+      ${any ? (cmp.interestSaved > 0 ? `<div class="notice good" role="status">${icon('check')}<div><b>You save ${money(cmp.interestSaved)}</b>${cmp.timeSaved > 0 ? ` and finish ${durLabel(cmp.timeSaved)} sooner` : ''}.</div></div>` : '') : '<p class="muted small" style="margin:8px 0 0">Type an extra amount above to see the difference.</p>'}
+      ${notes.length ? `<div class="notice warn">${icon('warn')}<div>${notes.map(esc).join('<br>')}</div></div>` : ''}
+      ${chart ? `<div style="margin-top:8px">${chart}</div>` : ''}`;
+  }
+  function vMortgage() {
+    const hd = head('Mortgage', 'Your home loan, worked out the Canadian way');
+    if (!S.mortgages.length) return hd + `<div class="card hero"><div class="label">No mortgage yet</div><p style="margin:8px 0 14px">Add your mortgage to see where each payment goes, when you renew, and what extra payments would save. It's kept apart from your other debts.</p><button class="btn primary big block" data-act="mort-add">${icon('plus')} Add my mortgage</button></div>` + mortHints() + mortNote();
+    const mo = curMort(); mortSel = mo.id;
+    const sch = Mortgage.schedule(mo), off = !Calc.inBudget(mo), today = ymd();
+    const pick = S.mortgages.length > 1 ? `<div class="seg" role="group" aria-label="Pick a mortgage" style="margin-bottom:12px">${S.mortgages.map((x) => `<button data-act="mort-sel" data-id="${esc(x.id)}" aria-pressed="${x.id === mo.id}">${esc(x.name)}</button>`).join('')}</div>` : '';
+    const ren = Mortgage.renewal(mo.termEnd, today);
+    const renNote = !ren ? '' : ren.level === 'past' ? `<div class="notice bad">${icon('warn')}<div><b>Renewal date has passed.</b> Update the renewal date and rate from your new mortgage papers.</div></div>`
+      : ren.level === 'red' ? `<div class="notice bad">${icon('warn')}<div><b>Renewal in ${ren.days} day${ren.days === 1 ? '' : 's'}.</b> Your lender must send the renewal offer at least 21 days before. Sign it or compare offers now so you don't roll into a higher rate.</div></div>`
+      : ren.level === 'amber' ? `<div class="notice warn">${icon('warn')}<div><b>Renewal coming up</b> on ${dateLabel(mo.termEnd)}. Most lenders send an offer about 120 days ahead (federally regulated lenders must send it at least 21 days before). At renewal you can pay down any amount or switch lenders with no penalty, and a straight switch needs no new stress test.</div></div>` : '';
+    const linked = mortBills(mo), cost = Mortgage.monthlyCost(mo);
+    const budgetText = off ? 'Left out of Overview, Bills totals, the Bill Calendar and the calendar file. Still counted in Net worth.'
+      : !M() ? `Start ${ymLabel(S.current)} to link it to a bill.`
+      : linked.length ? `${money(cost)} a month is counted through the bill <b>${esc(linked[0].name)}</b>.` : `Not linked to a bill yet, so it isn't in your monthly numbers. Link it below.`;
+    const budgetRow = `<div class="setting" style="padding:10px 0 0;border-top:1px solid var(--line);margin-top:12px"><div class="grow"><div class="k">Count in my budget</div><div class="v small">${budgetText}</div></div>
+      <span class="switch"><input type="checkbox" data-act="mort-inbudget" data-id="${esc(mo.id)}" ${off ? '' : 'checked'} aria-label="Count ${esc(mo.name)} in my budget"><span></span></span></div>`;
+    const head2 = `<div class="row between"><div><div class="label">${esc(mo.name)}${mo.lender ? ` · ${esc(mo.lender)}` : ''}</div>${off ? '<span class="chip offchip">Not in budget</span>' : ''}</div><button class="icon-btn" data-act="mort-edit" data-id="${esc(mo.id)}">${icon('edit')} Edit</button></div>`;
+    if (sch.error) {
+      return hd + pick + `<div class="card hero ${off ? 'off' : ''}">${head2}<div class="big num">${money(mo.balance)}</div>${budgetRow}</div>
+        <div class="notice bad">${icon('warn')}<div>${sch.trigger ? `<b>Trigger rate reached.</b> At ${pct(mo.rate)} your payment of ${money(sch.payment)} no longer covers the interest. With a variable rate and fixed payments, your lender will raise the payment or contact you. It needs to be at least ${money(sch.minPayment)}. Update the payment from your lender's notice.` : `<b>The payment doesn't cover the interest.</b> A payment of ${money(sch.payment)} is less than the interest each period. It needs to be at least ${money(sch.minPayment)}. Check the payment, rate and balance against your statement.`}</div></div>` + mortHints() + mortNote();
+    }
+    const tot = sch.totals, first = sch.rows[0];
+    const left = tot.payoffDate ? Mortgage.monthsBetween(today, tot.payoffDate) : null;
+    const summary = `<div class="card hero ${off ? 'off' : ''}">${head2}
+      <div class="big num">${money(mo.balance)}</div><div class="muted small">balance owing</div>
+      <div class="mgrid">
+        <div><div class="k">Rate</div><div class="v">${pct(mo.rate)}</div><div class="muted small">${rateLine(mo)}</div></div>
+        <div><div class="k">Payment</div><div class="v num">${money(sch.payment)}</div><div class="muted small">${Mortgage.FREQ_NAME[mo.frequency]}${has(mo.payment) ? '' : ' (worked out)'}</div></div>
+        <div><div class="k">Paid off</div><div class="v">${tot.payoffDate ? dateLabel(tot.payoffDate) : 'Over 50 years'}</div><div class="muted small">${left !== null ? `in about ${durLabel(left)}` : ''}</div></div>
+        <div><div class="k">Interest left to pay</div><div class="v num">${money(tot.interest)}</div><div class="muted small">if nothing changes</div></div>
+        <div><div class="k">Renewal</div><div class="v">${mo.termEnd ? dateLabel(mo.termEnd) : '—'}</div><div class="muted small">${ren ? (ren.days >= 0 ? `in ${ren.months ? durLabel(ren.months) : `${ren.days} days`}` : 'passed') : 'Add it with Edit'}</div></div>
+        <div><div class="k">Monthly cost</div><div class="v num">${money(cost)}</div><div class="muted small">payment × ${sch.n} ÷ 12</div></div>
+      </div>${budgetRow}</div>`;
+    const ip = first.payment ? Math.round((first.interest / first.payment) * 100) : 0;
+    const years = Mortgage.byYear(sch), shown = mortAllYears ? years : years.slice(0, 5);
+    const split = `<div class="card"><strong>Where each payment goes</strong>
+      <div class="muted small" style="margin-top:2px">Next payment, ${dateLabel(first.date)}: ${money(first.payment)}</div>
+      <div class="msplit" role="img" aria-label="${ip}% interest, ${100 - ip}% principal"><span class="i" style="width:${ip}%"></span><span class="p" style="width:${100 - ip}%"></span></div>
+      <div class="row between small"><span><span class="dot" style="background:var(--bad)"></span>Interest ${money(first.interest)} (${ip}%)</span><span><span class="dot" style="background:var(--good)"></span>Principal ${money(first.principal)} (${100 - ip}%)</span></div>
+      <p class="muted small">Interest is what the bank charges. Principal is what lowers your balance. Early on most of each payment is interest; it shifts over time.</p>
+      <div class="table-scroll"><table class="sched myears"><thead><tr><th>Year</th><th>Paid</th><th>Interest</th><th>Principal</th><th>Balance at year end</th></tr></thead><tbody>
+      ${shown.map((g) => `<tr data-act="mort-year" data-y="${g.year}" class="tap"><td>${g.year} <span class="muted small">(${g.rows.length})</span></td><td>${money(g.paid)}</td><td>${money(g.interest)}</td><td>${money(g.principal)}</td><td>${money(g.balance)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="row wrap" style="gap:8px;margin-top:8px">${years.length > 5 ? `<button class="btn sm" data-act="mort-years">${mortAllYears ? 'Show first 5 years' : `Show all ${years.length} years`}</button>` : ''}<span class="muted small">Tap a year to see every payment.</span></div></div>`;
+    const c = calcIn(mo), plan = mo.plan;
+    const calc = `<div class="card"><strong>Extra payment calculator</strong><p class="muted small" style="margin:2px 0 10px">Try extra payments and see what they save. Nothing changes until you tap Save as my plan.</p>
+      <div class="field"><label for="mcExtra">Extra on every payment</label><div class="prefix"><span>$</span><input type="text" id="mcExtra" inputmode="decimal" data-mc="extra" value="${has(c.extra) ? esc(c.extra) : ''}" placeholder="0.00" autocomplete="off"></div></div>
+      <div class="grid-2 tight"><div class="field"><label for="mcOneAmt">One-time lump sum</label><div class="prefix"><span>$</span><input type="text" id="mcOneAmt" inputmode="decimal" data-mc="oneAmt" value="${has(c.oneAmt) ? esc(c.oneAmt) : ''}" placeholder="0.00" autocomplete="off"></div></div>
+        <div class="field"><label for="mcOneDate">On</label><input type="date" id="mcOneDate" data-mc="oneDate" value="${esc(c.oneDate)}"></div></div>
+      <div class="grid-2 tight"><div class="field"><label for="mcYAmt">Lump sum every year</label><div class="prefix"><span>$</span><input type="text" id="mcYAmt" inputmode="decimal" data-mc="yAmt" value="${has(c.yAmt) ? esc(c.yAmt) : ''}" placeholder="0.00" autocomplete="off"></div></div>
+        <div class="field"><label for="mcYMonth">In</label><select id="mcYMonth" data-mc="yMonth">${MONTH_OPTS.map(([v, l]) => `<option value="${v}" ${v === c.yMonth ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+      <div id="mortRes" aria-live="polite">${mortResultsHtml(mo)}</div>
+      <div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn primary" data-act="mort-plan-save">${icon('check')} Save as my plan</button>${plan ? `<button class="btn" data-act="mort-plan-clear">Clear my plan</button>` : ''}</div>
+      ${plan ? `<p class="muted small" style="margin-bottom:0">My plan: ${[has(plan.extra) && num(plan.extra) ? `${money(plan.extra)} extra each payment` : '', has(plan.oneAmt) && num(plan.oneAmt) ? `${money(plan.oneAmt)} once${plan.oneDate ? ` on ${dateLabel(plan.oneDate)}` : ''}` : '', has(plan.yAmt) && num(plan.yAmt) ? `${money(plan.yAmt)} every ${MONTHS[(+plan.yMonth || 1) - 1]}` : ''].filter(Boolean).join(', ') || 'no extra'}.</p>` : ''}</div>`;
+    const room = Mortgage.roomThisYear(mo, today), lumps = (mo.lumpSums || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+    const lump = `<div class="card"><div class="row between"><strong>Lump-sum payments</strong><button class="btn sm primary" data-act="mort-lump">${icon('plus')} Log a payment</button></div>
+      ${mo.open ? '<div class="muted small" style="margin-top:4px">Open mortgage: pay any amount, any time, with no penalty.</div>' : ''}${room ? `<div class="muted small" style="margin-top:4px">${mo.prepayYear === 'anniversary' && mo.termStart ? `Mortgage year ${dateLabel(room.span.from)} to ${dateLabel(room.span.to)}:` : `${room.span.from.slice(0, 4)}:`} limit ${money(room.limit)} · used ${money(room.used)} · <b>${money(room.left)} left</b></div><div class="bar blue" role="img" aria-label="${room.limit ? Math.round((room.used / room.limit) * 100) : 0}% of this year's limit used"><span style="width:${room.limit ? Math.min(100, (room.used / room.limit) * 100) : 0}%"></span></div>` : ''}
+      ${lumps.length ? lumps.slice(0, 6).map((l) => `<div class="row between small" style="margin-top:6px"><span>${dateLabel(l.date)}</span><span class="num">${money(l.amount)}</span></div>`).join('') : '<p class="muted small" style="margin:6px 0 0">When you make a lump-sum payment, log it here. It lowers your balance.</p>'}</div>`;
+    const home = mo.homeAssetId && S.assets.find((a) => a.id === mo.homeAssetId);
+    const hv = home ? num(assetValue(home)) : 0, eq = r2(hv - num(mo.balance)), eqp = hv > 0 ? Math.round((eq / hv) * 100) : 0;
+    const dup = mortDup();
+    const equity = `<div class="card"><div class="row between"><strong>Home equity</strong>${home ? `<button class="icon-btn" data-act="edit" data-c="assets" data-id="${esc(home.id)}">${icon('edit')} Home value</button>` : ''}</div>
+      ${home ? `<div class="row between" style="margin-top:6px"><span>Home value (${esc(home.name)})</span><span class="num">${money(hv)}</span></div><div class="row between"><span>Mortgage balance</span><span class="num">− ${money(mo.balance)}</span></div>
+        <div class="row between" style="font-weight:750;margin-top:4px"><span>Equity</span><span class="num ${eq >= 0 ? 'good-t' : 'bad-t'}">${money(eq)} (${eqp}%)</span></div><div class="bar" role="img" aria-label="${eqp}% equity"><span style="width:${Math.max(0, Math.min(100, eqp))}%"></span></div>
+        <p class="muted small" style="margin-bottom:0">Equity is the part of your home you own outright. ${home.updated ? `Home value updated ${dateLabel(home.updated)}.` : ''}</p>`
+      : `<p class="muted small" style="margin:6px 0 10px">Link your home's value to see how much of it you own.</p><button class="btn" data-act="mort-home">${icon('plus')} Link my home value</button>`}
+      ${dup.length ? `<div class="notice warn" style="margin-top:10px">${icon('warn')}<div><b>Counted twice in Net worth?</b> ${dup.map((d) => `"${esc(d.name)}"`).join(', ')} is also under What I owe. Your mortgage is counted from this page now.<div style="margin-top:8px">${dup.map((d) => `<button class="btn sm" data-act="mort-dup" data-id="${esc(d.id)}">Remove "${esc(d.name)}" from What I owe</button>`).join(' ')}</div></div></div>` : ''}</div>`;
+    const bills = M() ? M().bills.filter((b) => !b.irregId) : [];
+    const link = `<div class="card"><strong>In my budget</strong>
+      ${!M() ? `<p class="muted small">Start ${ymLabel(S.current)} first, then link the mortgage to a bill.</p>`
+        : linked.length ? `<div class="row between" style="margin-top:6px"><span>Bill: <b>${esc(linked[0].name)}</b>${has(linked[0].due) ? ` · due on the ${ordinal(linked[0].due)}` : ''}</span><span class="num">${money(linked[0].planned)}</span></div>
+          <p class="muted small">The bill's planned amount follows the mortgage payment. ${off ? 'Right now it is left out of your totals.' : ''}</p><div class="row wrap" style="gap:8px"><button class="btn sm" data-act="mort-link">Change</button><button class="btn sm" data-act="go" data-v="bills">Go to Bills</button></div>`
+        : `<p class="muted small" style="margin:6px 0 10px">Link it to a bill so ${money(cost)} a month counts in your plan.${bills.some((b) => /mortgage/i.test(b.name || '')) ? ' You already have a bill that looks like your mortgage.' : ''}</p><button class="btn" data-act="mort-link">${icon('plus')} Link to a bill</button>`}
+      <div class="row wrap" style="gap:8px;margin-top:10px">${mo.termEnd ? `<button class="btn sm" data-act="ics-one" data-id="ren:${esc(mo.id)}">${icon('calplus')} Add renewal to my calendar</button>` : ''}</div></div>`;
+    const pen = `<div class="card"><strong>Cost to break my mortgage</strong><p class="muted small" style="margin:2px 0 8px">If you sell, refinance or pay it off before the renewal date. An estimate only.</p>
+      ${mo.open || mo.rateType === 'variable' ? '' : `<div class="field"><label for="mpRate">Lender's rate today for a term about as long as you have left</label><div class="prefix suffix"><span>%</span><input type="text" id="mpRate" inputmode="decimal" data-pen="1" value="${has(mortPenRate[mo.id]) ? +(mortPenRate[mo.id] * 100).toFixed(4) : ''}" placeholder="e.g. 4.29" autocomplete="off"></div><div class="hint">Used for the interest rate differential. Check your lender's website or ask.</div></div>`}
+      <div id="mortPen" aria-live="polite">${mortPenHtml(mo)}</div></div>`;
+    return hd + pick + renNote + summary +
+      (Mortgage.amortLeft(mo) > 360 ? `<div class="notice info">${icon('info')}<div>Amortization over 30 years is unusual in Canada today (insured mortgages: 25 years, or 30 for first-time buyers and new builds). Check it against your statement.</div></div>` : '') +
+      (sch.capped50 ? `<div class="notice warn">${icon('warn')}<div>At this payment it would take over 50 years to pay off. Check the payment and rate.</div></div>` : '') +
+      `<div class="grid-2"><div>${split}${lump}</div><div>${calc}${equity}${link}${pen}</div></div>` + mortHints() + mortNote() +
+      `<button class="btn block" data-act="mort-add" style="margin-top:8px">${icon('plus')} Add another mortgage</button>`;
+  }
+  function showMortYear(y) {
+    const mo = curMort(); if (!mo) return;
+    const g = Mortgage.byYear(Mortgage.schedule(mo)).find((x) => x.year === y); if (!g) return;
+    openSheet(`${sheetHead(`${esc(mo.name)}: ${y}`)}<div class="table-scroll"><table class="sched"><thead><tr><th>Date</th><th>Payment</th><th>Interest</th><th>Principal</th><th>Extra</th><th>Balance</th></tr></thead><tbody>
+      ${g.rows.map((r) => `<tr><td>${dateLabel(r.date)}</td><td>${money(r.payment)}</td><td>${money(r.interest)}</td><td>${money(r.principal)}</td><td>${r.extra ? money(r.extra) : '—'}</td><td>${money(r.balance)}</td></tr>`).join('')}</tbody></table></div>${mortNote()}`, true);
+  }
+  function mortForm(id) {
+    const mo = id ? mortOf(id) : null;
+    const homes = S.assets.filter((a) => a.type === 'Home');
+    const bills = M() ? M().bills.filter((b) => !b.irregId) : [];
+    const linked = mo ? mortBills(mo)[0] : null;
+    const guess = bills.find((b) => /mortgage/i.test(b.name || '') && !b.mortId);
+    const fields = [
+      { k: 'name', label: 'Name', type: 'text', req: true, ph: 'e.g. House mortgage' },
+      { k: 'lender', label: 'Lender (optional)', type: 'text', ph: 'e.g. bank or credit union' },
+      { k: 'balance', label: 'Balance owing today', type: 'money', req: true, hint: 'From your latest statement or online banking.' },
+      { k: 'rate', label: 'Interest rate', type: 'percent', req: true, ph: 'e.g. 4.89' },
+      { k: 'rateType', label: 'Rate type', type: 'select', options: [['fixed', 'Fixed rate'], ['variable', 'Variable rate']] },
+      { k: 'compounding', label: 'How interest is figured', type: 'select', options: [['semi', 'Twice a year (the rule for fixed rates)'], ['monthly', 'Monthly (most variable rates)']], hint: 'Your mortgage papers say "compounded semi-annually" or "monthly".' },
+      { k: 'open', label: 'Open mortgage', type: 'toggle', hint: 'Open = pay it off any time with no penalty. Most mortgages are closed.' },
+      { k: 'frequency', label: 'How often you pay', type: 'select', options: Object.entries(Mortgage.FREQ_NAME) },
+      { k: 'payment', label: 'Payment amount', type: 'money', hint: 'Each payment, from your statement. Leave blank to work it out from the amortization left.' },
+      { k: 'nextPayDate', label: 'Next payment date', type: 'date', req: true },
+      { k: 'amortYears', label: 'Amortization left: years', type: 'int', hint: 'Amortization = how long until the whole mortgage is paid off. Your statement shows it. New insured mortgages: 25 years max (30 for first-time buyers and new builds).' },
+      { k: 'amortMonths', label: 'Amortization left: extra months', type: 'int', ph: '0 to 11' },
+      { k: 'termStart', label: 'Term start date (optional)', type: 'date', hint: 'When this term began. Used for the mortgage-year prepayment limit and the penalty estimate.' },
+      { k: 'termEnd', label: 'Renewal date (end of term)', type: 'date', hint: 'Term = how long your rate is locked in, often 5 years. Renewal = when it ends and you sign for a new rate.' },
+      { section: 'Prepayment limits' },
+      { k: 'original', label: 'Original mortgage amount (optional)', type: 'money', hint: "Yearly lump-sum limits are usually a % of this. If blank, today's balance is used." },
+      { k: 'prepayPct', label: 'Yearly lump-sum limit', type: 'percent', hint: 'Prepayment limit = the most extra you can pay each year without a penalty. 15% is common; check your papers.' },
+      { k: 'prepayIncreasePct', label: 'Payment increase limit', type: 'percent', hint: 'How much you may raise each regular payment, often 10% to 100%.' },
+      { k: 'prepayYear', label: 'The yearly limit starts over', type: 'select', options: [['calendar', 'Every January 1'], ['anniversary', 'On my mortgage anniversary (term start date)']], hint: 'Lenders differ; your papers say which. Unused room usually does not carry over.' },
+      { section: 'Budget and net worth' },
+      { k: '_inb', label: 'Count in my budget', type: 'toggle', hint: 'Off = left out of Overview, Bills totals, the Bill Calendar and the calendar file. It still counts in Net worth.' },
+    ];
+    if (M()) fields.push({ k: '_bill', label: `Monthly bill (${ymLabel(S.current)} on)`, type: 'select', options: [...(linked ? [] : [['new', 'Make a new bill for it']]), ...bills.map((b) => [b.id, `Use my bill "${esc(b.name)}"`]), ['', "Don't link to a bill"]], hint: "The bill's planned amount follows the mortgage: payment × payments a year ÷ 12." });
+    fields.push({ k: 'homeAssetId', label: 'Home value (for equity)', type: 'select', options: [['', 'Not linked'], ...homes.map((a) => [a.id, `${esc(a.name)} (${money(assetValue(a))})`]), ['_new', 'Add my home value']] },
+      { k: '_homeValue', label: "Home's value today (your estimate)", type: 'money', showIf: 'homeAssetId=_new' });
+    const values = mo ? { ...mo } : { name: 'Mortgage', rateType: 'fixed', compounding: 'semi', frequency: 'monthly', prepayPct: 0.15, prepayIncreasePct: 0.15, prepayYear: 'calendar', open: false };
+    values._inb = mo ? Calc.inBudget(mo) : true;
+    values._bill = linked ? linked.id : guess ? guess.id : 'new';
+    values.homeAssetId = mo && mo.homeAssetId && homes.some((a) => a.id === mo.homeAssetId) ? mo.homeAssetId : !mo && homes.length === 1 ? homes[0].id : '';
+    openForm({
+      title: mo ? 'Edit mortgage' : 'Add my mortgage', fields, values, saveLabel: mo ? 'Save' : 'Add', undoLabel: mo ? 'Edit' : 'Add',
+      onSave: (out) => {
+        if (!has(out.payment) && !(num(out.amortYears) * 12 + num(out.amortMonths) > 0)) return 'payment|Enter the payment, or the amortization left so it can be worked out.';
+        if (has(out.amortMonths) && out.amortMonths > 11) return 'amortMonths|Use 0 to 11 here; put whole years above.';
+        if (out.prepayYear === 'anniversary' && !out.termStart) return 'termStart|Add the term start date so the anniversary is known.';
+        if (out.termStart && out.termEnd && out.termStart >= out.termEnd) return 'termEnd|The renewal date must be after the term start.';
+        const ex = {}; Object.keys(out).forEach((k) => { if (k.startsWith('_')) { ex[k] = out[k]; delete out[k]; } });
+        const test = Mortgage.schedule({ ...(mo || {}), ...out });
+        if (test.error) return `payment|That payment doesn't cover the interest. It needs to be at least ${money(test.minPayment)}.`;
+        let target = mo;
+        if (mo) Object.assign(mo, out); else { target = { id: uid('mg'), lumpSums: [], plan: null, ...out }; S.mortgages.push(target); }
+        if (ex._inb) delete target.off; else target.off = true;
+        if (target.homeAssetId === '_new') { const a = { id: uid('a'), name: 'Home', type: 'Home', value: has(ex._homeValue) ? ex._homeValue : 0, goalId: null, updated: ymd() }; S.assets.push(a); target.homeAssetId = a.id; }
+        target.homeAssetId = target.homeAssetId || null;
+        if ('_bill' in ex) mortLink(target, ex._bill);
+        mortBillsSync();
+        mortSel = target.id; delete mortCalc[target.id];
+        toast(mo ? 'Saved' : `Added ${target.name}`, { undo: true });
+      },
+      onDelete: mo ? () => confirmBox('Delete mortgage?', `Delete <b>${esc(mo.name)}</b>? Its bill stays in Bills (unlinked). You can undo this right after.`, 'Delete', () => {
+        withUndo('Delete', () => { S.mortgages.splice(S.mortgages.indexOf(mo), 1); for (const m of Object.values(S.months)) for (const b of m.bills || []) if (b.mortId === mo.id) delete b.mortId; });
+        mortSel = null; save(); render(); toast(`Deleted ${mo.name}`, { undo: true });
+      }) : null,
+    });
+    const f = sheetOpen && sheetOpen.querySelector('#theForm');
+    if (f && f.elements.rateType) f.elements.rateType.addEventListener('change', (e) => { f.elements.compounding.value = e.target.value === 'variable' ? 'monthly' : 'semi'; });
+  }
+  // Cost to break the mortgage (estimate only).
+  function mortPenHtml(mo) {
+    const r = Mortgage.penalty(mo, mortPenRate[mo.id] ?? null, ymd());
+    if (r.rule === 'open') return '<p class="small" style="margin:8px 0 0"><b>No penalty:</b> an open mortgage can be paid off any time.</p>';
+    if (!mo.termEnd) return '<p class="muted small" style="margin:8px 0 0">Add your renewal date (Edit) to estimate this.</p>';
+    const line = (k, v, b) => `<div class="row between small" style="margin-top:6px${b ? ';font-weight:750' : ''}"><span>${k}</span><span class="num">${v}</span></div>`;
+    const why = { variable: 'Variable rate: usually 3 months\' interest.', s10: 'Your term is over 5 years and 5 years have passed, so the Interest Act limits it to 3 months\' interest.', ird: 'Fixed rate: the higher of the two. Here that is the interest rate differential.', three: 'Fixed rate: the higher of the two. Here that is 3 months\' interest.', 'need-rate': 'Fixed rate: the higher of the two. Type the comparison rate above to see the interest rate differential.' }[r.rule];
+    return line(`Months left in your term`, r.monthsLeft) + line(`3 months' interest`, money(r.three)) + (mo.rateType === 'variable' || r.rule === 's10' ? '' : line('Interest rate differential', r.ird === null ? '—' : money(r.ird))) +
+      line('Estimated penalty', r.estimate === null ? '—' : money(r.estimate), true) + `<p class="muted small" style="margin:6px 0 0">${why} Lenders work this out differently (big banks often use the posted rate, which can make it higher) and may add a fee. Ask your lender for the exact amount. No penalty at renewal.</p>`;
+  }
+  let mpT = null;
+  function mortPenInput(el) {
+    const mo = curMort(); if (!mo) return;
+    const v = parsePct(el.value); mortPenRate[mo.id] = v === null || Number.isNaN(v) ? null : v;
+    clearTimeout(mpT); mpT = setTimeout(() => { const box = document.getElementById('mortPen'); if (box) box.innerHTML = mortPenHtml(mo); }, 200);
+  }
+  function mortLumpForm() {
+    const mo = curMort(); if (!mo) return;
+    const room = Mortgage.roomThisYear(mo, ymd());
+    openForm({
+      title: 'Log a lump-sum payment', saveLabel: 'Log it', undoLabel: 'Lump sum',
+      fields: [{ k: 'amount', label: 'Amount paid', type: 'money', req: true, hint: room ? `This prepayment year you can still pay ${money(room.left)} without a penalty.` : mo.open ? 'Open mortgage: no limit.' : '' }, { k: 'date', label: 'Date paid', type: 'date', req: true }],
+      values: { date: ymd() },
+      onSave: (out) => {
+        if (!(num(out.amount) > 0)) return 'amount|Enter an amount above $0.';
+        if (num(out.amount) > num(mo.balance)) return `amount|That's more than the balance of ${money(mo.balance)}.`;
+        mo.lumpSums = mo.lumpSums || [];
+        mo.lumpSums.push({ id: uid('l'), date: out.date, amount: out.amount });
+        mo.balance = r2(num(mo.balance) - num(out.amount));
+        delete mortCalc[mo.id];
+        const r = Mortgage.roomThisYear(mo, out.date);
+        toast(r && r.used > r.limit ? `Logged. Note: that's over this prepayment year's limit (a penalty may apply) by ${money(r.used - r.limit)}.` : `Logged ${money(out.amount)}. Balance now ${money(mo.balance)}`, { undo: true });
+      },
+    });
+  }
+  function mortLinkForm() {
+    const mo = curMort(); if (!mo || !M()) return;
+    const linked = mortBills(mo)[0], bills = M().bills.filter((b) => !b.irregId);
+    openForm({
+      title: 'Link to a bill', saveLabel: 'Save', undoLabel: 'Link bill',
+      fields: [{ k: 'bill', label: `Bill (${ymLabel(S.current)} on)`, type: 'select', options: [...(linked ? [] : [['new', 'Make a new bill for it']]), ...bills.map((b) => [b.id, `Use my bill "${esc(b.name)}"`]), ['', "Don't link to a bill"]], hint: `Its planned amount becomes ${money(Mortgage.monthlyCost(mo))} a month and follows the mortgage from now on.` }],
+      values: { bill: linked ? linked.id : (bills.find((b) => /mortgage/i.test(b.name || '')) || {}).id || 'new' },
+      onSave: (out) => { mortLink(mo, out.bill); mortBillsSync(); toast(out.bill ? 'Linked' : 'Unlinked', { undo: true }); },
+    });
+  }
+  function mortHomeForm() {
+    const mo = curMort(); if (!mo) return;
+    const homes = S.assets.filter((a) => a.type === 'Home');
+    openForm({
+      title: 'Link my home value', saveLabel: 'Save', undoLabel: 'Home value',
+      fields: [{ k: 'home', label: 'Home', type: 'select', options: [...homes.map((a) => [a.id, `${esc(a.name)} (${money(assetValue(a))})`]), ['_new', 'Add my home value']] }, { k: 'value', label: "Home's value today (your estimate)", type: 'money', showIf: 'home=_new', hint: 'It is also added to What I own on the Net worth page.' }],
+      values: { home: homes[0] ? homes[0].id : '_new' },
+      onSave: (out) => {
+        if (out.home === '_new') { if (!has(out.value)) return 'value|Enter an estimate.'; const a = { id: uid('a'), name: 'Home', type: 'Home', value: out.value, goalId: null, updated: ymd() }; S.assets.push(a); mo.homeAssetId = a.id; }
+        else mo.homeAssetId = out.home;
+        toast('Home value linked', { undo: true });
+      },
+    });
+  }
+  function mortPlan(clear) {
+    const mo = curMort(); if (!mo) return;
+    const c = calcIn(mo);
+    withUndo('Plan', () => { mo.plan = clear ? null : { extra: has(c.extra) ? c.extra : null, oneDate: c.oneDate || null, oneAmt: has(c.oneAmt) ? c.oneAmt : null, yMonth: +c.yMonth || 6, yAmt: has(c.yAmt) ? c.yAmt : null }; });
+    if (clear) delete mortCalc[mo.id];
+    save(); render(); toast(clear ? 'Plan cleared' : 'Saved as my plan', { undo: true });
+  }
+  let mcT = null;
+  function mortCalcInput(el) {
+    const mo = curMort(); if (!mo) return;
+    const c = calcIn(mo), k = el.dataset.mc;
+    if (k === 'oneDate' || k === 'yMonth') c[k] = el.value;
+    else { const v = parseMoney(el.value); c[k] = v === null || Number.isNaN(v) || v < 0 ? null : v; }
+    clearTimeout(mcT);
+    mcT = setTimeout(() => { const box = document.getElementById('mortRes'); if (box) box.innerHTML = mortResultsHtml(mo); }, 200);
+  }
+  // Debts page: the mortgage lives on its own page.
+  function mortDebtsCard() {
+    if (!S.mortgages.length) return `<div class="card tap" data-act="go" data-v="mortgage"><div class="row between"><strong>${icon('mortgage')} Mortgage</strong><span class="muted">›</span></div><div class="muted small">Have a mortgage? Track it on its own page, worked out the Canadian way.</div></div>`;
+    return S.mortgages.map((mo) => { const off = !Calc.inBudget(mo), p = Mortgage.paymentOf(mo); return `<div class="card tap ${off ? 'off' : ''}" data-act="mort-open" data-id="${esc(mo.id)}"><div class="item"><div class="main"><div class="title">${esc(mo.name)}</div><div class="meta">${pct(mo.rate)} · ${money(p)} ${(Mortgage.FREQ_NAME[mo.frequency] || '').toLowerCase()}${mo.termEnd ? ` · renews ${dateLabel(mo.termEnd)}` : ''}</div><div class="badges">${off ? '<span class="chip offchip">Not in budget</span>' : '<span class="chip blue">Mortgage page ›</span>'}</div></div><div class="amt num">${money(mo.balance)}<span class="sub">balance</span></div></div></div>`; }).join('') + `<p class="muted small">Your mortgage is kept out of the payoff plans below. It has its own page with Canadian interest rules.</p>`;
   }
 
   const goalIcon = (g) => g.icon || (GOAL_IDEAS.find((i) => i.name.toLowerCase() === String(g.name || '').trim().toLowerCase()) || {}).icon || '🎯';
@@ -3671,7 +4222,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       income: () => moneyListView('income', 'Income', 'Money coming in this month', 'Income source', 'Add income', 'No income yet. Tap <b>+ Add income</b> to start.', true),
       bills: vBills,
       spending: () => moneyListView('spending', 'Spending', 'Everyday spending that changes month to month', 'Category', 'Add a spending category', 'No spending categories yet. Tap <b>+ Add a spending category</b>, for example Groceries or Eating out.'),
-      today: vToday, networth: vNetWorth, insights: vInsights, glance: vGlance, debts: vDebts, savings: vSavings, calendar: vCalendar, search: vSearch, settings: vSettings,
+      today: vToday, networth: vNetWorth, insights: vInsights, glance: vGlance, debts: vDebts, mortgage: vMortgage, savings: vSavings, calendar: vCalendar, search: vSearch, settings: vSettings,
     }[view];
     applyTheme();
     document.body.classList.toggle('glance-mode', view === 'glance');
@@ -3988,7 +4539,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
 
   // Checkmark: leave a debt / yearly cost out of the budget (off: true) or put it back (field removed, so old data stays the same).
   function toggleInBudget(coll, id) {
-    if (coll !== 'debts' && coll !== 'irregular') return;
+    if (coll !== 'debts' && coll !== 'irregular' && coll !== 'mortgages') return;
     const x = S[coll].find((y) => y.id === id); if (!x) return;
     const on = !Calc.inBudget(x);
     withUndo('Checkmark', () => { if (on) delete x.off; else x.off = true; });
@@ -4243,12 +4794,17 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     [['Avalanche', sm2.avalanche], ['Snowball', sm2.snowball], ['My order', sm2.custom]].forEach(([l, r]) => add(l, r.months === 'over' ? 'Over 10 years' : r.months, r.date ? ymLabel(r.date) : '', n(r.totalInterest), n(r.totalPaid)));
     add(''); add('SAVINGS GOALS', 'Target', 'Saved so far', 'Monthly', 'Interest %', 'Months to goal', 'Reach-by', 'Want it in (months)', 'Monthly needed');
     S.goals.forEach((g) => { const c = Calc.goal(g, S.current); add(g.name, n(g.target), n(g.saved), n(g.monthly), has(g.rate) ? +(g.rate * 100).toFixed(4) : '', c.status === 'add-monthly' ? 'Add monthly amount' : c.months ?? '', c.status === 'reached' ? 'Reached' : c.date ? ymLabel(c.date) : '', g.wantMonths ?? '', c.needed !== null ? n(c.needed) : ''); });
-    if (S.assets.length || S.otherDebts.length) {
+    if (S.mortgages.length) {
+      add(''); add('MORTGAGE', 'Balance', 'Rate %', 'Payment', 'How often', 'Monthly cost', 'Renewal', 'Paid off (estimate)', 'Interest left (estimate)', 'In budget');
+      S.mortgages.forEach((mo) => { const sc = Mortgage.schedule(mo); add(mo.name, n(mo.balance), has(mo.rate) ? +(mo.rate * 100).toFixed(4) : '', n(Mortgage.paymentOf(mo)), Mortgage.FREQ_NAME[mo.frequency], n(Mortgage.monthlyCost(mo)), mo.termEnd || '', sc.error ? 'Payment too low' : sc.totals.payoffDate || 'Over 50 years', sc.error ? '' : n(sc.totals.interest), Calc.inBudget(mo) ? 'Yes' : 'No'); });
+    }
+    if (S.assets.length || S.otherDebts.length || S.mortgages.length) {
       const nw = nwNow();
       add(''); add('NET WORTH', 'Type', 'Value');
       S.assets.forEach((a) => add(a.name, a.type || '', n(assetValue(a))));
       S.debts.filter((d) => num(d.balance) > 0).forEach((d) => add(d.name, 'Debt (payoff plan)', n(-num(d.balance))));
       S.otherDebts.forEach((d) => add(d.name, d.type || 'Owed', n(-num(d.balance))));
+      S.mortgages.forEach((d) => add(d.name, 'Mortgage', n(-num(d.balance))));
       add('Own', '', n(nw.assets)); add('Owe', '', n(nw.debts)); add('Net worth', '', n(nw.net));
       const ks = Object.keys(S.netWorth).sort();
       if (ks.length) { add(''); add('NET WORTH BY MONTH', 'Own', 'Owe', 'Net worth'); ks.forEach((k) => add(ymLabel(k), n(S.netWorth[k].assets), n(S.netWorth[k].debts), n(S.netWorth[k].net))); }
@@ -4328,6 +4884,19 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'navtab-move': navMove(t.dataset.v, t.dataset.dir); break;
       case 'navtab-reset': if (bottomTabs().join() === Calc.NAV_DEFAULT.join()) { toast('Already the default'); break; } setNavTabs(Calc.NAV_DEFAULT, 'Bottom bar reset'); drawNavSheet(); break;
       case 'inbudget': toggleInBudget(t.dataset.c, t.dataset.id); break;
+      case 'mort-inbudget': e.preventDefault(); toggleInBudget('mortgages', t.dataset.id); break;
+      case 'mort-add': mortForm(); break;
+      case 'mort-edit': mortForm(t.dataset.id); break;
+      case 'mort-sel': mortSel = t.dataset.id; render(); break;
+      case 'mort-open': mortSel = t.dataset.id; go('mortgage'); break;
+      case 'mort-lump': mortLumpForm(); break;
+      case 'mort-link': mortLinkForm(); break;
+      case 'mort-home': mortHomeForm(); break;
+      case 'mort-plan-save': mortPlan(false); break;
+      case 'mort-plan-clear': mortPlan(true); break;
+      case 'mort-years': mortAllYears = !mortAllYears; render(); break;
+      case 'mort-year': showMortYear(t.dataset.y); break;
+      case 'mort-dup': { const d = S.otherDebts.find((x) => x.id === t.dataset.id); if (!d) break; withUndo('Remove', () => { S.otherDebts.splice(S.otherDebts.indexOf(d), 1); }); save(); render(); toast(`Removed ${d.name} from What I owe`, { undo: true }); break; }
       case 'debt-new': debtEdit = 'new'; debtAddCount = 0; debtRun = []; render(); focusDebtForm(); break;
       case 'debt-another': saveInlineDebt(true); break;
       case 'debt-edit': debtEdit = t.dataset.id; reorderOn = null; render(); setTimeout(() => { const c = document.querySelector('.inline-edit'); if (c) c.scrollIntoView({ block: 'nearest' }); }, 0); break;
@@ -4419,6 +4988,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const list = [...form.querySelectorAll('input[type=text], input[type=date], select')], i = list.indexOf(e.target);
     if (i < list.length - 1) list[i + 1].focus(); else saveInlineDebt(true);
   });
+  // Mortgage calculator: results update as you type (the rest of the page is left alone so the keyboard stays up).
+  ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.dataset && e.target.dataset.mc) mortCalcInput(e.target); else if (e.target && e.target.dataset && e.target.dataset.pen) mortPenInput(e.target); }));
   document.addEventListener('input', (e) => {
     if (e.target.id === 'extraRange') { const b = document.getElementById('extraBox'); if (b) b.value = (+e.target.value).toFixed(2); extraPreview(+e.target.value); }
     else if (e.target.id === 'extraBox') { const v = parseMoney(e.target.value); if (has(v) && !Number.isNaN(v) && v >= 0) extraPreview(v); }

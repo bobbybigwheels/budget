@@ -1,0 +1,57 @@
+MONEY PLANNER 1.21.0 - WHAT'S NEW (Mortgage section)
+
+Before installing: in the app, Settings > Save a backup file. Your data
+carries over as is; nothing needs to be re-entered. The only thing added to
+your saved data is an empty mortgage list.
+
+WHAT CHANGED AND WHERE
+- New Mortgage page: More > Mortgage (you can also put it on the bottom bar
+  in Settings > Display > Bottom bar, or as a side button). The Debts page
+  has a Mortgage card at the bottom that opens it.
+- Interest is worked out the Canadian way: fixed rates compound twice a year
+  (variable rate option compounds monthly). Pay monthly, twice a month,
+  every 2 weeks, weekly, or accelerated.
+- Summary: balance, rate, payment, paid-off date, interest left, renewal
+  date. Amber "Renewal coming up" from 120 days before, red from 30 days.
+- "Count in my budget" switch (on the Mortgage page and in Edit). ON = the
+  linked bill counts in Bills and the Overview. OFF = left out of Overview,
+  Bills totals, the Bill Calendar and the calendar file; the bill shows
+  "Not in budget". The balance still counts in Net worth (same as the debt
+  checkmarks in 1.20.0). Flip it back on and everything returns.
+- Budget link: the mortgage links to a bill (an existing one like
+  "Mortgage payment", or a new one). The bill's planned amount follows the
+  mortgage: payment x payments a year / 12.
+- Where each payment goes: interest vs principal bar for the next payment,
+  and a year-by-year table. Tap a year to see every payment.
+- Extra payment calculator: extra every payment, a one-time lump sum and a
+  yearly lump sum. Shows paid-off date, total interest and balance at
+  renewal, without vs with, plus a chart. Lump sums over your yearly
+  prepayment limit (default 15%) are cut down and it tells you so.
+  "Save as my plan" keeps the amounts.
+- Log a lump-sum payment: lowers the balance (Undo works).
+- Home equity: link your Home from Net worth (or add its value there) to
+  see equity in dollars and %. If your mortgage was also listed under
+  Net worth > What I owe, the app offers to remove that duplicate.
+- Calendar: "Add renewal to my calendar" (reminders 120 and 30 days
+  before). The renewal is also in "Add all bills to my calendar".
+- Spreadsheet export has a MORTGAGE section.
+
+CHECK YOUR WORK (on your iPhone, with your latest mortgage statement)
+1. More > Mortgage > Add my mortgage. Type the balance, rate, payment and
+   how often, next payment date, amortization left and renewal date from
+   the statement.
+2. Compare: the Payment should match your statement. Tap this year in the
+   table: the interest on the next payment should be within a few dollars
+   of what the statement shows for a payment.
+3. Leave Payment blank once (Edit) and check the "worked out" payment is
+   close to your real one. Then put your real payment back.
+4. Bills: the linked bill shows a blue "Mortgage" chip and the payment.
+   Back on Mortgage, switch "Count in my budget" off: Bills total and
+   Overview "Left over" change by the monthly cost. Switch it back on.
+5. Net worth: the mortgage is counted once. Remove the old duplicate if
+   the app offers.
+6. Try $100 extra per payment in the calculator, then Save as my plan.
+7. Log a lump sum, check the balance drops, then tap Undo.
+
+Estimates. Your lender's statement is the final word; payment dates and
+rounding can differ by a few dollars.
