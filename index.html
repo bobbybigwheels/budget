@@ -208,7 +208,21 @@ body.privacy .shell, body.privacy .scrim { filter: blur(18px); }
 .mgrid .k { font-size: .76rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; font-weight: 700; }
 .mgrid .v { font-weight: 750; font-size: 1.05rem; }
 .msplit { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--gray-soft); margin: 10px 0 6px; }
-.msplit .i { background: var(--bad); } .msplit .p { background: var(--good); }
+.slide-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.slide-row .range { flex: 1; min-width: 0; min-height: 44px; accent-color: var(--primary); }
+.slide-box { width: 112px; flex: 0 0 auto; }
+.slide-box input { width: 100%; box-sizing: border-box; min-height: 48px; border: 2px solid var(--line); border-radius: 12px; background: var(--field-bg); color: var(--field-ink); font: inherit; font-size: 1.05rem; padding: 0 10px; }
+:root[data-theme="dark"] .slide-box input { background: var(--surface-2); color: var(--text); }
+.slide-big { font-size: 1.15rem; font-weight: 800; margin: 12px 0 6px; }
+.slide-h { margin: 18px 0 8px; font-size: 1rem; }
+.ratechip { border: 0; cursor: pointer; min-height: 32px; font-family: inherit; }
+.ratechip[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
+details.mdetails > summary { list-style: none; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+details.mdetails > summary::-webkit-details-marker { display: none; }
+details.mdetails > summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); }
+details.mdetails[open] > summary::after { transform: rotate(-135deg); }
+details.mdetails:not(.card) { margin-top: 10px; }
+.msplit .i { background: var(--bad); } .msplit .p { background: var(--good); } .msplit .t { background: var(--muted); }
 table.mcompare { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; }
 table.mcompare th, table.mcompare td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; font-size: .9rem; }
 table.mcompare th:first-child, table.mcompare th[scope=row] { text-align: left; font-weight: 600; }
@@ -426,7 +440,21 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
 .help li { margin: 6px 0; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-.version-tag { margin-top: auto; padding: 8px 14px; font-size: .78rem; color: var(--muted); }
+.version-tag { margin-top: auto; padding: 8px 14px; font-size: .78rem; color: var(--muted); background: none; border: 0; font-family: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.ins-group { margin: 10px 0 2px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: .72rem; }
+.ins-group:first-child { margin-top: 0; }
+.grid-2.one { grid-template-columns: 1fr; }
+.grid-2.three > :last-child { grid-column: 1 / -1; }
+.version-tag:hover, #verTag:hover { text-decoration: underline; }
+#verTag { cursor: pointer; }
+/* Latest updates sheet */
+details.upd { margin: 0 0 10px; }
+details.upd summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 32px; color: var(--text); font-weight: 600; }
+details.upd summary::-webkit-details-marker { display: none; }
+details.upd summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; }
+details.upd[open] summary::after { transform: rotate(-135deg); }
+details.upd ul { margin: 8px 0 0; padding-left: 20px; }
+details.upd li { margin: 4px 0; line-height: 1.4; }
 .brand small { font-size: .7rem; font-weight: 600; color: var(--muted); margin-left: 6px; }
 @media (max-width: 420px) {
   .topbar { padding-left: 12px; padding-right: 12px; gap: 8px; }
@@ -653,179 +681,228 @@ body.has-side main { padding-bottom: calc(var(--nav-h) + 96px + var(--side-h, 0p
 .mini-pro .mini-line { background: #0f2a44; border-radius: 1px; } .mini-pro .mini-line.short { background: #4a5b6e; }
 .mini-pro .mini-btn { background: #1f4e79; border-radius: 2px; }
 
-/* ---------- Theme: 90s jazz cup ('jazz') - cream paper cup, teal brush swoosh, purple squiggle. Light only. ---------- */
-/* The swoosh and squiggle are our own drawings (small inline SVGs), not any product's artwork. */
+/* ---------- Theme: 90s jazz cup ('jazz') - white paper cup, a rough dry-brush teal band and a purple scribble. Light only. ---------- */
+/* Our own drawing of the style (inline SVG, strokes only), not any product's artwork. */
 :root[data-skin="jazz"] {
-  --bg: #fbf7ee; --surface: #ffffff; --surface-2: #f4efe3; --text: #2b1f3f; --muted: #5d5270; --line: #e6dcc8;
-  --primary: #12807a; --primary-ink: #ffffff; --primary-soft: #d8f0ee;
-  --good: #1b6f42; --good-soft: #dcefe2; --bad: #b0302a; --bad-soft: #f9e1de; --warn: #835400; --warn-soft: #fbefd0; --gray-soft: #efeae0;
-  --c1: #14918a; --c2: #c86a18; --c3: #5b3394; --c4: #cf4b86; --c5: #8a8297;
-  --radius: 20px; --field-bg: #ffffff; --field-ink: #2b1f3f;
-  --jazz-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E %3Cpath d='M2 12 C 60 2, 130 3, 200 8 S 280 10, 298 4' stroke='%231fa7a0' stroke-width='7' fill='none' stroke-linecap='round'/%3E %3Cpath d='M10 14 C 70 6, 140 7, 210 11' stroke='%231fa7a0' stroke-width='2' fill='none' opacity='.6' stroke-linecap='round'/%3E %3Cpath d='M4 6 q 8 -6 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0' stroke='%234b2a7a' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E %3C/svg%3E");
+  --bg: #ffffff; --surface: #ffffff; --surface-2: #f3f3f0; --text: #2a2238; --muted: #5d5670; --line: #e4e2dc;
+  --primary: #0b8288; --primary-ink: #ffffff; --primary-soft: #dcf2f1;
+  --good: #1b6f42; --good-soft: #dcefe2; --bad: #b0302a; --bad-soft: #f9e1de; --warn: #835400; --warn-soft: #fbefd0; --gray-soft: #f0efea;
+  --c1: #0f8f94; --c2: #5e3a9a; --c3: #c0406f; --c4: #b86a0c; --c5: #7c748b;
+  --radius: 20px; --field-bg: #ffffff; --field-ink: #2a2238;
+  --jazz-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M-6 44 C 70 20, 190 6, 406 18' stroke='%2312a5a9' stroke-width='20'/%3E%3Cpath d='M-6 37 C 70 13, 190 -1, 406 11' stroke='%235cc8c6' stroke-width='8' opacity='.8'/%3E%3Cpath d='M-6 52 C 70 28, 190 14, 406 26' stroke='%230b8288' stroke-width='6' opacity='.85'/%3E%3Cpath d='M8 47 C 70 23, 180 12, 330 17' stroke='%2312a5a9' stroke-width='14' opacity='.7'/%3E%3Cpath d='M30 34 C 90 14, 200 0, 380 9' stroke='%235cc8c6' stroke-width='5' opacity='.55'/%3E%3Cpath d='M-6 55 C 60 33, 170 20, 300 22' stroke='%230b8288' stroke-width='3' opacity='.6'/%3E%3Cpath d='M380 16 l22 -2 M392 24 l12 0 M-4 36 l14 -4' stroke='%2312a5a9' stroke-width='5' opacity='.7'/%3E%3Cg stroke='%23fff' stroke-width='1.6' opacity='.9'%3E%3Cpath d='M40 36 l26 -8'/%3E%3Cpath d='M110 24 l30 -6'/%3E%3Cpath d='M170 21 l22 -3'/%3E%3Cpath d='M230 13 l34 -2'/%3E%3Cpath d='M300 16 l28 0'/%3E%3Cpath d='M80 34 l14 -4'/%3E%3Cpath d='M260 20 l18 -1'/%3E%3C/g%3E%3Cpath d='M6 50 L30 16 Q34 10 38 18 L58 46 Q62 52 66 44 L92 12 Q96 7 100 14 L118 40 Q122 46 127 39 L160 6 Q165 2 168 9 L182 34 Q186 40 191 33 L228 4 Q233 1 236 8 L250 30 Q254 36 259 29 L300 2 Q305 -1 307 6 L318 28 Q322 34 327 27 L372 6 Q378 3 381 9 L392 24' stroke='%234b2c83' stroke-width='3.4' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E");
+  --jazz-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 260'%3E%3Cg opacity='.07' fill='none' stroke-linecap='round' transform='rotate(-18 130 130)'%3E%3Cpath d='M10 150 C 70 120, 150 110, 250 118' stroke='%2312a5a9' stroke-width='22'/%3E%3Cpath d='M14 158 L40 122 L60 156 L88 118 L108 150 L140 112 L158 146 L196 108 L214 140 L246 112' stroke='%234b2c83' stroke-width='4' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E");
 }
-:root[data-skin="jazz"] body { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 160'%3E%3Cg opacity='.08' fill='none' stroke-linecap='round'%3E %3Cpath d='M10 150 C 40 70, 120 40, 230 30' stroke='%231fa7a0' stroke-width='26'/%3E %3Cpath d='M20 120 q 12 -14 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0' stroke='%234b2a7a' stroke-width='4'/%3E%3C/g%3E%3C/svg%3E") left bottom / 320px auto no-repeat fixed, var(--bg); }
-:root[data-skin="jazz"] .topbar { background: var(--jazz-band) left bottom / 100% 9px no-repeat, #ffffff; }
-:root[data-skin="jazz"] .brand, :root[data-skin="jazz"] h1, :root[data-skin="jazz"] h2, :root[data-skin="jazz"] .sheet-head h2 { color: #4b2a7a; }
-:root[data-skin="jazz"] .card.hero { border-top: 16px solid transparent; background: var(--jazz-band) left top / 100% 16px no-repeat border-box, linear-gradient(#ffffff, #ffffff) padding-box; }
-:root[data-skin="jazz"] .hero .label { color: #4b2a7a; }
+:root[data-skin="jazz"] body { font-family: "Avenir Next", "Century Gothic", "Trebuchet MS", system-ui, sans-serif; background: var(--jazz-motif) 0 0 / 260px 260px, #ffffff; }
+:root[data-skin="jazz"] h1, :root[data-skin="jazz"] h2, :root[data-skin="jazz"] h3 { font-weight: 800; }
+:root[data-skin="jazz"] .topbar { background: var(--jazz-band) left 82% / 100% 34px no-repeat, #ffffff; border-bottom-color: #e4e2dc; }
+:root[data-skin="jazz"] .brand, :root[data-skin="jazz"] h1, :root[data-skin="jazz"] h2, :root[data-skin="jazz"] .sheet-head h2 { color: #4b2c83; }
+:root[data-skin="jazz"] .brand { background: rgba(255, 255, 255, .92); border-radius: 8px; padding: 0 4px; }
+:root[data-skin="jazz"] .month-switch, :root[data-skin="jazz"] .top-icon:not(.theme-btn) { background: #ffffff; border: 1px solid #e4e2dc; }
+:root[data-skin="jazz"] .card.hero.leftover { padding-top: 58px; background: var(--jazz-band) left top / 100% 46px no-repeat, #ffffff; }
+:root[data-skin="jazz"].ts-xl .card.hero.leftover, :root[data-skin="jazz"].ts-l .card.hero.leftover { padding-top: 64px; background-size: 100% 52px, auto; }
+:root[data-skin="jazz"] .hero .label { color: #4b2c83; }
 :root[data-skin="jazz"] .btn, :root[data-skin="jazz"] .add-btn { border-radius: 999px; }
-:root[data-skin="jazz"] .navbtn[aria-current="page"], :root[data-skin="jazz"] .sidenav .navbtn[aria-current="page"] { color: #4b2a7a; }
+:root[data-skin="jazz"] .btn:not(.primary):not(.danger) { background: #ffffff; color: #0b8288; box-shadow: inset 0 0 0 2px #0b8288; }
+:root[data-skin="jazz"] .more-grid .btn { color: #2a2238; }
+:root[data-skin="jazz"] .chip { background: #dcf2f1; color: #0a6a6f; }
+:root[data-skin="jazz"] .chip.blue { background: #ece3f6; color: #4b2c83; }
+:root[data-skin="jazz"] .bottomnav { background: linear-gradient(#0b8288, #0b8288) left top / 100% 2px no-repeat, var(--jazz-band) left -4px / 100% 12px no-repeat, #ffffff; border-top: 0; }
+:root[data-skin="jazz"] .navbtn[aria-current="page"], :root[data-skin="jazz"] .sidenav .navbtn[aria-current="page"] { color: #4b2c83; }
+:root[data-skin="jazz"] .bottomnav .navbtn[aria-current="page"] span { background: linear-gradient(#4b2c83, #4b2c83) left bottom / 100% 2px no-repeat; padding-bottom: 2px; }
 :root[data-skin="jazz"] .sidenav .navbtn[aria-current="page"] { background: #ece3f6; }
-:root[data-skin="jazz"] .chip.blue { background: #ece3f6; color: #4b2a7a; }
-:root[data-skin="jazz"] .fab { background: #4b2a7a; }
-:root[data-skin="jazz"] .card.tap:hover { border-color: #4b2a7a; }
-.mini-jazz { background: #fbf7ee; border-radius: 12px; }
-.mini-jazz .mini-top { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E %3Cpath d='M2 12 C 60 2, 130 3, 200 8 S 280 10, 298 4' stroke='%231fa7a0' stroke-width='7' fill='none' stroke-linecap='round'/%3E %3Cpath d='M10 14 C 70 6, 140 7, 210 11' stroke='%231fa7a0' stroke-width='2' fill='none' opacity='.6' stroke-linecap='round'/%3E %3Cpath d='M4 6 q 8 -6 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0' stroke='%234b2a7a' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E %3C/svg%3E") left bottom / 100% 6px no-repeat, #ffffff; border: 0; }
-.mini-jazz .mini-card { border-radius: 8px; border-color: #e6dcc8; border-top: 5px solid transparent; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E %3Cpath d='M2 12 C 60 2, 130 3, 200 8 S 280 10, 298 4' stroke='%231fa7a0' stroke-width='7' fill='none' stroke-linecap='round'/%3E %3Cpath d='M10 14 C 70 6, 140 7, 210 11' stroke='%231fa7a0' stroke-width='2' fill='none' opacity='.6' stroke-linecap='round'/%3E %3Cpath d='M4 6 q 8 -6 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0' stroke='%234b2a7a' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E %3C/svg%3E") left top / 100% 5px no-repeat border-box, linear-gradient(#fff, #fff) padding-box; }
-.mini-jazz .mini-line { background: #4b2a7a; } .mini-jazz .mini-line.short { background: #5d5270; }
-.mini-jazz .mini-btn { background: #12807a; border-radius: 999px; }
+:root[data-skin="jazz"] .fab { background: #0b8288; color: #ffffff; box-shadow: 0 0 0 3px #4b2c83, 0 6px 16px rgba(42, 34, 56, .25); }
+:root[data-skin="jazz"] .card.tap:hover { border-color: #4b2c83; }
+.mini-jazz { background: #ffffff; border-radius: 12px; }
+.mini-jazz .mini-top { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M-6 44 C 70 20, 190 6, 406 18' stroke='%2312a5a9' stroke-width='20'/%3E%3Cpath d='M-6 37 C 70 13, 190 -1, 406 11' stroke='%235cc8c6' stroke-width='8' opacity='.8'/%3E%3Cpath d='M-6 52 C 70 28, 190 14, 406 26' stroke='%230b8288' stroke-width='6' opacity='.85'/%3E%3Cpath d='M8 47 C 70 23, 180 12, 330 17' stroke='%2312a5a9' stroke-width='14' opacity='.7'/%3E%3Cpath d='M30 34 C 90 14, 200 0, 380 9' stroke='%235cc8c6' stroke-width='5' opacity='.55'/%3E%3Cpath d='M-6 55 C 60 33, 170 20, 300 22' stroke='%230b8288' stroke-width='3' opacity='.6'/%3E%3Cpath d='M380 16 l22 -2 M392 24 l12 0 M-4 36 l14 -4' stroke='%2312a5a9' stroke-width='5' opacity='.7'/%3E%3Cg stroke='%23fff' stroke-width='1.6' opacity='.9'%3E%3Cpath d='M40 36 l26 -8'/%3E%3Cpath d='M110 24 l30 -6'/%3E%3Cpath d='M170 21 l22 -3'/%3E%3Cpath d='M230 13 l34 -2'/%3E%3Cpath d='M300 16 l28 0'/%3E%3Cpath d='M80 34 l14 -4'/%3E%3Cpath d='M260 20 l18 -1'/%3E%3C/g%3E%3Cpath d='M6 50 L30 16 Q34 10 38 18 L58 46 Q62 52 66 44 L92 12 Q96 7 100 14 L118 40 Q122 46 127 39 L160 6 Q165 2 168 9 L182 34 Q186 40 191 33 L228 4 Q233 1 236 8 L250 30 Q254 36 259 29 L300 2 Q305 -1 307 6 L318 28 Q322 34 327 27 L372 6 Q378 3 381 9 L392 24' stroke='%234b2c83' stroke-width='3.4' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") left center / 100% 100% no-repeat, #ffffff; border: 0; height: 16px; }
+.mini-jazz .mini-card { border-radius: 8px; border-color: #e4e2dc; }
+.mini-jazz .mini-line { background: #4b2c83; } .mini-jazz .mini-line.short { background: #5d5670; }
+.mini-jazz .mini-btn { background: #0b8288; border-radius: 999px; }
 
-/* ---------- Theme: Windows 95 style ('win95') - teal desktop, grey bevelled panels, navy title bars. Light only. CSS only, no logos. ---------- */
+/* ---------- Theme: Windows 95 style ('win95') - teal desktop, grey bevelled windows, solid navy title bars, grey taskbar. Light only. ---------- */
+/* Drawn in CSS only; no logos, no flag, no product wording. */
 :root[data-skin="win95"] {
   --bg: #008080; --surface: #c0c0c0; --surface-2: #c0c0c0; --text: #000000; --muted: #3b3b3b; --line: #808080;
   --primary: #000080; --primary-ink: #ffffff; --primary-soft: #dfdfdf;
-  --good: #005a00; --good-soft: #dfdfdf; --bad: #9a0000; --bad-soft: #dfdfdf; --warn: #6a4400; --warn-soft: #dfdfdf; --gray-soft: #dfdfdf;
-  --c1: #000080; --c2: #a05a00; --c3: #800080; --c4: #007070; --c5: #505050;
+  --good: #005a00; --good-soft: #dfdfdf; --bad: #800000; --bad-soft: #dfdfdf; --warn: #6a4400; --warn-soft: #dfdfdf; --gray-soft: #dfdfdf;
+  --c1: #000080; --c2: #800000; --c3: #008000; --c4: #800080; --c5: #808000;
   --radius: 0px; --shadow: none; --field-bg: #ffffff; --field-ink: #000000;
-  --w95-up: inset -1px -1px #0a0a0a, inset 1px 1px #ffffff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
-  --w95-down: inset 1px 1px #0a0a0a, inset -1px -1px #ffffff, inset 2px 2px #808080, inset -2px -2px #dfdfdf;
-  --w95-field: inset 1px 1px #808080, inset -1px -1px #ffffff, inset 2px 2px #0a0a0a, inset -2px -2px #dfdfdf;
+  --w95-up: inset -1px -1px #000000, inset 1px 1px #ffffff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+  --w95-down: inset 1px 1px #000000, inset -1px -1px #ffffff, inset 2px 2px #808080, inset -2px -2px #dfdfdf;
+  --w95-field: inset 1px 1px #808080, inset -1px -1px #ffffff, inset 2px 2px #000000, inset -2px -2px #dfdfdf;
+  --w95-caps: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='14' viewBox='0 0 52 14'%3E%3Crect x='0' y='0' width='16' height='14' fill='%23c0c0c0'/%3E%3Cpath d='M0 13.5h16M15.5 0v14' stroke='%23000'/%3E%3Cpath d='M0 .5h15M0.5 0v13' stroke='%23fff'/%3E%3Cpath d='M1 12.5h14M14.5 1v12' stroke='%23808080'/%3E%3Crect x='16' y='0' width='16' height='14' fill='%23c0c0c0'/%3E%3Cpath d='M16 13.5h16M31.5 0v14' stroke='%23000'/%3E%3Cpath d='M16 .5h15M16.5 0v13' stroke='%23fff'/%3E%3Cpath d='M17 12.5h14M30.5 1v12' stroke='%23808080'/%3E%3Crect x='36' y='0' width='16' height='14' fill='%23c0c0c0'/%3E%3Cpath d='M36 13.5h16M51.5 0v14' stroke='%23000'/%3E%3Cpath d='M36 .5h15M36.5 0v13' stroke='%23fff'/%3E%3Cpath d='M37 12.5h14M50.5 1v12' stroke='%23808080'/%3E%3Cpath d='M4 10.5h6' stroke='%23000' stroke-width='2'/%3E%3Crect x='19.5' y='3.5' width='8' height='7' fill='none' stroke='%23000'/%3E%3Cpath d='M19.5 4.5h8' stroke='%23000'/%3E%3Cpath d='M40.5 3.5l6 6M46.5 3.5l-6 6' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E"); --w95-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14' viewBox='0 0 16 14'%3E%3Crect x='0' y='0' width='16' height='14' fill='%23c0c0c0'/%3E%3Cpath d='M0 13.5h16M15.5 0v14' stroke='%23000'/%3E%3Cpath d='M0 .5h15M0.5 0v13' stroke='%23fff'/%3E%3Cpath d='M1 12.5h14M14.5 1v12' stroke='%23808080'/%3E%3Cpath d='M4.5 3.5l6 6M10.5 3.5l-6 6' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E"); --w95-dither: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'%3E%3Crect width='2' height='2' fill='%23c0c0c0'/%3E%3Crect width='1' height='1' fill='%23fff'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23fff'/%3E%3C/svg%3E");
 }
-:root[data-skin="win95"] body { font-family: Tahoma, Verdana, "Segoe UI", sans-serif; }
-:root[data-skin="win95"] .topbar { background: #c0c0c0; border-bottom: 1px solid #808080; box-shadow: inset 0 -1px #ffffff; }
-:root[data-skin="win95"] .brand { color: #000080; }
-:root[data-skin="win95"] .brand small { color: #3b3b3b; }
-:root[data-skin="win95"] .month-switch { background: #c0c0c0; box-shadow: var(--w95-field); border-radius: 0; }
+:root[data-skin="win95"] body { font-family: "Microsoft Sans Serif", "MS Sans Serif", Tahoma, Verdana, Arial, sans-serif; letter-spacing: 0; }
+:root[data-skin="win95"] :is(.btn, .icon-btn, .chip, .navbtn, .seg button, .fchip, .label, .k, .title, .meta, th, .paid-toggle, .hero .label, h1, h2, h3, .month-label, .more-grid .btn) { font-weight: 400; letter-spacing: 0; text-transform: none; }
+/* Top bar = the app window's title bar */
+:root[data-skin="win95"] .topbar { background: #000080; border-bottom: 2px solid #c0c0c0; box-shadow: none; }
+:root[data-skin="win95"] .brand { color: #ffffff; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+:root[data-skin="win95"] .brand::before { content: ''; flex: 0 0 16px; width: 16px; height: 16px; background: url("icons/icon-192.png") center / 16px 16px no-repeat; }
+:root[data-skin="win95"] .brand small { color: #c0c0c0; }
+:root[data-skin="win95"] .month-switch { background: #ffffff; color: #000; box-shadow: var(--w95-field); border-radius: 0; padding: 2px; }
 :root[data-skin="win95"] .month-switch button, :root[data-skin="win95"] .top-icon { border-radius: 0; background: #c0c0c0; box-shadow: var(--w95-up); color: #000; }
 :root[data-skin="win95"] .month-switch button:active, :root[data-skin="win95"] .top-icon:active, :root[data-skin="win95"] .top-icon[aria-current="page"] { box-shadow: var(--w95-down); background: #c0c0c0; }
-:root[data-skin="win95"] #view { color: #ffffff; --muted: #e6ffff; }
+:root[data-skin="win95"] .month-label { min-width: 0; padding: 0 6px; font-size: .88rem; color: #000; }
+/* Desktop: white headings like icon labels */
+:root[data-skin="win95"] #view { color: #ffffff; --muted: #e0ffff; }
+:root[data-skin="win95"] #view > .page-head h1, :root[data-skin="win95"] #view > h2, :root[data-skin="win95"] #view > .row h2, :root[data-skin="win95"] #view > .page-head p, :root[data-skin="win95"] #view > p { text-shadow: 1px 1px 0 #000; }
 :root[data-skin="win95"] #view .card, :root[data-skin="win95"] #view .totals, :root[data-skin="win95"] #view .method, :root[data-skin="win95"] #view .notice, :root[data-skin="win95"] #view .btn, :root[data-skin="win95"] #view .icon-btn, :root[data-skin="win95"] #view .fchip, :root[data-skin="win95"] #view .seg,
-:root[data-skin="win95"] #view .chip, :root[data-skin="win95"] #view [class*="stat"], :root[data-skin="win95"] #view .tile, :root[data-skin="win95"] #view .htile, :root[data-skin="win95"] #view .pad-wrap, :root[data-skin="win95"] #view .field { color: #000000; --muted: #3b3b3b; }
-:root[data-skin="win95"] #view .icon-btn.del, :root[data-skin="win95"] #view .btn.danger { color: #9a0000; }
+:root[data-skin="win95"] #view .chip, :root[data-skin="win95"] #view [class*="stat"], :root[data-skin="win95"] #view .tile, :root[data-skin="win95"] #view .htile, :root[data-skin="win95"] #view .pad-wrap, :root[data-skin="win95"] #view .field { color: #000000; --muted: #3b3b3b; text-shadow: none; }
+:root[data-skin="win95"] #view .icon-btn.del, :root[data-skin="win95"] #view .btn.danger { color: #800000; }
 :root[data-skin="win95"] #view > .empty { border-color: #ffffff; }
-:root[data-skin="win95"] .card, :root[data-skin="win95"] .method, :root[data-skin="win95"] .totals, :root[data-skin="win95"] .sheet, :root[data-skin="win95"] .ins-card {
-  background: #c0c0c0; border: 1px solid; border-color: #dfdfdf #0a0a0a #0a0a0a #dfdfdf; box-shadow: inset -1px -1px #808080, inset 1px 1px #ffffff; border-radius: 0; }
+/* Windows: cards and sheets */
+:root[data-skin="win95"] .card, :root[data-skin="win95"] .method, :root[data-skin="win95"] .sheet, :root[data-skin="win95"] .ins-card {
+  background: #c0c0c0; border: 1px solid; border-color: #dfdfdf #000000 #000000 #dfdfdf; box-shadow: inset -1px -1px #808080, inset 1px 1px #ffffff; border-radius: 0; }
 :root[data-skin="win95"] .method.chosen { background: #dfdfdf; }
-/* Navy title bar on card headings */
-:root[data-skin="win95"] .card > strong:first-child, :root[data-skin="win95"] .card > .row.between:first-child, :root[data-skin="win95"] .card.hero > .label:first-child, :root[data-skin="win95"] .sheet-head {
-  display: flex; margin: -13px -13px 10px; padding: 3px 6px; background: #000080; color: #ffffff; font-weight: 700; text-transform: none; letter-spacing: 0; }
+:root[data-skin="win95"] .card, :root[data-skin="win95"] .hero { padding-top: 13px; }
+/* Group box for totals */
+:root[data-skin="win95"] .totals { background: #c0c0c0; border-radius: 0; border: 1px solid #808080; box-shadow: 1px 1px 0 #ffffff, inset 1px 1px 0 #ffffff; }
+/* Solid navy title bars */
+:root[data-skin="win95"] .card > strong:first-child, :root[data-skin="win95"] .card > .row.between:first-child, :root[data-skin="win95"] .card.hero > .label:first-child, :root[data-skin="win95"] .sheet-head, :root[data-skin="win95"] details.card > summary {
+  display: flex; align-items: center; margin: -13px -13px 10px; padding: 3px 6px; min-height: 22px; background: #000080; color: #ffffff; font-weight: 700; text-transform: none; letter-spacing: 0; }
 :root[data-skin="win95"] .card > .row.between:first-child * { color: #ffffff; }
-:root[data-skin="win95"] .card > .row.between:first-child .chip { color: #000; background: #c0c0c0; box-shadow: var(--w95-up); }
+:root[data-skin="win95"] .card > .row.between:first-child .chip, :root[data-skin="win95"] .card > .row.between:first-child .btn, :root[data-skin="win95"] .card > .row.between:first-child .icon-btn { color: #000; background: #c0c0c0; box-shadow: var(--w95-up); }
+:root[data-skin="win95"] .card > .row.between:first-child .btn *, :root[data-skin="win95"] .card > .row.between:first-child .icon-btn * { color: #000; }
+/* Decorative caption buttons on title bars that have no buttons of their own */
+:root[data-skin="win95"] .card > strong:first-child::after, :root[data-skin="win95"] .card.hero > .label:first-child::after {
+  content: ''; margin-left: auto; flex: 0 0 52px; width: 52px; height: 14px; background: var(--w95-caps) center / 52px 14px no-repeat; pointer-events: none; }
+:root[data-skin="win95"].ts-xl .card > strong:first-child::after, :root[data-skin="win95"].ts-xl .card.hero > .label:first-child::after { flex-basis: 0; width: 0; }
 :root[data-skin="win95"] .sheet-head { margin: 0 -17px 12px; }
 :root[data-skin="win95"] .card.hero > .label:first-child { margin: -13px -17px 10px; }
-:root[data-skin="win95"] .month-label { min-width: 0; padding: 0 6px; font-size: .88rem; }
-:root[data-skin="win95"] .sheet-head h2 { color: #ffffff; font-size: 1.05rem; }
-:root[data-skin="win95"] .sheet-head .close { background: #c0c0c0; box-shadow: var(--w95-up); color: #000; border-radius: 0; }
+:root[data-skin="win95"] .sheet-head h2 { color: #ffffff; font-size: 1.05rem; font-weight: 700; }
+:root[data-skin="win95"] .sheet-head .close { background: var(--w95-close) center / 16px 14px no-repeat; box-shadow: none; color: transparent; border-radius: 0; }
+:root[data-skin="win95"] .sheet-head .close svg { visibility: hidden; }
 :root[data-skin="win95"] .sheet .grab { display: none; }
-:root[data-skin="win95"] .card, :root[data-skin="win95"] .hero { padding-top: 13px; }
-/* Buttons: raised bevels; pressed bevel when active or chosen */
-:root[data-skin="win95"] .btn, :root[data-skin="win95"] .icon-btn, :root[data-skin="win95"] .fchip, :root[data-skin="win95"] .seg button, :root[data-skin="win95"] .paid-toggle, :root[data-skin="win95"] .pad button, :root[data-skin="win95"] .skin-tile, :root[data-skin="win95"] .undo-btn, :root[data-skin="win95"] .side-btn, :root[data-skin="win95"] .side-handle {
+:root[data-skin="win95"] details.card > summary::after { border-color: #ffffff; }
+/* Buttons: raised bevels, pressed when active or chosen; focus is a dotted rectangle */
+:root[data-skin="win95"] .btn, :root[data-skin="win95"] .icon-btn, :root[data-skin="win95"] .fchip, :root[data-skin="win95"] .seg button, :root[data-skin="win95"] .paid-toggle, :root[data-skin="win95"] .pad button, :root[data-skin="win95"] .skin-tile, :root[data-skin="win95"] .undo-btn, :root[data-skin="win95"] .side-btn, :root[data-skin="win95"] .side-handle, :root[data-skin="win95"] .ratechip {
   background: #c0c0c0; color: #000000; border: 0; border-radius: 0; box-shadow: var(--w95-up); filter: none; }
-:root[data-skin="win95"] .btn.primary { font-weight: 800; box-shadow: 0 0 0 1px #000, var(--w95-up); }
-:root[data-skin="win95"] .btn.danger, :root[data-skin="win95"] .icon-btn.del { color: #9a0000; }
+:root[data-skin="win95"] .sheet-actions .btn { min-width: 75px; }
+:root[data-skin="win95"] .btn.primary { font-weight: 700; color: #000; background: #c0c0c0; box-shadow: 0 0 0 1px #000, var(--w95-up); }
+:root[data-skin="win95"] .btn.danger, :root[data-skin="win95"] .icon-btn.del { color: #800000; }
 :root[data-skin="win95"] .btn:active, :root[data-skin="win95"] .icon-btn:active, :root[data-skin="win95"] .pad button:active, :root[data-skin="win95"] .fchip:active,
-:root[data-skin="win95"] [aria-pressed="true"].btn, :root[data-skin="win95"] .seg button[aria-pressed="true"], :root[data-skin="win95"] .fchip[aria-pressed="true"], :root[data-skin="win95"] .skin-tile[aria-pressed="true"], :root[data-skin="win95"] .paid-toggle.on {
+:root[data-skin="win95"] [aria-pressed="true"].btn, :root[data-skin="win95"] .seg button[aria-pressed="true"], :root[data-skin="win95"] .fchip[aria-pressed="true"], :root[data-skin="win95"] .skin-tile[aria-pressed="true"], :root[data-skin="win95"] .paid-toggle.on, :root[data-skin="win95"] .ratechip[aria-pressed="true"] {
   box-shadow: var(--w95-down); background: #c0c0c0; color: #000; }
+:root[data-skin="win95"] .btn:active > *, :root[data-skin="win95"] .icon-btn:active > *, :root[data-skin="win95"] .seg button:active > * { transform: translate(1px, 1px); }
+:root[data-skin="win95"] :is(.btn, .icon-btn, .seg button, .fchip, .navbtn, .paid-toggle):focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
 :root[data-skin="win95"] .skin-tile[aria-pressed="true"] { outline: 1px dotted #000; outline-offset: -5px; }
-:root[data-skin="win95"] .paid-toggle.on { color: #005a00; }
-:root[data-skin="win95"] .paid-toggle.overdue { color: #9a0000; }
+:root[data-skin="win95"] .paid-toggle.on { color: #006400; }
+:root[data-skin="win95"] .paid-toggle.overdue { color: #800000; }
 :root[data-skin="win95"] .seg { background: #c0c0c0; border-radius: 0; padding: 2px; gap: 2px; }
-:root[data-skin="win95"] .chip { border-radius: 0; background: #dfdfdf; box-shadow: inset 1px 1px #808080, inset -1px -1px #ffffff; }
-:root[data-skin="win95"] .chip.blue { color: #000080; }
-/* Sunken white boxes: inputs, checkmarks, progress bars, the headline number */
-:root[data-skin="win95"] .field input[type=text], :root[data-skin="win95"] .field input[type=date], :root[data-skin="win95"] .field select, :root[data-skin="win95"] .pad-label, :root[data-skin="win95"] .lock-phrase input, :root[data-skin="win95"] #searchBox, :root[data-skin="win95"] .extra-box, :root[data-skin="win95"] .pad-display {
+:root[data-skin="win95"] .chip { border-radius: 0; background: #c0c0c0; color: #000; box-shadow: inset 1px 1px #808080, inset -1px -1px #ffffff; }
+:root[data-skin="win95"] .chip.blue { color: #000080; } :root[data-skin="win95"] .chip.good { color: #006400; } :root[data-skin="win95"] .chip.bad { color: #800000; }
+/* Sunken white fields: inputs, checkmarks, progress troughs, the headline number */
+:root[data-skin="win95"] .field input[type=text], :root[data-skin="win95"] .field input[type=date], :root[data-skin="win95"] .field select, :root[data-skin="win95"] .pad-label, :root[data-skin="win95"] .lock-phrase input, :root[data-skin="win95"] #searchBox, :root[data-skin="win95"] .extra-box, :root[data-skin="win95"] .pad-display, :root[data-skin="win95"] .slide-box input {
   border: 0; border-radius: 0; background: #ffffff; color: #000; box-shadow: var(--w95-field); }
 :root[data-skin="win95"] .inb-check svg { border-radius: 0; border: 0; background: #ffffff; box-shadow: var(--w95-field); }
 :root[data-skin="win95"] .inb-check.on svg { background: #ffffff; stroke: #000000; }
-:root[data-skin="win95"] .bar { border-radius: 0; background: #ffffff; box-shadow: var(--w95-field); height: 14px; padding: 2px; }
-:root[data-skin="win95"] .bar > span { border-radius: 0; background: #000080; }
-:root[data-skin="win95"] .bar.ok > span { background: #005a00; } :root[data-skin="win95"] .bar.warn > span { background: #a06a00; } :root[data-skin="win95"] .bar.over > span { background: #9a0000; }
+:root[data-skin="win95"] .bar { border-radius: 0; background: #ffffff; box-shadow: var(--w95-field); height: 16px; padding: 3px; }
+:root[data-skin="win95"] .bar > span { border-radius: 0; background: repeating-linear-gradient(90deg, #000080 0 8px, transparent 8px 10px); }
+:root[data-skin="win95"] .bar.ok > span { background: repeating-linear-gradient(90deg, #008000 0 8px, transparent 8px 10px); }
+:root[data-skin="win95"] .bar.warn > span { background: repeating-linear-gradient(90deg, #808000 0 8px, transparent 8px 10px); }
+:root[data-skin="win95"] .bar.over > span { background: repeating-linear-gradient(90deg, #800000 0 8px, transparent 8px 10px); }
 :root[data-skin="win95"] .switch span { border-radius: 0; background: #ffffff; box-shadow: var(--w95-field); }
 :root[data-skin="win95"] .switch span::after { border-radius: 0; background: #c0c0c0; box-shadow: var(--w95-up); }
 :root[data-skin="win95"] .switch input:checked + span { background: #000080; }
-:root[data-skin="win95"] .hero .big:not(.btn) { display: inline-block; background: #000000; color: #33ff66; font-family: "Lucida Console", "Courier New", monospace; font-weight: 700; letter-spacing: 0; padding: 2px 10px; box-shadow: inset 2px 2px #808080, inset -2px -2px #ffffff; }
-:root[data-skin="win95"] .hero .big.bad-t:not(.btn) { color: #ff6b6b; }
+:root[data-skin="win95"] .hero.leftover .big:not(.btn) { display: block; text-align: right; background: #ffffff; color: #000000; font-weight: 700; letter-spacing: 0; padding: 4px 10px; box-shadow: var(--w95-field); }
+:root[data-skin="win95"] .hero.leftover .big.bad-t:not(.btn) { color: #800000; }
+:root[data-skin="win95"] .hero .big:not(.btn) { font-weight: 700; }
 :root[data-skin="win95"] .sumtable tr.total td { border-top-color: #000; }
-:root[data-skin="win95"] .notice.info { background: #ffffe1; color: #000; border: 1px solid #000; border-radius: 0; }
-:root[data-skin="win95"] .notice.warn { background: #ffffe1; color: #6a4400; border: 1px solid #000; border-radius: 0; }
-:root[data-skin="win95"] .notice.good, :root[data-skin="win95"] .notice.bad { background: #ffffe1; color: #000; border: 1px solid #000; border-radius: 0; }
-:root[data-skin="win95"] .msplit { border-radius: 0; }
-/* Taskbar, with a Start-style "More" button */
+:root[data-skin="win95"] .chart, :root[data-skin="win95"] .msplit { background: #ffffff; box-shadow: var(--w95-field); }
+:root[data-skin="win95"] .msplit { border-radius: 0; padding: 2px; }
+/* Notices and toasts: tooltip yellow */
+:root[data-skin="win95"] .notice, :root[data-skin="win95"] .toast { background: #ffffe1; color: #000; border: 1px solid #000; border-radius: 0; }
+:root[data-skin="win95"] .notice.warn svg { color: #808000; } :root[data-skin="win95"] .notice.bad svg { color: #800000; } :root[data-skin="win95"] .notice.good svg { color: #008000; }
+/* Scrollbars (desktop) */
+:root[data-skin="win95"] ::-webkit-scrollbar { width: 16px; height: 16px; }
+:root[data-skin="win95"] ::-webkit-scrollbar-track { background: var(--w95-dither) 0 0 / 2px 2px; }
+:root[data-skin="win95"] ::-webkit-scrollbar-thumb { background: #c0c0c0; box-shadow: var(--w95-up); }
+:root[data-skin="win95"] ::-webkit-scrollbar-button:single-button { background: #c0c0c0; box-shadow: var(--w95-up); height: 16px; width: 16px; }
+/* Taskbar with a Start-style "More" button */
 :root[data-skin="win95"] .bottomnav { background: #c0c0c0; border-top: 1px solid #dfdfdf; box-shadow: inset 0 1px #ffffff; }
 :root[data-skin="win95"] .bottomnav .navbtn { color: #000; margin: 4px 2px; height: calc(var(--nav-h) - 8px); box-shadow: var(--w95-up); background: #c0c0c0; }
-:root[data-skin="win95"] .bottomnav .navbtn[aria-current="page"] { box-shadow: var(--w95-down); background: #dfdfdf; color: #000080; font-weight: 800; }
-:root[data-skin="win95"] .bottomnav .navbtn[data-act="more"] { font-weight: 800; }
-:root[data-skin="win95"] .sidenav { background: #c0c0c0; border-right: 1px solid #808080; }
+:root[data-skin="win95"] .bottomnav .navbtn[aria-current="page"] { box-shadow: var(--w95-down); background: var(--w95-dither) 0 0 / 2px 2px; color: #000; font-weight: 700; }
+:root[data-skin="win95"] .bottomnav .navbtn[data-act="more"] { font-weight: 700; }
+:root[data-skin="win95"] .bottomnav .navbtn[data-act="more"] svg { background: url("icons/icon-192.png") center / 20px 20px no-repeat; color: transparent; }
+:root[data-skin="win95"] .bottomnav .navbtn[data-act="more"] svg * { visibility: hidden; }
+/* Side nav = Start menu */
+:root[data-skin="win95"] .sidenav { background: #c0c0c0; border-right: 1px solid #000; box-shadow: inset -1px 0 #808080, inset 1px 1px #ffffff; padding-left: 34px; }
+:root[data-skin="win95"] .sidenav::before { content: 'Money Planner'; position: absolute; left: 2px; top: 2px; bottom: 2px; width: 22px; background: #808080; color: #c0c0c0; font-weight: 700; font-size: 1rem; writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; justify-content: flex-start; padding-top: 10px; pointer-events: none; }
 :root[data-skin="win95"] .sidenav .navbtn { border-radius: 0; color: #000; }
-:root[data-skin="win95"] .sidenav .navbtn[aria-current="page"] { background: #000080; color: #ffffff; }
-:root[data-skin="win95"] .sidenav .version-tag { color: #3b3b3b; }
+:root[data-skin="win95"] .sidenav .navbtn:hover, :root[data-skin="win95"] .sidenav .navbtn[aria-current="page"] { background: #000080; color: #ffffff; }
+:root[data-skin="win95"] .sidenav .version-tag { color: #000; background: #c0c0c0; box-shadow: inset 1px 1px #808080, inset -1px -1px #ffffff; margin: auto 2px 0; }
 :root[data-skin="win95"] .fab { border-radius: 0; background: #c0c0c0; color: #000; box-shadow: var(--w95-up), 2px 2px 0 #000; }
 :root[data-skin="win95"] .fab:active { box-shadow: var(--w95-down); }
-:root[data-skin="win95"] .toast { background: #ffffe1; color: #000; border: 1px solid #000; border-radius: 0; }
 :root[data-skin="win95"] .scrim { background: rgba(0, 0, 0, .35); }
 :root[data-skin="win95"] .theme-btn svg { color: #000080; }
 :root[data-skin="win95"] #lock { background: #008080; }
-:root[data-skin="win95"] .lock-in { background: #c0c0c0; padding: 16px; border: 1px solid; border-color: #dfdfdf #0a0a0a #0a0a0a #dfdfdf; box-shadow: inset -1px -1px #808080, inset 1px 1px #ffffff; }
-:root[data-skin="win95"] .lock-in h1 { color: #000080; }
+:root[data-skin="win95"] .lock-in { background: #c0c0c0; padding: 16px; border: 1px solid; border-color: #dfdfdf #000000 #000000 #dfdfdf; box-shadow: inset -1px -1px #808080, inset 1px 1px #ffffff; }
+:root[data-skin="win95"] .lock-in { display: flex; flex-direction: column; align-items: stretch; }
+:root[data-skin="win95"] .lock-in > * { align-self: center; }
+:root[data-skin="win95"] .lock-in h1 { order: -1; align-self: stretch; background: #000080; color: #ffffff; margin: -16px -16px 12px; padding: 3px 6px; font-size: 1rem; font-weight: 700; text-align: left; }
+:root[data-skin="win95"] .lock-in h1::after { content: ''; float: right; width: 16px; height: 14px; margin-top: 2px; background: var(--w95-close) center / 16px 14px no-repeat; pointer-events: none; }
+:root[data-skin="win95"] .lock-in .lock-icon { width: 48px; height: 48px; }
 :root[data-skin="win95"] .lock-pad button { border-radius: 0; }
 :root[data-skin="win95"] .lock-dots span { border-radius: 0; }
 .mini-win95 { background: #008080; border-radius: 0; }
-.mini-win95 .mini-top { background: #c0c0c0; border-bottom: 1px solid #808080; }
+.mini-win95 .mini-top { background: #000080; border-bottom: 1px solid #c0c0c0; }
 .mini-win95 .mini-card { background: #c0c0c0; border-radius: 0; border-color: #ffffff #000 #000 #ffffff; padding-top: 0; }
-.mini-win95 .mini-line { background: #000080; border-radius: 0; width: auto; margin: 0 -5px 3px; height: 6px; } .mini-win95 .mini-line.short { background: #000; width: 50%; margin: 0 0 3px; height: 4px; }
+.mini-win95 .mini-line { background: linear-gradient(90deg, #000080 calc(100% - 15px), #c0c0c0 calc(100% - 15px) calc(100% - 11px), #000080 0 calc(100% - 10px), #c0c0c0 0 calc(100% - 6px), #000080 0 calc(100% - 5px), #c0c0c0 0); border-radius: 0; width: auto; margin: 0 -5px 3px; height: 6px; } .mini-win95 .mini-line.short { background: #000; width: 50%; margin: 0 0 3px; height: 4px; }
 .mini-win95 .mini-btn { background: #c0c0c0; border-radius: 0; box-shadow: inset -1px -1px #000, inset 1px 1px #fff; }
 
-/* ---------- Theme: Real tree camo ('camo') - our own woodland pattern on the top bar, headline card and bottom bar only ---------- */
+/* ---------- Theme: Real tree camo ('camo') - our own close-up of oak bark with twigs and leaves, on the top bar, the Left over card and the bottom bar ---------- */
+/* Hand-drawn SVG of the style (no brand pattern or logo, no traced photos). */
 :root[data-skin="camo"] {
-  --bg: #f3efe6; --surface: #fffdf8; --surface-2: #ece6d7; --text: #262a1f; --muted: #57553f; --line: #d9d0bb;
-  --primary: #4b5d3a; --primary-ink: #ffffff; --primary-soft: #e3e7d6;
-  --good: #2c6a2c; --good-soft: #e0ecd9; --bad: #a3381c; --bad-soft: #f6e2d9; --warn: #9a4515; --warn-soft: #f8e6d6; --gray-soft: #ebe6da;
-  --c1: #4b5d3a; --c2: #8a6a3a; --c3: #a14c1e; --c4: #5f8a86; --c5: #8a7f5f;
-  --radius: 10px; --field-bg: #fffdf8; --field-ink: #262a1f;
-  --camo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E %3Crect width='120' height='120' fill='%234a5a3a'/%3E %3Cpath d='M14 0v120M52 0c-3 30 4 60 0 120M92 0c3 40-4 80 0 120' stroke='%236b5a40' stroke-width='9' opacity='.85'/%3E %3Cpath d='M14 10v100M52 20c-2 20 2 50 0 80M92 6c2 30-2 70 0 100' stroke='%238a7f5f' stroke-width='2' opacity='.7'/%3E %3Cpath d='M0 40c20-8 40-4 60-18M60 80c18 6 34 0 60 14M10 100c14-10 26-8 38-20' stroke='%233b4630' stroke-width='2.2' fill='none'/%3E %3Cpath d='M30 34c6-8 16-6 16 2-4 2-2 8-8 8-2 4-10 2-8-4-4-2-2-6 0-6z' fill='%238a7f5f'/%3E %3Cpath d='M76 70c8-4 16 2 12 8 2 4-4 8-8 6-4 4-12 0-8-6-4-4 0-8 4-8z' fill='%23c9bc9a' opacity='.8'/%3E %3Cpath d='M100 24c6-2 12 4 8 8 2 4-4 6-6 4-4 2-8-2-6-6z' fill='%236b5a40'/%3E %3Cpath d='M24 88c6-4 14 0 10 6 2 4-4 6-6 4-4 2-10-2-6-6z' fill='%238a7f5f' opacity='.9'/%3E%3C/svg%3E");
-  --camo-scrim: rgba(24, 30, 19, .78);
+  --bg: #f2eee4; --surface: #fffdf7; --surface-2: #ece6d7; --text: #2a251c; --muted: #5b5240; --line: #ddd3bf;
+  --primary: #5a4936; --primary-ink: #ffffff; --primary-soft: #ece3d3;
+  --good: #2f6a2c; --good-soft: #e0ecd9; --bad: #a3381c; --bad-soft: #f6e2d9; --warn: #9a4515; --warn-soft: #f8e6d6; --gray-soft: #ebe6da;
+  --c1: #556136; --c2: #a6784a; --c3: #a8461a; --c4: #4f7a76; --c5: #7a6d5b;
+  --radius: 10px; --field-bg: #fffdf7; --field-ink: #2a251c;
+  --camo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='220' viewBox='0 0 160 220'%3E%3Cdefs%3E%3Cpath id='o' d='M0 0C-3-4-8-5-7-9C-11-10-10-15-6-15C-10-18-8-23-4-22C-5-27-2-30 0-31C2-30 5-27 4-22C8-23 10-18 6-15C10-15 11-10 7-9C8-5 3-4 0 0Z'/%3E%3Cellipse id='e' cx='0' cy='-14' rx='6' ry='14'/%3E%3Cpath id='v' d='M0 0V-28' stroke='%235a3a1e' stroke-width='.9' fill='none'/%3E%3C/defs%3E%3Crect width='160' height='220' fill='%237a6d5b'/%3E%3Cg fill='%239e917c' stroke='%23b8ad99' stroke-width='1.5'%3E%3Cpath d='M4 0C10 50 2 110 8 160S6 210 4 220H22C26 170 18 120 24 60S20 10 22 0Z'/%3E%3Cpath d='M34 0C40 40 30 90 38 140S32 200 34 220H54C58 160 50 110 56 70S50 20 54 0Z'/%3E%3Cpath d='M66 0C70 60 62 120 68 170S64 210 66 220H84C88 180 80 120 86 80S82 30 84 0Z'/%3E%3Cpath d='M96 0C102 50 92 100 98 150S94 200 96 220H118C122 170 112 120 118 70S114 20 118 0Z'/%3E%3Cpath d='M130 0C134 40 126 100 132 150S128 200 130 220H150C154 160 146 100 152 60S148 20 150 0Z'/%3E%3C/g%3E%3Cg stroke='%233d342a' stroke-width='3' fill='none'%3E%3Cpath d='M28 0C30 70 24 150 28 220M60 0C62 50 56 140 61 220M90 0C92 80 86 150 91 220M124 0C126 60 120 160 124 220M156 0C158 80 154 150 156 220'/%3E%3C/g%3E%3Cg stroke='%23261f18' stroke-width='1.6' fill='none'%3E%3Cpath d='M28 40l6 3M60 90l-5 4M90 60l5 2M124 120l-4 3M28 170l5 2M91 180l-5 3'/%3E%3Cpath d='M10 70h9M40 30h11M72 150h9M104 110h9M136 70h10M44 200h8' stroke='%235a4d3d'/%3E%3C/g%3E%3Cg stroke-linecap='round' fill='none'%3E%3Cpath d='M-4 150C40 120 90 96 164 60' stroke='%235a4936' stroke-width='5'/%3E%3Cpath d='M-4 150C40 120 90 96 164 60' stroke='%238e7c63' stroke-width='1.2' transform='translate(0 -1.5)'/%3E%3Cpath d='M60 112l-10-24M110 84l6-22M30 132l-14-8' stroke='%235a4936' stroke-width='2.6'/%3E%3Cpath d='M0 20C50 34 100 30 160 46' stroke='%235a4936' stroke-width='3'/%3E%3Cpath d='M80 30l8-14' stroke='%235a4936' stroke-width='2'/%3E%3C/g%3E%3Cg transform='translate(30 60) rotate(-30) scale(1.1)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%23c49a63'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(118 40) rotate(25) scale(0.9)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%23a6784a'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(70 120) rotate(-80) scale(1.2)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%237f5530'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(136 150) rotate(40) scale(1)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%23c49a63'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(40 190) rotate(10) scale(0.8)'%3E%3Cuse href='%23e' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23e' fill='%236f7d42'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(96 200) rotate(-20) scale(1)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%23a6784a'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(20 128) rotate(60) scale(0.75)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%238d9b58'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(110 96) rotate(-140) scale(0.8)'%3E%3Cuse href='%23e' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23e' fill='%23c49a63'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(62 30) rotate(150) scale(0.7)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%237f5530'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(146 212) rotate(-60) scale(0.7)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%236f7d42'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3C/svg%3E");
+  --camo-scrim: rgba(30, 25, 18, .62);
 }
 :root[data-skin="camo"][data-mode="dark"] {
-  --bg: #1b211a; --surface: #242b22; --surface-2: #2d3529; --text: #e8e5d7; --muted: #aba78f; --line: #3a4334;
-  --primary: #b1c78b; --primary-ink: #182016; --primary-soft: #34402c;
-  --good: #82d082; --good-soft: #1f3520; --bad: #f2906f; --bad-soft: #3d2219; --warn: #eb9a5e; --warn-soft: #3b2716; --gray-soft: #2b3228;
-  --c1: #b1c78b; --c2: #cfa76c; --c3: #e8915e; --c4: #82b8b2; --c5: #9e9982;
-  --field-bg: #2d3529; --field-ink: #e8e5d7; color-scheme: dark;
+  --bg: #1d1a15; --surface: #27231c; --surface-2: #312c23; --text: #ece6d6; --muted: #b3a98f; --line: #3d372c;
+  --primary: #c49a63; --primary-ink: #1d1a15; --primary-soft: #3a3124;
+  --good: #8fd08a; --good-soft: #1f3320; --bad: #f2906f; --bad-soft: #3d2219; --warn: #eb9a5e; --warn-soft: #3b2716; --gray-soft: #2d2820;
+  --c1: #a3b46e; --c2: #d9ad78; --c3: #ec8a50; --c4: #8fbcb7; --c5: #b3a68e;
+  --field-bg: #312c23; --field-ink: #ece6d6; color-scheme: dark;
 }
-:root[data-skin="camo"] .topbar { background: linear-gradient(var(--camo-scrim), var(--camo-scrim)), var(--camo) 0 0 / 120px 120px, #2a3322; border-bottom-color: #2a3322; }
-:root[data-skin="camo"] .brand, :root[data-skin="camo"] .month-switch, :root[data-skin="camo"] .month-switch button, :root[data-skin="camo"] .top-icon:not(.theme-btn) { color: #f3efe2; }
-:root[data-skin="camo"] .brand small { color: #d9d2bc; }
-:root[data-skin="camo"] .month-switch, :root[data-skin="camo"] .top-icon:not(.theme-btn) { background: rgba(255,255,255,.12); }
-:root[data-skin="camo"] .month-switch button:hover { background: rgba(255,255,255,.16); }
-:root[data-skin="camo"] .top-icon[aria-current="page"] { background: rgba(255,255,255,.26); color: #fff; }
-:root[data-skin="camo"] .card.hero { background: linear-gradient(var(--camo-scrim), var(--camo-scrim)), var(--camo) 0 0 / 120px 120px, #2a3322; border-color: #2a3322; color: #f3efe2; }
-:root[data-skin="camo"] .card.hero .label, :root[data-skin="camo"] .card.hero .muted, :root[data-skin="camo"] .card.hero p { color: #ddd6c0; }
-:root[data-skin="camo"] .card.hero .good-t { color: #a9df98; } :root[data-skin="camo"] .card.hero .bad-t { color: #ffb398; }
-:root[data-skin="camo"] .card.hero h2 { color: #f3efe2; }
-:root[data-skin="camo"] .card.hero .btn:not(.primary) { background: rgba(255,255,255,.14); color: #f3efe2; }
-:root[data-skin="camo"] .card.hero .btn.primary { background: #c9bc9a; color: #1f2618; }
-:root[data-skin="camo"] .card.hero .quick .btn { background: rgba(255,255,255,.14); color: #f3efe2; }
-:root[data-skin="camo"] .card.hero .good-t span, :root[data-skin="camo"] .card.hero .quick .good-t { color: #a9df98; }
-:root[data-skin="camo"] .bottomnav { background: linear-gradient(var(--camo-scrim), var(--camo-scrim)), var(--camo) 0 0 / 120px 120px, #2a3322; border-top-color: #2a3322; }
-:root[data-skin="camo"] .bottomnav .navbtn { color: #ddd6c0; }
-:root[data-skin="camo"] .bottomnav .navbtn[aria-current="page"] { color: #e8c98a; }
+:root[data-skin="camo"] h1, :root[data-skin="camo"] h2 { font-family: "Rockwell", "Roboto Slab", Georgia, serif; }
+:root[data-skin="camo"] .topbar, :root[data-skin="camo"] .bottomnav, :root[data-skin="camo"] .card.hero.leftover { background: linear-gradient(var(--camo-scrim), var(--camo-scrim)), var(--camo) 0 0 / 160px 220px, #7a6d5b; }
+:root[data-skin="camo"] .topbar { border-bottom-color: #3d342a; }
+:root[data-skin="camo"] .bottomnav { border-top-color: #3d342a; }
+:root[data-skin="camo"] .brand, :root[data-skin="camo"] .month-switch, :root[data-skin="camo"] .month-switch button, :root[data-skin="camo"] .top-icon:not(.theme-btn) { color: #fbf6ea; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+:root[data-skin="camo"] .brand small { color: #efe6d2; }
+:root[data-skin="camo"] .month-switch, :root[data-skin="camo"] .top-icon:not(.theme-btn) { background: rgba(30, 25, 18, .55); }
+:root[data-skin="camo"] .month-switch button:hover { background: rgba(255, 255, 255, .16); }
+:root[data-skin="camo"] .top-icon[aria-current="page"] { background: rgba(30, 25, 18, .8); color: #fff; }
+:root[data-skin="camo"] .card.hero.leftover { border-color: #3d342a; color: #fbf6ea; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+:root[data-skin="camo"] .card.hero.leftover > :not(.quick):not(.row) { position: relative; }
+:root[data-skin="camo"] .card.hero.leftover .big { display: inline-block; background: rgba(30, 25, 18, .72); border-radius: 10px; padding: 2px 10px; }
+:root[data-skin="camo"] .card.hero.leftover .label, :root[data-skin="camo"] .card.hero.leftover .muted, :root[data-skin="camo"] .card.hero.leftover p { color: #f0e8d4; }
+:root[data-skin="camo"] .card.hero.leftover .good-t { color: #b4e6a2; } :root[data-skin="camo"] .card.hero.leftover .bad-t { color: #ffbca3; }
+:root[data-skin="camo"] .card.hero.leftover .btn:not(.primary) { background: rgba(30, 25, 18, .72); color: #fbf6ea; }
+:root[data-skin="camo"] .card.hero.leftover .btn.primary { background: #f0c48a; color: #2a251c; text-shadow: none; }
+:root[data-skin="camo"] .bottomnav .navbtn { color: #f0e8d4; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+:root[data-skin="camo"] .bottomnav .navbtn[aria-current="page"] { color: #f0c48a; }
 :root[data-skin="camo"] .sidenav .navbtn[aria-current="page"] { color: var(--primary); }
-:root[data-skin="camo"] .fab { background: #4b5d3a; color: #fff; }
-:root[data-skin="camo"][data-mode="dark"] .fab { background: #b1c78b; color: #182016; }
-:root[data-skin="camo"] .card.tap:hover { border-color: #6b5a40; }
-:root[data-skin="camo"] .chip.blue { background: #ece3d0; color: #5a4a2e; }
-:root[data-skin="camo"][data-mode="dark"] .chip.blue { background: #3a3424; color: #e0cfa8; }
-.mini-camo { background: #f3efe6; border-radius: 8px; }
-.mini-camo .mini-top { background: linear-gradient(rgba(24,30,19,.55), rgba(24,30,19,.55)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E %3Crect width='120' height='120' fill='%234a5a3a'/%3E %3Cpath d='M14 0v120M52 0c-3 30 4 60 0 120M92 0c3 40-4 80 0 120' stroke='%236b5a40' stroke-width='9' opacity='.85'/%3E %3Cpath d='M14 10v100M52 20c-2 20 2 50 0 80M92 6c2 30-2 70 0 100' stroke='%238a7f5f' stroke-width='2' opacity='.7'/%3E %3Cpath d='M0 40c20-8 40-4 60-18M60 80c18 6 34 0 60 14M10 100c14-10 26-8 38-20' stroke='%233b4630' stroke-width='2.2' fill='none'/%3E %3Cpath d='M30 34c6-8 16-6 16 2-4 2-2 8-8 8-2 4-10 2-8-4-4-2-2-6 0-6z' fill='%238a7f5f'/%3E %3Cpath d='M76 70c8-4 16 2 12 8 2 4-4 8-8 6-4 4-12 0-8-6-4-4 0-8 4-8z' fill='%23c9bc9a' opacity='.8'/%3E %3Cpath d='M100 24c6-2 12 4 8 8 2 4-4 6-6 4-4 2-8-2-6-6z' fill='%236b5a40'/%3E %3Cpath d='M24 88c6-4 14 0 10 6 2 4-4 6-6 4-4 2-10-2-6-6z' fill='%238a7f5f' opacity='.9'/%3E%3C/svg%3E") 0 0 / 60px 60px; border: 0; }
-.mini-camo .mini-card { border-color: #d9d0bb; background: #fffdf8; }
-.mini-camo .mini-line { background: #262a1f; } .mini-camo .mini-line.short { background: #6b5a40; }
-.mini-camo .mini-btn { background: #4b5d3a; }
+:root[data-skin="camo"] .fab { background: #5a4936; color: #fff; }
+:root[data-skin="camo"][data-mode="dark"] .fab { background: #c49a63; color: #1d1a15; }
+:root[data-skin="camo"] .card.tap:hover { border-color: #a6784a; }
+:root[data-skin="camo"] .chip.blue { background: #ece3d0; color: #5a4936; }
+:root[data-skin="camo"][data-mode="dark"] .chip.blue { background: #3a3124; color: #e0cfa8; }
+:root[data-skin="camo"] .notice.warn { border-left: 4px solid #d9661f; }
+.mini-camo { background: #f2eee4; border-radius: 8px; }
+.mini-camo .mini-top { background: linear-gradient(rgba(30, 25, 18, .4), rgba(30, 25, 18, .4)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='220' viewBox='0 0 160 220'%3E%3Cdefs%3E%3Cpath id='o' d='M0 0C-3-4-8-5-7-9C-11-10-10-15-6-15C-10-18-8-23-4-22C-5-27-2-30 0-31C2-30 5-27 4-22C8-23 10-18 6-15C10-15 11-10 7-9C8-5 3-4 0 0Z'/%3E%3Cellipse id='e' cx='0' cy='-14' rx='6' ry='14'/%3E%3Cpath id='v' d='M0 0V-28' stroke='%235a3a1e' stroke-width='.9' fill='none'/%3E%3C/defs%3E%3Crect width='160' height='220' fill='%237a6d5b'/%3E%3Cg fill='%239e917c' stroke='%23b8ad99' stroke-width='1.5'%3E%3Cpath d='M4 0C10 50 2 110 8 160S6 210 4 220H22C26 170 18 120 24 60S20 10 22 0Z'/%3E%3Cpath d='M34 0C40 40 30 90 38 140S32 200 34 220H54C58 160 50 110 56 70S50 20 54 0Z'/%3E%3Cpath d='M66 0C70 60 62 120 68 170S64 210 66 220H84C88 180 80 120 86 80S82 30 84 0Z'/%3E%3Cpath d='M96 0C102 50 92 100 98 150S94 200 96 220H118C122 170 112 120 118 70S114 20 118 0Z'/%3E%3Cpath d='M130 0C134 40 126 100 132 150S128 200 130 220H150C154 160 146 100 152 60S148 20 150 0Z'/%3E%3C/g%3E%3Cg stroke='%233d342a' stroke-width='3' fill='none'%3E%3Cpath d='M28 0C30 70 24 150 28 220M60 0C62 50 56 140 61 220M90 0C92 80 86 150 91 220M124 0C126 60 120 160 124 220M156 0C158 80 154 150 156 220'/%3E%3C/g%3E%3Cg stroke='%23261f18' stroke-width='1.6' fill='none'%3E%3Cpath d='M28 40l6 3M60 90l-5 4M90 60l5 2M124 120l-4 3M28 170l5 2M91 180l-5 3'/%3E%3Cpath d='M10 70h9M40 30h11M72 150h9M104 110h9M136 70h10M44 200h8' stroke='%235a4d3d'/%3E%3C/g%3E%3Cg stroke-linecap='round' fill='none'%3E%3Cpath d='M-4 150C40 120 90 96 164 60' stroke='%235a4936' stroke-width='5'/%3E%3Cpath d='M-4 150C40 120 90 96 164 60' stroke='%238e7c63' stroke-width='1.2' transform='translate(0 -1.5)'/%3E%3Cpath d='M60 112l-10-24M110 84l6-22M30 132l-14-8' stroke='%235a4936' stroke-width='2.6'/%3E%3Cpath d='M0 20C50 34 100 30 160 46' stroke='%235a4936' stroke-width='3'/%3E%3Cpath d='M80 30l8-14' stroke='%235a4936' stroke-width='2'/%3E%3C/g%3E%3Cg transform='translate(30 60) rotate(-30) scale(1.1)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%23c49a63'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(118 40) rotate(25) scale(0.9)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%23a6784a'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(70 120) rotate(-80) scale(1.2)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%237f5530'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(136 150) rotate(40) scale(1)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%23c49a63'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(40 190) rotate(10) scale(0.8)'%3E%3Cuse href='%23e' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23e' fill='%236f7d42'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(96 200) rotate(-20) scale(1)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%23a6784a'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(20 128) rotate(60) scale(0.75)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%238d9b58'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(110 96) rotate(-140) scale(0.8)'%3E%3Cuse href='%23e' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23e' fill='%23c49a63'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(62 30) rotate(150) scale(0.7)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%237f5530'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3Cg transform='translate(146 212) rotate(-60) scale(0.7)'%3E%3Cuse href='%23o' fill='%231e1912' opacity='.35' x='2.5' y='2.5'/%3E%3Cuse href='%23o' fill='%236f7d42'/%3E%3Cuse href='%23v'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 80px 110px, #7a6d5b; border: 0; height: 16px; }
+.mini-camo .mini-card { border-color: #ddd3bf; background: #fffdf7; }
+.mini-camo .mini-line { background: #2a251c; } .mini-camo .mini-line.short { background: #a6784a; }
+.mini-camo .mini-btn { background: #5a4936; }
 @media (prefers-reduced-motion: reduce) { .skin-tile, .theme-btn { transition: none; } }
 </style>
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">Money Planner<small id="verTag"></small></div>
+  <div class="brand">Money Planner<small id="verTag" role="button" tabindex="0" data-act="updates" aria-label="Latest updates"></small></div>
   <div class="month-switch" role="group" aria-label="Choose month">
     <button id="prevBtn" data-act="prev" aria-label="Previous month"></button>
     <div class="month-label" id="monthLabel" aria-live="polite"></div>
@@ -1493,7 +1570,7 @@ const BENCH_AS_OF = '2025-12';
 const BILL_TYPES = [
   ['rent', 'Rent'], ['mortgage', 'Mortgage'], ['electricity', 'Electricity'], ['gas', 'Natural gas'], ['water', 'Water, sewer, waste'],
   ['internet', 'Internet'], ['mobile', 'Mobile phone'], ['homeins', 'Home insurance'], ['tenantins', 'Tenant insurance'],
-  ['carins', 'Car insurance'], ['streaming', 'Streaming'], ['other', 'Other'],
+  ['carins', 'Car insurance'], ['proptax', 'Property tax'], ['streaming', 'Streaming'], ['other', 'Other'],
 ];
 const ALBERTA_BENCHMARKS = {
   rent: { low: 1603, high: 1914, unit: 'month', label: 'Average 2-bedroom apartment rent: Edmonton $1,603, Calgary $1,914', source: 'CMHC Rental Market Report (October 2025 survey, purpose-built apartments)', url: 'https://www.cmhc-schl.gc.ca/professionals/housing-markets-data-and-research/market-reports/rental-market-reports-major-centres', asOf: '2025-10', note: 'Rents vary a lot with size, age and area. A 1-bedroom is usually less; houses and newer buildings more.' },
@@ -1508,6 +1585,7 @@ const BILL_TIPS = {
   mobile: ['Compare with the smaller brands (Koodo, Fido, Public Mobile and others) on the same networks.', 'Ask for a better plan when your contract or promo ends.'],
   homeins: ['Get quotes from 2 or 3 insurers or a broker every year or two.', 'Bundling home and car, or a higher deductible, can lower the price.'],
   tenantins: ['Tenant insurance is usually cheap; bundling with car insurance often saves more.', 'Check your coverage amount matches what you own.'],
+  proptax: ['If your lender pays it through your mortgage, check the yearly tax account statement against the city bill.', 'Calgary and Edmonton offer monthly instalment plans (TIPP / Monthly Payment Plan) if you pay the city yourself.'],
   carins: ['Get quotes from a broker at renewal; prices differ a lot between insurers.', 'Ask about discounts for winter tires, bundling or low mileage.'],
   streaming: ['Rotate subscriptions: keep one or two at a time and switch when you finish a show.', 'Check for ad-supported plans or bundles with your phone or internet.'],
 };
@@ -1516,6 +1594,7 @@ function guessBillType(name) {
   const n = String(name || '').toLowerCase();
   const t = (re) => re.test(n);
   if (t(/mortgage/)) return 'mortgage';
+  if (t(/property tax|city tax|municipal tax|\btaxes\b|tipp/)) return 'proptax';
   if (t(/\brent\b|landlord|apartment/)) return 'rent';
   if (t(/tenant/)) return 'tenantins';
   if (t(/insur|intact|aviva|wawanesa|td ins|belair|ama ins|cooperators|co-operators/)) return t(/car|auto|vehicle/) ? 'carins' : t(/home|house|condo/) ? 'homeins' : 'carins';
@@ -1657,7 +1736,10 @@ const Mortgage = (() => {
     const i = periodicRate(m.rate, m.compounding, n);
     const start = opts.start || m.nextPayDate || key(new Date());
     const startBal = r2(Math.max(0, num(m.balance)));
-    const P = paymentOf(m);
+    let P = paymentOf(m);
+    // Rate changes logged for a date after the schedule starts (variable rates): the periodic rate switches on that date only.
+    const changes = (m.rateHistory || []).filter((h) => h && h.from && h.from > start && has(h.rate)).sort((a, b) => (a.from < b.from ? -1 : 1));
+    let iCur = i, ch = 0, negAt = null;
     const empty = { rows: [], totals: { interest: 0, paid: 0, extra: 0, payoffDate: null, payments: 0 }, payment: P, i, n, start, startBalance: startBal, notes: [], capped50: false };
     if (!(startBal > 0)) return empty;
     const firstInt = r2(startBal * i);
@@ -1689,23 +1771,26 @@ const Mortgage = (() => {
     const max = n * 50;
     for (let k = 0; k < max && bal > 0; k++) {
       const date = dateAt(k);
-      const interest = r2(bal * i);
+      while (ch < changes.length && changes[ch].from <= date) { iCur = periodicRate(changes[ch].rate, m.compounding, n); if (has(changes[ch].payment) && num(changes[ch].payment) > 0) P = r2(num(changes[ch].payment)); ch++; }
+      const interest = r2(bal * iCur);
+      if (!negAt && P <= interest) negAt = date; // trigger rate reached later on
       const pay = r2(Math.min(P, bal + interest));
       const principal = r2(pay - interest);
       const afterReg = r2(bal - principal);
       let lump = 0;
-      if (afterReg > 0) {
+      const inWin = !opts.until || date <= opts.until; // opts.until: extra payments stop after this date
+      if (afterReg > 0 && inWin) {
         if (one && !one.done && date >= one.date) { one.done = true; lump += take('one', date, one.amount); }
         if (yearly && +date.slice(5, 7) === yearly.month && !yearly.doneYears[date.slice(0, 4)]) { yearly.doneYears[date.slice(0, 4)] = true; lump += take('yearly', date, yearly.amount); }
       }
-      const extra = r2(Math.min(per + lump, afterReg));
+      const extra = r2(Math.min((inWin ? per : 0) + lump, afterReg));
       bal = r2(afterReg - extra);
       rows.push({ n: k + 1, date, payment: pay, interest, principal, extra, balance: bal });
       totInt += interest; totPaid += pay + extra; totExtra += extra;
     }
     const done = bal <= 0;
     return {
-      rows, payment: P, i, n, start, startBalance: startBal, notes, capped50: !done, limit,
+      rows, payment: paymentOf(m), i, n, start, startBalance: startBal, notes, capped50: !done, limit, triggerAt: negAt,
       totals: { interest: r2(totInt), paid: r2(totPaid), extra: r2(totExtra), payoffDate: done && rows.length ? rows[rows.length - 1].date : null, payments: rows.length },
     };
   }
@@ -1786,7 +1871,99 @@ const Mortgage = (() => {
     else { estimate = Math.max(three, ird); rule = ird > three ? 'ird' : 'three'; }
     return { monthsLeft, three, ird, estimate, rule };
   }
-  return { PER, FREQ_NAME, perYear, periodicRate, regularPayment, paymentOf, monthlyCost, amortLeft, dateStepper, monthsBetween, daysBetween, schedule, atDate, compare, byYear, renewal, roomThisYear, yearKey, yearSpan, penalty };
+  /* Property tax collected with the payment (1.25.0). `payment` / paymentOf() is ALWAYS the mortgage part only
+     (principal + interest); nothing in schedule(), compare(), limits or the penalty ever sees the tax. */
+  const taxPart = (m) => (m && m.taxIncluded && has(m.taxPerPayment) && num(m.taxPerPayment) > 0 ? r2(num(m.taxPerPayment)) : 0);
+  const totalPayment = (m) => r2(paymentOf(m) + taxPart(m));
+  const taxPerYear = (m) => r2(taxPart(m) * perYear(m.frequency));
+  const monthlyTotal = (m) => r2((totalPayment(m) * perYear(m.frequency)) / 12);
+  const monthlyTax = (m) => r2(monthlyTotal(m) - monthlyCost(m)); // so mortgage + tax always adds up to the total exactly
+  // "My statement shows one total": the mortgage part is total - tax. Returns null when the tax is bigger than the total.
+  const splitTotal = (total, tax) => (num(tax) > num(total) || num(tax) < 0 ? null : r2(num(total) - num(tax)));
+  // Will the lender's tax account have enough when the city bill is due? Counts payments from today to taxDue.
+  function taxCheck(m, today) {
+    if (!taxPart(m) || !has(m.taxYearly) || !m.taxDue || !m.nextPayDate) return null;
+    const step = dateStepper(m.nextPayDate, m.frequency);
+    let k = 0, payments = 0;
+    for (let d = step(0); d <= m.taxDue && k < 2000; d = step(++k)) if (d >= today) payments++;
+    const collected = r2(num(m.taxBalance) + taxPart(m) * payments), diff = r2(collected - num(m.taxYearly));
+    return { payments, collected, yearly: r2(num(m.taxYearly)), shortBy: diff < -0.005 ? r2(-diff) : 0, extra: diff > 0.005 ? diff : 0, ok: Math.abs(diff) <= 0.005 };
+  }
+  /* Bank accuracy and teaching (1.26.0) */
+  // Effective yearly rate: 5% compounded twice a year = 5.0625% a year.
+  const effectiveRate = (rate, compounding) => (compounding === 'monthly' ? Math.pow(1 + num(rate) / 12, 12) - 1 : Math.pow(1 + num(rate) / 2, 2) - 1);
+  // The yearly rate at which this payment only just covers the interest (variable, fixed payments).
+  function triggerRate(m) {
+    const n = perYear(m.frequency), bal = num(m.balance), P = paymentOf(m);
+    if (!(bal > 0) || !(P > 0)) return null;
+    const i = P / bal;
+    return m.compounding === 'monthly' ? 12 * (Math.pow(1 + i, n / 12) - 1) : 2 * (Math.pow(1 + i, n / 2) - 1);
+  }
+  // First payment where more goes to principal than interest.
+  const crossover = (sched) => ((sched && sched.rows) || []).find((r) => r.principal > r.interest) || null;
+  // Dates the balance first drops to 75%, 50% and 25% of today's balance.
+  function milestones(sched) {
+    const out = {}; if (!sched || sched.error) return out;
+    for (const p of [25, 50, 75]) { const r = sched.rows.find((x) => x.balance <= sched.startBalance * (1 - p / 100)); out[p] = r ? r.date : null; }
+    return out;
+  }
+  // Payment at renewal: balance left on termEnd, over the amortization left then, at a new rate.
+  function renewalWhatIf(m, rate, extras) {
+    if (!m.termEnd) return null;
+    const base = schedule(m), sch = extras ? schedule(m, extras) : base;
+    if (base.error) return null;
+    const bal = atDate(sch, m.termEnd);
+    const payBefore = base.rows.filter((r) => r.date <= m.termEnd).length, totalPay = base.rows.length;
+    // Amortization left at renewal: the amortization typed in, less the time until renewal (or, with no amortization typed, what the schedule has left).
+    const done = Math.round((payBefore * 12) / perYear(m.frequency));
+    const months = Math.max(1, amortLeft(m) > 0 ? amortLeft(m) - done : Math.round(((totalPay - payBefore) * 12) / perYear(m.frequency)));
+    const pay = regularPayment(bal, rate, m.compounding, months, m.frequency);
+    return { balance: bal, months, payment: pay, change: r2(pay - paymentOf(m)) };
+  }
+  // Compare with a statement: the app's balance for that date (today's balance for any date before the next payment).
+  function statementCheck(m, date, balance) {
+    const sch = schedule(m); if (sch.error) return null;
+    const app = atDate(sch, date), diff = r2(num(balance) - app);
+    return { app, diff, match: Math.abs(diff) <= 5 };
+  }
+  /* Payoff date and the "pay it off sooner" slider (1.27.0) */
+  // Amortization from a payoff (last payment) date: count the payment dates from the first one up to that date.
+  function amortFromDate(first, end, freq) {
+    if (!first || !end || end < first) return null;
+    const st = dateStepper(first, freq); let k = 0;
+    while (st(k) <= end && k < 5000) k++;
+    const months = Math.round((k * 12) / perYear(freq));
+    return { payments: k, months, years: Math.floor(months / 12), extraMonths: months % 12 };
+  }
+  // Future value on date `to` of amounts on dates, growing at `rate` a year (compounded yearly, by days).
+  const fvOn = (flows, rate, to) => r2(flows.reduce((a, f) => a + (f.date <= to && f.amount ? f.amount * Math.pow(1 + rate, daysBetween(f.date, to) / 365.25) : 0), 0));
+  // Pay extra on the mortgage vs invest it, with the same money going out on every payment date, up to the no-extra payoff date D1.
+  // plan: { perPayment, yearly: { month, amount }, until: date or null }.
+  function versusCore(m, plan) {
+    const base = schedule(m), A = schedule(m, { extraPerPayment: plan.perPayment, yearly: plan.yearly, until: plan.until });
+    if (base.error || !base.totals.payoffDate) return null;
+    const aRows = new Map(A.rows.map((r) => [r.date, r])), seen = {}, invA = [], invB = [];
+    for (const r of base.rows) {
+      let budget = 0;
+      if (!plan.until || r.date <= plan.until) {
+        budget += num(plan.perPayment);
+        if (plan.yearly && num(plan.yearly.amount) > 0 && +r.date.slice(5, 7) === +plan.yearly.month && !seen[r.date.slice(0, 4)]) { seen[r.date.slice(0, 4)] = 1; budget += num(plan.yearly.amount); }
+      }
+      const a = aRows.get(r.date), outA = a ? a.payment + a.extra : 0;
+      invA.push({ date: r.date, amount: r2(r.payment + budget - outA) }); invB.push({ date: r.date, amount: r2(budget) });
+    }
+    return { base, A, invA, invB, D1: base.totals.payoffDate };
+  }
+  function versus(m, plan, rate) {
+    const c = versusCore(m, plan); if (!c) return null;
+    const fvPay = fvOn(c.invA, rate, c.D1), fvInvest = fvOn(c.invB, rate, c.D1), diff = r2(fvInvest - fvPay);
+    let lo = 0, hi = 0.2; // break-even return, by bisection
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (fvOn(c.invB, mid, c.D1) > fvOn(c.invA, mid, c.D1)) hi = mid; else lo = mid; }
+    return { D1: c.D1, D2: c.A.totals.payoffDate, interestSaved: r2(c.base.totals.interest - c.A.totals.interest), extraPaid: c.A.totals.extra, putIn: r2(c.invB.reduce((a, f) => a + f.amount, 0)),
+      fvPay, fvInvest, diff, ahead: Math.abs(diff) <= 100 ? 'even' : diff > 0 ? 'invest' : 'pay', breakEven: Math.round(((lo + hi) / 2) * 1e4) / 1e4, notes: c.A.notes, base: c.base, A: c.A,
+      sameCash: c.base.rows.every((r, k) => Math.abs(c.invA[k].amount + (c.A.rows[k] ? c.A.rows[k].payment + c.A.rows[k].extra : 0) - (r.payment + c.invB[k].amount)) < 0.011) };
+  }
+  return { amortFromDate, versus, effectiveRate, triggerRate, crossover, milestones, renewalWhatIf, statementCheck, taxPart, totalPayment, taxPerYear, monthlyTotal, monthlyTax, splitTotal, taxCheck, PER, FREQ_NAME, perYear, periodicRate, regularPayment, paymentOf, monthlyCost, amortLeft, dateStepper, monthsBetween, daysBetween, schedule, atDate, compare, byYear, renewal, roomThisYear, yearKey, yearSpan, penalty };
 })();
 if (typeof module !== 'undefined') module.exports = Mortgage;
 
@@ -1954,7 +2131,84 @@ const Sync = (() => {
 if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.22.0';
+const APP_VERSION = '1.28.0';
+/* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
+   the top of UPDATES for the new version (plain words, 2-4 items,
+   no dates). The app shows the newest 5. Keep at most 10 entries;
+   delete the oldest when adding past that. */
+const UPDATES = [
+  { v: '1.28.0', title: 'Themes look like the real thing', items: [
+    '90s jazz cup: a white cup with a rough teal brush band and a purple scribble, on the top bar and the Left over card.',
+    'Windows 95: navy title bars with caption buttons, a white number box, block progress bars and a grey taskbar.',
+    'Real tree camo: a light bark-and-leaves pattern, and the Welcome card no longer turns dark and hard to read.',
+    'Pick a theme with the palette button on Overview.',
+  ] },
+  { v: '1.27.0', title: 'Mortgage: payoff date and pay it off sooner', items: [
+    'Mortgage > Edit: enter your amortization as the date it will be paid off, instead of years and months.',
+    'New "Pay it off sooner" slider on the Mortgage page: slide an extra amount, monthly or once a year, and see how much sooner it is paid off and the interest saved.',
+    '"Or invest it instead?" compares paying down the mortgage with investing the same money, at a return and for a time you choose. An estimate, not advice.',
+  ] },
+  { v: '1.26.0', title: 'Mortgage: bank-accurate and easier to understand', items: [
+    'Mortgage page: "Compare with my statement" checks the app against your bank, and "My rate changed" handles variable rate changes.',
+    'New "How your mortgage works" card with your own numbers, and a "Renewal what-if" to see a new payment at a different rate.',
+    'The calculator now shows 25%, 50% and 75% paid-off dates, what accelerated bi-weekly would save, and your payment at renewal with and without extra.',
+    'The payment field asks only for principal + interest, and asks you if a payment looks like it includes tax or insurance.',
+  ] },
+  { v: '1.25.0', title: 'Property tax in the mortgage payment', items: [
+    'Mortgage > Edit: turn on "Property tax is in my payment" if your lender collects it. Your payoff date and interest still use only the mortgage part.',
+    'The linked bill now shows mortgage + property tax, and the app warns you if the tax is also counted somewhere else, with a one-tap fix.',
+    'New "Property tax account" card: checks if the account will cover the city bill, and keeps a history when the tax part changes.',
+  ] },
+  { v: '1.24.0', title: 'Choose what Insights shows', items: [
+    'Settings > Insights: turn each part of the Insights page on or off, and each small Insights card on Spending, Bills, Debts and Savings.',
+    'On the Insights page, tap "Choose what shows" to get there quickly.',
+    '"Hide all" can be undone; "Show all" brings everything back.',
+  ] },
+  { v: '1.23.0', title: 'Latest updates', items: [
+    'See what changed in the last 5 versions: More > Latest updates, or tap the version number.',
+    "After each update, a short \"What's new\" shows once. Turn it off in Settings > About.",
+  ] },
+  { v: '1.22.0', title: 'Canadian mortgage rules check', items: [
+    'On the Mortgage page, rate type (fixed or variable) and how interest is figured are now set separately, with the usual choice picked for you.',
+    'An "Open mortgage" switch, and the lump-sum card shows your prepayment year and the room left.',
+    'New "Cost to break my mortgage" estimate on the Mortgage page.',
+    'Warnings when a variable rate reaches its trigger rate, and tips for renewal time.',
+  ] },
+  { v: '1.21.0', title: 'Mortgage section', items: [
+    'New Mortgage page (More > Mortgage) that works out interest the Canadian way.',
+    'See where each payment goes, and try extra payments or lump sums to see your new paid-off date.',
+    'A "Count in my budget" switch, and a renewal reminder you can add to your calendar.',
+    'Home equity shows in Net worth.',
+  ] },
+  { v: '1.20.0', title: 'Themes and shortcuts', items: [
+    'Themes: tap the palette button on Overview to try Standard, Professional, 90s jazz cup, Windows 95 or Real tree camo.',
+    'Pick your own bottom bar tabs in Settings > Display.',
+    'Round category buttons on the side add spending in one tap.',
+    'Add debts back to back, and untick a debt or yearly cost to leave it out of the budget.',
+  ] },
+  { v: '1.19.0', title: 'Shared budget with a partner', items: [
+    'Settings > Shared budget: send your partner an encrypted file, and open theirs to bring in their changes.',
+    'When you both changed the same thing, pick "Keep mine" or "Use theirs". Merging can be undone.',
+    'A small initial shows who last changed each item.',
+  ] },
+];
+/* Latest updates helpers (pure, no DOM). */
+const Updates = (() => {
+  const VER = /^\d+\.\d+\.\d+$/;
+  const valid = (v) => typeof v === 'string' && VER.test(v);
+  // -1 / 0 / 1, numeric per part, so 1.9.0 < 1.10.0.
+  function cmpVersion(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let k = 0; k < Math.max(x.length, y.length); k++) { const d = (x[k] || 0) - (y[k] || 0); if (d) return d < 0 ? -1 : 1; }
+    return 0;
+  }
+  // Entries no newer than the running version, highest first (sorted, so the array order can't show them wrong).
+  const shown = (list, cur) => list.filter((u) => u && valid(u.v) && cmpVersion(u.v, cur) <= 0).sort((a, b) => cmpVersion(b.v, a.v));
+  const latest = (n = 5, list = UPDATES, cur = APP_VERSION) => shown(list, cur).slice(0, n);
+  const since = (ver, list = UPDATES, cur = APP_VERSION) => shown(list, cur).filter((u) => cmpVersion(u.v, ver) > 0).slice(0, 5);
+  return { valid, cmpVersion, latest, since };
+})();
+if (typeof module !== 'undefined') module.exports = { UPDATES, Updates };
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1981,9 +2235,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   /* ================= Storage ================= */
   let storageOK = true;
   let S;
+  let freshInstall = false; // true when no saved data was found at start (Latest updates: no pop-up on a new install)
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
+      if (!raw) freshInstall = true;
       if (raw) { const d = JSON.parse(raw); if (d && d.months && d.debts) return d; }
     } catch (e) { storageOK = false; }
     return seedState();
@@ -2030,6 +2286,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   // Themes (Settings > Display and the Overview button). key, name, has a dark version. Per device, never shared.
   const SKINS = [['standard', 'Standard', true], ['pro', 'Professional', true], ['jazz', '90s jazz cup', false], ['win95', 'Windows 95', false], ['camo', 'Real tree camo', true]];
+  // Insights parts that can be turned off one by one (Settings > Insights). Per device, in S.ui.insShow.
+  const INS_PAGE = [['habits', 'Spending habits', 'Your biggest categories over the last few months'], ['trends', 'Growing and shrinking', 'Categories going up or down lately'],
+    ['debtFree', 'Debt-free date', 'When your debts are paid off on your current plan'], ['leftOver', 'Money left over projection', 'Where your average left over is heading'],
+    ['goals', 'Savings goals', 'When each goal is reached'], ['incomeVsOut', 'Income vs outgoing chart', 'Money in and out, month by month'],
+    ['patterns', 'Patterns', 'Overspent months, spikes and bills that went up'], ['tips', 'Ideas (tips)', 'Gentle ideas from your own numbers']];
+  const INS_CARDS = [['spending', 'Spending page card', 'Top categories and the biggest change'], ['bills', 'Bills page card', 'This month vs last month, and bills that went up'],
+    ['debts', 'Debts page card', 'Debt-free date and what $50 more would do'], ['savings', 'Savings page card', 'Which goals are on track']];
+  const INS_KEYS = [...INS_PAGE, ...INS_CARDS].map((x) => x[0]);
   const skinInfo = (k) => SKINS.find((x) => x[0] === k) || SKINS[0];
   const NAV_PICKABLE = ['overview', 'today', 'income', 'bills', 'spending', 'debts', 'mortgage', 'savings', 'calendar', 'networth', 'insights', 'search'];
   function normalize() {
@@ -2059,8 +2323,30 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (!['fixed', 'variable'].includes(mo.rateType)) mo.rateType = mo.compounding === 'monthly' ? 'variable' : 'fixed';
       if (!['calendar', 'anniversary'].includes(mo.prepayYear)) mo.prepayYear = 'calendar';
       mo.open = mo.open === true;
+      mo.taxIncluded = mo.taxIncluded === true;
+      for (const k of ['taxPerPayment', 'taxYearly', 'taxDue', 'taxBalance']) if (mo[k] === undefined) mo[k] = null;
+      if (!Array.isArray(mo.taxHistory)) mo.taxHistory = [];
+      mo.taxRemind = mo.taxRemind === true;
+      if (!Array.isArray(mo.rateHistory)) mo.rateHistory = [];
+      if (mo.amortBy !== 'date') mo.amortBy = 'years';
+      if (mo.amortEnd === undefined) mo.amortEnd = null;
+      if (!Array.isArray(mo.stmtChecks)) mo.stmtChecks = [];
     }
     if (typeof S.ui.showInsights !== 'boolean') S.ui.showInsights = true;
+    { // Insights parts on/off (1.24.0). The old single switch turned off the four page cards; carry that over once.
+      const o = S.ui.insShow && typeof S.ui.insShow === 'object' && !Array.isArray(S.ui.insShow) ? S.ui.insShow : null, ins = {};
+      for (const k of INS_KEYS) ins[k] = o ? o[k] !== false : true;
+      if (!o && S.ui.showInsights === false) ['spending', 'bills', 'debts', 'savings'].forEach((k) => { ins[k] = false; });
+      S.ui.insShow = ins;
+      S.ui.showInsights = ['spending', 'bills', 'debts', 'savings'].some((k) => ins[k]); // kept in step for older versions
+    }
+    // Latest updates: last version this device has seen (per device, never merged or backed up).
+    if (!Updates.valid(S.ui.seenVersion)) S.ui.seenVersion = freshInstall ? APP_VERSION : '1.22.0';
+    if (typeof S.ui.whatsNewPopup !== 'boolean') S.ui.whatsNewPopup = true;
+    { const o = S.ui.mortSlide && typeof S.ui.mortSlide === 'object' ? S.ui.mortSlide : {};
+      S.ui.mortSlide = { mode: o.mode === 'yearly' ? 'yearly' : 'monthly', amount: Number.isFinite(o.amount) && o.amount > 0 ? o.amount : null,
+        month: Number.isInteger(o.month) && o.month >= 1 && o.month <= 12 ? o.month : 4, years: [5, 10, 15, 20, 25].includes(o.years) ? o.years : 'payoff',
+        rate: Number.isFinite(o.rate) && o.rate >= 0 && o.rate <= 0.15 ? o.rate : 0.06 }; }
     S.settings.badge = !!S.settings.badge;
     if (![0, 1, 5, 15].includes(S.settings.autoLockMin)) S.settings.autoLockMin = 5;
     if (!S.deleted || typeof S.deleted !== 'object' || Array.isArray(S.deleted)) S.deleted = {};
@@ -2136,6 +2422,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     insights: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
     palette: '<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
     mortgage: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M12 11v7M14 12.5c-.3-.6-1-1-2-1-1.1 0-1.8.6-1.8 1.3 0 1.9 3.8 1 3.8 2.9 0 .8-.8 1.4-2 1.4-1 0-1.7-.4-2-1.1"/>',
+    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m12 8 1.4 2.6L16 12l-2.6 1.4L12 16l-1.4-2.6L8 12l2.6-1.4z"/>',
     sort: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m13 16 4 4 4-4"/>',
   };
   const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -2155,7 +2442,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function go(v) { if (v !== view) { dayView = null; padVal = ''; padCat = ''; debtEdit = null; debtAddCount = 0; debtRun = []; if (v !== 'debts') pendingExtra = null; } view = v; reorderOn = null; try { history.replaceState(null, '', '#' + v); } catch (e) {} closeSheet(); render(); window.scrollTo(0, 0); }
 
   function renderNav() {
-    const side = VIEWS.filter(([k]) => k !== 'glance').map(([k, l, i]) => `<button class="navbtn" data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></button>`).join('') + `<div class="version-tag">Version ${APP_VERSION}</div>`;
+    const side = VIEWS.filter(([k]) => k !== 'glance').map(([k, l, i]) => `<button class="navbtn" data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></button>`).join('') + `<button type="button" class="version-tag" data-act="updates" aria-label="Latest updates, version ${APP_VERSION}">Version ${APP_VERSION}</button>`;
     document.getElementById('sidenav').innerHTML = side;
     const tabs = bottomTabs(), inMore = !tabs.includes(view), nav = document.getElementById('bottomnav');
     nav.style.gridTemplateColumns = `repeat(${tabs.length + 1}, minmax(0, 1fr))`;
@@ -2651,46 +2938,60 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <div class="legend row wrap" style="gap:14px"><span class="small"><span class="dot" style="background:var(--c4)"></span>Income</span><span class="small"><span class="dot" style="background:var(--c2)"></span>Outgoing</span></div>`;
   }
   const outOf = (sm, act) => { const v = (o) => num(act ? o.actual : o.planned); return r2(v(sm.bills) + v(sm.spending) + v(sm.debt) + v(sm.savings) + v(sm.setaside || {})); };
+  const insOn = (k) => S.ui.insShow[k] !== false;
   function vInsights() {
-    const n = S.ui.insRange;
-    const hist = insHist(n), all = insHist(120);
-    const rk = Insights.rank(hist).slice(0, 8);
-    const tr = Insights.trends(all);
-    const lt = Insights.leftTrend(all.slice(-12));
-    const pt = Insights.patterns(all.slice(-12));
-    const d50 = debtPlus50();
-    const tp = Insights.tips(S, all, { goal: (g) => Calc.goal(g, S.current), debtPlus50: d50 && d50.sooner > 0 ? `Putting $50 more a month on debt would make you debt-free ${d50.sooner} month${d50.sooner > 1 ? 's' : ''} sooner and save about ${money(d50.saved)} in interest.` : null });
-    const sim = sims()[S.settings.method || 'avalanche'];
+    const n = S.ui.insRange, on = insOn;
+    const choose = `<button class="icon-btn" data-act="ins-choose" aria-label="Choose what shows on Insights">${icon('settings')} Choose what shows</button>`;
+    if (!INS_PAGE.some(([k]) => on(k))) return head('Insights', 'The big picture across all your months', choose) + `<div class="empty">${icon('insights')}<p>All insights are turned off.</p><button class="btn primary" data-act="ins-choose">Choose what shows</button></div>`;
+    // Only work out what is shown.
+    const all = insHist(120);
+    const hist = on('habits') ? insHist(n) : null;
+    const rk = on('habits') ? Insights.rank(hist).slice(0, 8) : [];
+    const tr = on('trends') ? Insights.trends(all) : [];
+    const lt = on('leftOver') ? Insights.leftTrend(all.slice(-12)) : null;
+    const pt = on('patterns') ? Insights.patterns(all.slice(-12)) : null;
+    let tp = [];
+    if (on('tips')) { const d50 = debtPlus50(); tp = Insights.tips(S, all, { goal: (g) => Calc.goal(g, S.current), debtPlus50: d50 && d50.sooner > 0 ? `Putting $50 more a month on debt would make you debt-free ${d50.sooner} month${d50.sooner > 1 ? 's' : ''} sooner and save about ${money(d50.saved)} in interest.` : null }); }
+    const sim = on('debtFree') ? sims()[S.settings.method || 'avalanche'] : null;
     const few = all.length < 2;
     const maxT = rk.length ? rk[0].total : 1;
     const seg = `<div class="seg" role="group" aria-label="Months">${[3, 6, 12].map((k) => `<button data-act="insrange" data-n="${k}" aria-pressed="${n === k}">${k} months</button>`).join('')}</div>`;
-    const debtLine = sim.months !== 0 && sim.rows.length ? lineChart([{ name: 'Total debt', color: 'var(--c3)', values: sim.rows.slice(0, typeof sim.months === 'number' ? sim.months : 120).filter((_, i, a) => i % Math.max(1, Math.ceil(a.length / 24)) === 0 || i === a.length - 1).map((r) => r.balance), bold: true }],
+    const debtLine = sim && sim.months !== 0 && sim.rows.length ? lineChart([{ name: 'Total debt', color: 'var(--c3)', values: sim.rows.slice(0, typeof sim.months === 'number' ? sim.months : 120).filter((_, i, a) => i % Math.max(1, Math.ceil(a.length / 24)) === 0 || i === a.length - 1).map((r) => r.balance), bold: true }],
       sim.rows.slice(0, typeof sim.months === 'number' ? sim.months : 120).filter((_, i, a) => i % Math.max(1, Math.ceil(a.length / 24)) === 0 || i === a.length - 1).map((r) => ymLabel(r.ym, true)), { label: 'Total debt over the payoff plan' }) : '';
-    return head('Insights', 'The big picture across all your months') + `
-      ${few ? `<div class="notice info">${icon('info')}<div>Trends appear after a few months of data. For now, here's what can be worked out.</div></div>` : ''}
+    const habitsHtml = on('habits') ? `
       <div class="row between wrap"><h2>Spending habits</h2>${seg}</div>
       <div class="card">${rk.length ? rk.map((x) => `<div style="margin:8px 0"><div class="row between small"><span>${esc(x.name)} <span class="muted">· ${x.kind}</span></span><span class="num" style="font-weight:700">${money(x.total)}${x.usedPlanned ? '*' : ''}</span></div><div class="bar blue"><span style="width:${(x.total / maxT) * 100}%"></span></div></div>`).join('') : '<p class="muted small">No amounts yet.</p>'}
-        <p class="muted small" style="margin-bottom:0">Totals over the last ${Math.min(n, hist.length)} month${hist.length === 1 ? '' : 's'} with data.${rk.some((x) => x.usedPlanned) ? ' * includes planned amounts where no actual was entered.' : ''}</p></div>
-      ${tr.length ? `<div class="card"><strong>Growing and shrinking</strong><p class="muted small" style="margin:2px 0 6px">Last 3 months compared with the 3 before (monthly average).</p>${tr.slice(0, 6).map((t) => `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${esc(t.name)}</span><span class="${t.change > 0 ? 'bad-t' : 'good-t'}" style="font-weight:700">${t.change > 0 ? '▲' : '▼'} ${Math.round(Math.abs(t.change) * 100)}% <span class="muted" style="font-weight:500">(${money(t.before)} → ${money(t.recent)})</span></span></div>`).join('')}</div>` : (all.length < 4 ? '<p class="muted small">Growing and shrinking categories show once you have 4 or more months.</p>' : '')}
-      <h2>Projections</h2>
-      <div class="grid-2"><div class="card tap" data-act="go" data-v="debts"><strong>Debt-free</strong><div style="font-size:1.4rem;font-weight:800;margin-top:4px">${sim.months === 0 ? 'No debt balances' : sim.months === 'over' ? 'Over 10 years' : ymLabel(sim.date)}</div>${typeof sim.months === 'number' && sim.months > 0 ? `<div class="muted small">${sim.months} months · ${money(sim.totalInterest)} interest still to pay (${METHOD_NAME[S.settings.method || 'avalanche']} plan)</div>` : ''}${debtLine}</div>
-        <div class="card"><strong>Money left over</strong><div class="muted small">Average per month: <b class="${lt.avg >= 0 ? 'good-t' : 'bad-t'}">${money(lt.avg)}</b></div>
+        <p class="muted small" style="margin-bottom:0">Totals over the last ${Math.min(n, hist.length)} month${hist.length === 1 ? '' : 's'} with data.${rk.some((x) => x.usedPlanned) ? ' * includes planned amounts where no actual was entered.' : ''}</p></div>` : '';
+    const trendsHtml = !on('trends') ? '' : tr.length ? `<div class="card"><strong>Growing and shrinking</strong><p class="muted small" style="margin:2px 0 6px">Last 3 months compared with the 3 before (monthly average).</p>${tr.slice(0, 6).map((t) => `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${esc(t.name)}</span><span class="${t.change > 0 ? 'bad-t' : 'good-t'}" style="font-weight:700">${t.change > 0 ? '▲' : '▼'} ${Math.round(Math.abs(t.change) * 100)}% <span class="muted" style="font-weight:500">(${money(t.before)} → ${money(t.recent)})</span></span></div>`).join('')}</div>` : (all.length < 4 ? '<p class="muted small">Growing and shrinking categories show once you have 4 or more months.</p>' : '');
+    const proj = [
+      on('debtFree') ? `<div class="card tap" data-act="go" data-v="debts"><strong>Debt-free</strong><div style="font-size:1.4rem;font-weight:800;margin-top:4px">${sim.months === 0 ? 'No debt balances' : sim.months === 'over' ? 'Over 10 years' : ymLabel(sim.date)}</div>${typeof sim.months === 'number' && sim.months > 0 ? `<div class="muted small">${sim.months} months · ${money(sim.totalInterest)} interest still to pay (${METHOD_NAME[S.settings.method || 'avalanche']} plan)</div>` : ''}${debtLine}</div>` : '',
+      on('leftOver') ? `<div class="card"><strong>Money left over</strong><div class="muted small">Average per month: <b class="${lt.avg >= 0 ? 'good-t' : 'bad-t'}">${money(lt.avg)}</b></div>
           <div class="row between small" style="margin-top:8px"><span>If it carries on, in 6 months</span><b class="num">${money(lt.in6)}</b></div><div class="row between small"><span>In 12 months</span><b class="num">${money(lt.in12)}</b></div>
-          <p class="muted small" style="margin-bottom:0">A straight-line average of past months (actual where income was entered).</p></div>
-        <div class="card tap" data-act="go" data-v="savings"><strong>Savings goals</strong>${S.goals.length ? S.goals.map((g) => { const c = Calc.goal(g, S.current); return `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${esc(goalIcon(g))} ${esc(g.name)}</span><span>${c.status === 'reached' ? '<span class="good-t">Reached</span>' : c.status === 'add-monthly' ? '<span class="warn-t">No monthly amount</span>' : c.date ? ymLabel(c.date, true) : '—'}</span></div>`; }).join('') : '<p class="muted small">No goals yet.</p>'}</div>
-        ${all.length ? `<div class="card"><strong>Income vs outgoing</strong>${barChart(all.slice(-Math.max(n, 3)).map((h) => { const act = h.sm.income.actual > 0; return { label: ymLabel(h.ym, true).slice(0, 3), a: act ? h.sm.income.actual : h.sm.income.planned, b: outOf(h.sm, act) }; }))}<p class="muted small" style="margin-bottom:0">Actual where income was entered, otherwise planned.</p></div>` : ''}</div>
+          <p class="muted small" style="margin-bottom:0">A straight-line average of past months (actual where income was entered).</p></div>` : '',
+      on('goals') ? `<div class="card tap" data-act="go" data-v="savings"><strong>Savings goals</strong>${S.goals.length ? S.goals.map((g) => { const c = Calc.goal(g, S.current); return `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${esc(goalIcon(g))} ${esc(g.name)}</span><span>${c.status === 'reached' ? '<span class="good-t">Reached</span>' : c.status === 'add-monthly' ? '<span class="warn-t">No monthly amount</span>' : c.date ? ymLabel(c.date, true) : '—'}</span></div>`; }).join('') : '<p class="muted small">No goals yet.</p>'}</div>` : '',
+      on('incomeVsOut') && all.length ? `<div class="card"><strong>Income vs outgoing</strong>${barChart(all.slice(-Math.max(n, 3)).map((h) => { const act = h.sm.income.actual > 0; return { label: ymLabel(h.ym, true).slice(0, 3), a: act ? h.sm.income.actual : h.sm.income.planned, b: outOf(h.sm, act) }; }))}<p class="muted small" style="margin-bottom:0">Actual where income was entered, otherwise planned.</p></div>` : '',
+    ].filter(Boolean);
+    const projHtml = proj.length ? `
+      ${!on('habits') && on('incomeVsOut') && all.length ? `<div class="row between wrap"><h2>Projections</h2>${seg}</div>` : '<h2>Projections</h2>'}
+      <div class="grid-2${proj.length === 1 ? ' one' : proj.length === 3 ? ' three' : ''}">${proj.join('\n        ')}</div>` : '';
+    const patHtml = on('patterns') ? `
       <h2>Patterns</h2>
       <div class="card">${!pt.overMonths.length && !pt.spikes.length && !pt.billsUp.length ? '<p class="muted small" style="margin:0">Nothing stands out yet.</p>' : ''}
         ${pt.overMonths.length ? `<div class="small"><b>Overspent months:</b> ${pt.overMonths.map((o) => `${ymLabel(o.ym, true)} (+${money(o.over)})`).join(', ')}</div>` : ''}
         ${pt.spikes.length ? `<div class="small" style="margin-top:6px"><b>Spikes:</b> ${pt.spikes.map((x) => `${esc(x.name)} in ${ymLabel(x.ym, true)} (${money(x.amount)} vs ${money(x.avg)} average)`).join('; ')}</div>` : ''}
-        ${pt.billsUp.length ? `<div class="small" style="margin-top:6px"><b>Bills that went up:</b> ${pt.billsUp.map((x) => `${esc(x.name)} in ${ymLabel(x.ym, true)} (${money(x.from)} → ${money(x.to)})`).join('; ')}</div>` : ''}</div>
+        ${pt.billsUp.length ? `<div class="small" style="margin-top:6px"><b>Bills that went up:</b> ${pt.billsUp.map((x) => `${esc(x.name)} in ${ymLabel(x.ym, true)} (${money(x.from)} → ${money(x.to)})`).join('; ')}</div>` : ''}</div>` : '';
+    const tipsHtml = on('tips') ? `
       <h2>Ideas</h2>
       <div class="card">${tp.length ? `<ul style="padding-left:20px;margin:0">${tp.map((t) => `<li style="margin:6px 0">${esc(t)}</li>`).join('')}</ul>` : '<p class="muted small" style="margin:0">No ideas yet. Check back after a month or two.</p>'}
-        <p class="muted small" style="margin-bottom:0">Gentle ideas from your own numbers, not professional financial advice.</p></div>`;
+        <p class="muted small" style="margin-bottom:0">Gentle ideas from your own numbers, not professional financial advice.</p></div>` : '';
+    // The months seg belongs to Spending habits; with that off it moves next to Projections when the Income vs outgoing chart (which also uses it) is on.
+    return head('Insights', 'The big picture across all your months', choose) + `
+      ${few ? `<div class="notice info">${icon('info')}<div>Trends appear after a few months of data. For now, here's what can be worked out.</div></div>` : ''}${habitsHtml}
+      ${trendsHtml}${projHtml}${patHtml}${tipsHtml}`;
   }
   // Small insight card for a section page.
   function sectionInsights(sec) {
-    if (!S.ui.showInsights) return '';
+    if (!insOn(sec)) return '';
     const link = `<button class="icon-btn" data-act="go" data-v="insights" style="margin-top:8px">${icon('insights')} See all insights</button>`;
     const box = (body) => (body ? `<div class="card ins-card"><strong>${icon('insights')} Insights</strong>${body}${link}</div>` : '');
     const m = M(); const prev = S.months[Calc.addMonths(S.current, -1)];
@@ -3177,7 +3478,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <div class="row between wrap" style="margin-top:10px"><span class="muted small">Add spending categories and savings goals whenever you're ready.</span><button class="icon-btn" data-act="hide-welcome">Hide</button></div></div>`;
     const pastRecap = S.current < todayYm() && monthHasData(S.current) ? `<button class="btn block" data-act="recap" data-ym="${S.current}" style="margin-bottom:12px">📋 View ${ymLabel(S.current)} recap</button>` : '';
     return head('Overview', ymLabel(S.current), `<button class="top-icon theme-btn" data-act="theme-pick" aria-label="Change theme" title="Theme">${icon('palette')}</button>`) + pastRecap + welcome + `
-      <div class="card hero">
+      <div class="card hero leftover">
         <div class="label">Left over this month</div>
         <div class="big num ${L.planned >= 0 ? 'good-t' : 'bad-t'}">${money(L.planned)}</div>
         <div style="font-weight:650;margin-bottom:4px">${statusLine(sm, actualEntered)}</div>
@@ -3328,6 +3629,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (!mo.termEnd || (onlyId && onlyId !== 'ren:' + mo.id)) continue;
       ev.push({ uid: `renew-${mo.id}@money-planner`, date: mo.termEnd, summary: `Mortgage renewal: ${mo.name}`, description: `Your mortgage term ends${mo.lender ? ` with ${mo.lender}` : ''}. Compare offers before you sign.\nFrom Money Planner`, alarms: [120, 30], label: `${mo.name} renewal`, when: `${dateLabel(mo.termEnd)}, reminders 120 and 30 days before` });
     }
+    // Property tax paid by the lender: optional all-day reminder to check the tax account (not a bill, so no duplicate).
+    if (!onlyId) for (const mo of S.mortgages) if (mo.taxRemind && Mortgage.taxPart(mo) && mo.taxDue) ev.push({ uid: `proptax-${mo.id}@money-planner`, date: mo.taxDue, summary: 'Property tax paid by lender (check your tax account)', description: `${mo.lender || 'Your lender'} pays the city from your property tax account.\nFrom Money Planner`, label: 'Property tax (paid by lender)', when: dateLabel(mo.taxDue) });
     // calItems debt minimums too
     if (!onlyId) for (const d of budgetDebts().filter((x) => has(x.name) && has(x.due))) ev.push({ uid: `${d.id}@money-planner`, date: at(num(d.due)), summary: `Bill: ${d.name} minimum (${money(d.minimum)})`, description: `Minimum payment: ${money(d.minimum)}\nFrom Money Planner`, rrule: Ics.monthlyRule(num(d.due)), label: `${d.name} (min payment)`, when: `Every month on the ${ordinal(d.due)}` });
     return { ev, skipped };
@@ -3388,8 +3691,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const cards = orderedCards('bills', sorted, (b, acts) => {
       const od = isOverdue(b.due, b.paid);
       const pc = payChip(b) + (b.irregId ? `<span class="chip blue">${(() => { const it = S.irregular.find((x) => x.id === b.irregId); return it ? (+it.every === 12 ? 'Yearly' : EVERY(it.every)) : 'Yearly'; })()}</span>` : '') + (b.mortId && mortOf(b.mortId) ? '<span class="chip blue">Mortgage</span>' : '') + (billOff(b) ? '<span class="chip offchip">Not in budget</span>' : '');
-      return `<div class="card"><div class="item"><div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}${byChip(b)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div>${pc ? `<div class="badges">${pc}</div>` : ''}</div>
-        <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${reorderOn === 'bills' ? '' : benchLine(b)}${reorderOn === 'bills' || !has(b.due) ? acts : acts.replace('<div class="item-actions">', `<div class="item-actions"><button class="icon-btn" data-act="ics-one" data-id="${b.irregId ? 'irr:' + b.irregId : b.id}" aria-label="Add ${esc(b.name)} to calendar">${icon('calplus')} Calendar</button>`)}</div>`;
+      const bmo = b.mortId && mortOf(b.mortId), split = bmo && Mortgage.taxPart(bmo) ? `<div class="meta">Mortgage ${money(Mortgage.monthlyCost(bmo))} + property tax ${money(Mortgage.monthlyTax(bmo))} a month</div>` : '';
+      const dupB = taxViaMort() && isTaxBill(b) ? taxDupNote(b, 'bill') : '';
+      return `<div class="card"><div class="item"><div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}${byChip(b)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div>${split}${pc ? `<div class="badges">${pc}</div>` : ''}</div>
+        <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${reorderOn === 'bills' ? '' : dupB + benchLine(b)}${reorderOn === 'bills' || !has(b.due) ? acts : acts.replace('<div class="item-actions">', `<div class="item-actions"><button class="icon-btn" data-act="ics-one" data-id="${b.irregId ? 'irr:' + b.irregId : b.id}" aria-label="Add ${esc(b.name)} to calendar">${icon('calplus')} Calendar</button>`)}</div>`;
     });
     const sortSeg = list.length > 1 ? `<div class="seg" role="group" aria-label="Sort bills"><button data-act="billsort" data-m="due" aria-pressed="${!mine}">By due date</button><button data-act="billsort" data-m="mine" aria-pressed="${mine}">My order</button></div>` : '';
     return head('Bills', 'Fixed bills that are about the same every month', `<div class="reorder-tools">${sortSeg}${reorderBtn('bills', list.length)}</div>`) + reorderNote('bills', ' Bills now show in <b>My order</b>.') + addBtn('bills', 'Add a bill') +
@@ -3406,7 +3711,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const cards = orderedCards('irregular', list, (it, acts) => {
       const per = Calc.setAsidePerMonth(it, ym), p = num(it.amount) ? Math.min(100, (num(it.set) / num(it.amount)) * 100) : 0, off = !Calc.inBudget(it);
       return `<div class="card ${off ? 'off' : ''}"><div class="item">${reorderOn === 'irregular' ? '' : inbCheck('irregular', it)}<div class="main"><div class="title">${esc(it.name)}</div><div class="meta">${EVERY(it.every)} · next due ${dateLabel(it.nextDue)}</div>${off ? '<div class="badges"><span class="chip offchip">Not in budget</span></div>' : ''}</div><div class="amt num">${money(it.amount)}</div></div>
-        <div class="bar blue" role="img" aria-label="${Math.round(p)}% set aside"><span style="width:${p}%"></span></div><div class="row between small"><span>${money(it.set, { blank: '$0.00' })} set aside</span><span class="${per || off ? '' : 'good-t'}" style="font-weight:650">${off ? 'Not counted' : per ? `Set aside ${money(per)} a month` : 'Fully set aside'}</span></div>${acts}</div>`;
+        <div class="bar blue" role="img" aria-label="${Math.round(p)}% set aside"><span style="width:${p}%"></span></div><div class="row between small"><span>${money(it.set, { blank: '$0.00' })} set aside</span><span class="${per || off ? '' : 'good-t'}" style="font-weight:650">${off ? 'Not counted' : per ? `Set aside ${money(per)} a month` : 'Fully set aside'}</span></div>${reorderOn !== 'irregular' && taxViaMort() && isTaxIrreg(it) ? taxDupNote(it, 'irreg') : ''}${acts}</div>`;
     });
     return `<h2 style="margin-top:28px">Yearly and irregular costs</h2><p class="muted small" style="margin-top:-6px">Costs that don't come every month, like car insurance, registration or memberships. Each one shows up as a bill in the month it's due. Untick one to leave it out of your budget without deleting it.</p>
       <div class="row wrap" style="gap:8px;margin-bottom:10px"><button class="btn primary grow" data-act="add" data-c="irregular">${icon('plus')} Add a yearly cost</button>${reorderBtn('irregular', list.length)}</div>${reorderNote('irregular')}
@@ -3574,6 +3879,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
 
   /* ---------- Mortgage (its own page; kept apart from the Debts payoff plan) ---------- */
   let mortSel = null, mortAllYears = false;
+  let mortPayAsked = null; // payment sanity question already asked for these numbers (Save again keeps it)
+  const mortRen = {}; // renewal what-if inputs per mortgage (not saved)
   const mortCalc = {}; // calculator inputs per mortgage while on the page (not saved until "Save as my plan")
   const mortOf = (id) => S.mortgages.find((x) => x.id === id);
   const curMort = () => mortOf(mortSel) || S.mortgages[0] || null;
@@ -3588,7 +3895,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const t = todayYm();
     for (const [ym, m] of Object.entries(S.months)) {
       if (ym < t || !Array.isArray(m.bills)) continue;
-      for (const b of m.bills) { if (!b.mortId) continue; const mo = mortOf(b.mortId); if (!mo) { delete b.mortId; continue; } const c = Mortgage.monthlyCost(mo); if (c > 0 && !b.paid) b.planned = c; }
+      for (const b of m.bills) { if (!b.mortId) continue; const mo = mortOf(b.mortId); if (!mo) { delete b.mortId; continue; } const c = Mortgage.monthlyTotal(mo); if (c > 0 && !b.paid) b.planned = c; }
     }
   }
   // Link a mortgage to a bill in the month being viewed and later months: billId = an existing bill, 'new' = make one, '' = unlink.
@@ -3596,7 +3903,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const months = Object.keys(S.months).filter((ym) => ym >= S.current);
     for (const ym of months) for (const b of S.months[ym].bills || []) if (b.mortId === mo.id && b.id !== billId) delete b.mortId;
     if (!billId) return;
-    const cost = Mortgage.monthlyCost(mo), due = mo.nextPayDate && mo.frequency === 'monthly' ? +mo.nextPayDate.slice(8, 10) : null;
+    const cost = Mortgage.monthlyTotal(mo), due = mo.nextPayDate && mo.frequency === 'monthly' ? +mo.nextPayDate.slice(8, 10) : null;
     if (billId === 'new') {
       if (!M()) return;
       const id = uid('b');
@@ -3604,6 +3911,26 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       return;
     }
     for (const ym of months) for (const b of S.months[ym].bills || []) if (b.id === billId) { b.mortId = mo.id; if (!b.paid && cost > 0) b.planned = cost; }
+  }
+  /* Property tax: anything else in the budget that looks like the same tax, while a mortgage collects it. */
+  const TAX_RE = /property tax|city tax|municipal tax|\btaxes\b|tipp/i;
+  const taxViaMort = () => S.mortgages.some((mo) => mo.taxIncluded && Mortgage.taxPart(mo) > 0 && Calc.inBudget(mo));
+  const isTaxIrreg = (it) => Calc.inBudget(it) && TAX_RE.test(String(it.name || ''));
+  const isTaxBill = (b) => !b.mortId && !b.irregId && (b.btype === 'proptax' || (!b.btype && TAX_RE.test(String(b.name || ''))));
+  function taxDupes() {
+    if (!taxViaMort()) return { irreg: [], bills: [] };
+    return { irreg: S.irregular.filter(isTaxIrreg), bills: M() ? M().bills.filter(isTaxBill) : [] };
+  }
+  const taxDupNote = (it, kind) => `<div class="notice warn" style="margin:8px 0 0">${icon('warn')}<div><b>Property tax is already paid through your mortgage.</b> Counting it here too would count it twice.
+    <div style="margin-top:6px"><button class="btn sm" data-act="tax-dup" data-k="${kind}" data-id="${esc(it.id)}">${kind === 'irreg' ? 'Leave it out of my budget' : `Remove it from ${esc(ymLabel(S.current))} on`}</button></div></div></div>`;
+  function taxDupFix(kind, id) {
+    withUndo('Fix', () => {
+      if (kind === 'irreg') { const it = S.irregular.find((x) => x.id === id); if (!it) return false; it.off = true; return; }
+      let n = 0;
+      for (const [ym, m] of Object.entries(S.months)) if (ym >= S.current && Array.isArray(m.bills)) { const k = m.bills.findIndex((b) => b.id === id); if (k >= 0) { m.bills.splice(k, 1); n++; } }
+      if (!n) return false;
+    });
+    save(); render(); toast(kind === 'irreg' ? 'Left out of your budget' : 'Bill removed', { undo: true });
   }
   const mortHints = () => `<div class="card"><strong>Words to know</strong><ul class="help small" style="padding-left:18px;margin:6px 0 0">
       <li><b>Amortization:</b> how long until the whole mortgage is paid off, often 25 years at the start.</li>
@@ -3626,6 +3953,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const pay = (s) => (s.totals.payoffDate ? dateLabel(s.totals.payoffDate) : 'Over 50 years');
     const ren = cmp.balanceAtRenewal;
     const row = (k, a, b) => `<tr><th scope="row">${k}</th><td class="num">${a}</td><td class="num">${b}</td></tr>`;
+    const ms = { a: Mortgage.milestones(A), b: Mortgage.milestones(B) };
+    const ren2 = mo.termEnd ? { a: Mortgage.renewalWhatIf(mo, renRate(mo)), b: Mortgage.renewalWhatIf(mo, renRate(mo), extrasOf(c)) } : null;
+    const oneOnly = has(c.oneAmt) && num(c.oneAmt) > 0 && !num(c.extra) && !num(c.yAmt);
+    const perDollar = oneOnly && cmp.interestSaved > 0 ? r2(cmp.interestSaved / Math.max(0.01, B.totals.extra)) : null;
+    const over = cmp.notes.filter((n) => n.kind !== 'per').reduce((a, n) => a + (n.asked - n.allowed), 0);
     const notes = cmp.notes.map((n) => n.kind === 'per' ? `Extra per payment is limited to ${money(n.allowed)} (your payment increase limit), so ${money(n.allowed)} was used instead of ${money(n.asked)}.` : `The ${n.kind === 'one' ? 'one-time' : 'yearly'} lump sum in ${n.year} was cut to ${money(n.allowed)} to stay inside your yearly limit of ${money(n.limit)}.`);
     const yrs = Mortgage.byYear(A), yb = new Map(Mortgage.byYear(B).map((g) => [g.year, g.balance]));
     const chart = any ? lineChart([
@@ -3633,9 +3965,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       { name: 'With extra', color: 'var(--c1)', values: [B.startBalance, ...yrs.map((g) => (yb.has(g.year) ? yb.get(g.year) : 0))], bold: true },
     ], ['Now', ...yrs.map((g) => g.year)], { label: 'Balance without and with extra payments' }) : '';
     return `<table class="mcompare"><thead><tr><th></th><th scope="col">Without extra</th><th scope="col">With extra</th></tr></thead><tbody>
-        ${row('Paid off', pay(A), pay(B))}${row('Total interest', money(A.totals.interest), money(B.totals.interest))}${ren ? row(`Balance at renewal (${dateLabel(mo.termEnd)})`, money(ren.base), money(ren.withExtra)) : ''}</tbody></table>
+        ${row('Paid off', pay(A), pay(B))}${row('Total interest', money(A.totals.interest), money(B.totals.interest))}${ren ? row(`Balance at renewal (${dateLabel(mo.termEnd)})`, money(ren.base), money(ren.withExtra)) : ''}${ren2 && ren2.a && ren2.b ? row(`Payment if you renew at ${pct(renRate(mo))}`, money(ren2.a.payment), money(ren2.b.payment)) : ''}
+        ${any ? [25, 50, 75].map((p) => row(`${p}% paid off`, ms.a[p] ? dateLabel(ms.a[p]) : '—', ms.b[p] ? dateLabel(ms.b[p]) : '—')).join('') : ''}</tbody></table>
       ${any ? (cmp.interestSaved > 0 ? `<div class="notice good" role="status">${icon('check')}<div><b>You save ${money(cmp.interestSaved)}</b>${cmp.timeSaved > 0 ? ` and finish ${durLabel(cmp.timeSaved)} sooner` : ''}.</div></div>` : '') : '<p class="muted small" style="margin:8px 0 0">Type an extra amount above to see the difference.</p>'}
-      ${notes.length ? `<div class="notice warn">${icon('warn')}<div>${notes.map(esc).join('<br>')}</div></div>` : ''}
+      ${perDollar ? `<p class="small" style="margin:8px 0 0">Each extra dollar now saves about <b>${money(perDollar)}</b> in interest. That's like earning ${effPct(mo)} a year, guaranteed and tax-free.</p>` : ''}
+      ${notes.length ? `<div class="notice warn">${icon('warn')}<div>${notes.map(esc).join('<br>')}${over > 0 && !mo.open ? `<br>Paying the ${money(over)} over the limit anyway usually costs a penalty, often about 3 months' interest on that part: about ${money(r2((over * num(mo.rate) * 3) / 12))}${mo.rateType === 'variable' ? '' : ' or more (fixed rates can use the interest rate differential)'}.` : ''}</div></div>` : ''}
       ${chart ? `<div style="margin-top:8px">${chart}</div>` : ''}`;
   }
   function vMortgage() {
@@ -3648,7 +3982,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const renNote = !ren ? '' : ren.level === 'past' ? `<div class="notice bad">${icon('warn')}<div><b>Renewal date has passed.</b> Update the renewal date and rate from your new mortgage papers.</div></div>`
       : ren.level === 'red' ? `<div class="notice bad">${icon('warn')}<div><b>Renewal in ${ren.days} day${ren.days === 1 ? '' : 's'}.</b> Your lender must send the renewal offer at least 21 days before. Sign it or compare offers now so you don't roll into a higher rate.</div></div>`
       : ren.level === 'amber' ? `<div class="notice warn">${icon('warn')}<div><b>Renewal coming up</b> on ${dateLabel(mo.termEnd)}. Most lenders send an offer about 120 days ahead (federally regulated lenders must send it at least 21 days before). At renewal you can pay down any amount or switch lenders with no penalty, and a straight switch needs no new stress test.</div></div>` : '';
-    const linked = mortBills(mo), cost = Mortgage.monthlyCost(mo);
+    const linked = mortBills(mo), cost = Mortgage.monthlyTotal(mo), tax = Mortgage.taxPart(mo);
     const budgetText = off ? 'Left out of Overview, Bills totals, the Bill Calendar and the calendar file. Still counted in Net worth.'
       : !M() ? `Start ${ymLabel(S.current)} to link it to a bill.`
       : linked.length ? `${money(cost)} a month is counted through the bill <b>${esc(linked[0].name)}</b>.` : `Not linked to a bill yet, so it isn't in your monthly numbers. Link it below.`;
@@ -3664,22 +3998,25 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const summary = `<div class="card hero ${off ? 'off' : ''}">${head2}
       <div class="big num">${money(mo.balance)}</div><div class="muted small">balance owing</div>
       <div class="mgrid">
-        <div><div class="k">Rate</div><div class="v">${pct(mo.rate)}</div><div class="muted small">${rateLine(mo)}</div></div>
-        <div><div class="k">Payment</div><div class="v num">${money(sch.payment)}</div><div class="muted small">${Mortgage.FREQ_NAME[mo.frequency]}${has(mo.payment) ? '' : ' (worked out)'}</div></div>
+        <div><div class="k">Rate</div><div class="v">${pct(mo.rate)}</div><div class="muted small">${rateLine(mo)}</div><div class="muted small">= ${effPct(mo)} a year effective</div>${mo.rateType === 'variable' && Mortgage.triggerRate(mo) ? `<div class="muted small">Trigger rate: about ${pct(Math.round(Mortgage.triggerRate(mo) * 1e4) / 1e4)}</div>` : ''}</div>
+        <div><div class="k">Payment</div><div class="v num">${money(r2(sch.payment + tax))}</div><div class="muted small">${tax ? `mortgage ${money(sch.payment)} + property tax ${money(tax)} · ` : ''}${Mortgage.FREQ_NAME[mo.frequency]}${has(mo.payment) ? '' : ' (worked out)'}</div></div>
         <div><div class="k">Paid off</div><div class="v">${tot.payoffDate ? dateLabel(tot.payoffDate) : 'Over 50 years'}</div><div class="muted small">${left !== null ? `in about ${durLabel(left)}` : ''}</div></div>
         <div><div class="k">Interest left to pay</div><div class="v num">${money(tot.interest)}</div><div class="muted small">if nothing changes</div></div>
         <div><div class="k">Renewal</div><div class="v">${mo.termEnd ? dateLabel(mo.termEnd) : '—'}</div><div class="muted small">${ren ? (ren.days >= 0 ? `in ${ren.months ? durLabel(ren.months) : `${ren.days} days`}` : 'passed') : 'Add it with Edit'}</div></div>
-        <div><div class="k">Monthly cost</div><div class="v num">${money(cost)}</div><div class="muted small">payment × ${sch.n} ÷ 12</div></div>
-      </div>${budgetRow}</div>`;
-    const ip = first.payment ? Math.round((first.interest / first.payment) * 100) : 0;
+        <div><div class="k">Monthly cost</div><div class="v num">${money(cost)}</div><div class="muted small">${tax ? `mortgage ${money(Mortgage.monthlyCost(mo))} + tax ${money(Mortgage.monthlyTax(mo))}` : `payment × ${sch.n} ÷ 12`}</div></div>
+      </div>
+      ${mo.amortBy === 'date' && mo.amortEnd && has(mo.payment) && tot.payoffDate && Math.abs(Mortgage.monthsBetween(mo.amortEnd < tot.payoffDate ? mo.amortEnd : tot.payoffDate, mo.amortEnd < tot.payoffDate ? tot.payoffDate : mo.amortEnd)) > 2 ? `<p class="muted small" style="margin:8px 0 0">Your statement says ${dateLabel(mo.amortEnd)}; at this payment it works out to ${dateLabel(tot.payoffDate)}. Check the payment and rate.</p>` : ''}
+      <div class="row wrap" style="gap:8px;margin-top:12px"><button class="btn sm" data-act="mort-stmt" data-id="${esc(mo.id)}">${icon('check')} Compare with my statement</button><button class="btn sm" data-act="mort-rate" data-id="${esc(mo.id)}">${icon('edit')} My rate changed</button></div>
+      <p class="muted small" style="margin:6px 0 0">${pct(mo.rate)} ${mo.compounding === 'monthly' ? 'compounded monthly' : 'compounded twice a year'} works out to ${effPct(mo)} a year. That's why Canadian and US calculators can give slightly different payments.</p>${budgetRow}</div>`;
+    const whole = r2(first.payment + tax), ip = whole ? Math.round((first.interest / whole) * 100) : 0, tp = tax && whole ? Math.round((tax / whole) * 100) : 0, pp = 100 - ip - tp;
     const years = Mortgage.byYear(sch), shown = mortAllYears ? years : years.slice(0, 5);
     const split = `<div class="card"><strong>Where each payment goes</strong>
-      <div class="muted small" style="margin-top:2px">Next payment, ${dateLabel(first.date)}: ${money(first.payment)}</div>
-      <div class="msplit" role="img" aria-label="${ip}% interest, ${100 - ip}% principal"><span class="i" style="width:${ip}%"></span><span class="p" style="width:${100 - ip}%"></span></div>
-      <div class="row between small"><span><span class="dot" style="background:var(--bad)"></span>Interest ${money(first.interest)} (${ip}%)</span><span><span class="dot" style="background:var(--good)"></span>Principal ${money(first.principal)} (${100 - ip}%)</span></div>
+      <div class="muted small" style="margin-top:2px">Next payment, ${dateLabel(first.date)}: ${money(whole)}</div>
+      <div class="msplit" role="img" aria-label="${ip}% interest, ${pp}% principal${tax ? `, ${tp}% property tax` : ''}"><span class="i" style="width:${ip}%"></span><span class="p" style="width:${pp}%"></span>${tax ? `<span class="t" style="width:${tp}%"></span>` : ''}</div>
+      <div class="row between wrap small" style="gap:4px 12px"><span><span class="dot" style="background:var(--bad)"></span>Interest ${money(first.interest)} (${ip}%)</span><span><span class="dot" style="background:var(--good)"></span>Principal ${money(first.principal)} (${pp}%)</span>${tax ? `<span><span class="dot" style="background:var(--muted)"></span>Property tax ${money(tax)} (${tp}%)</span>` : ''}</div>
       <p class="muted small">Interest is what the bank charges. Principal is what lowers your balance. Early on most of each payment is interest; it shifts over time.</p>
-      <div class="table-scroll"><table class="sched myears"><thead><tr><th>Year</th><th>Paid</th><th>Interest</th><th>Principal</th><th>Balance at year end</th></tr></thead><tbody>
-      ${shown.map((g) => `<tr data-act="mort-year" data-y="${g.year}" class="tap"><td>${g.year} <span class="muted small">(${g.rows.length})</span></td><td>${money(g.paid)}</td><td>${money(g.interest)}</td><td>${money(g.principal)}</td><td>${money(g.balance)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="table-scroll"><table class="sched myears"><thead><tr><th>Year</th><th>Paid</th>${tax ? '<th>Property tax</th>' : ''}<th>Interest</th><th>Principal</th><th>Balance at year end</th></tr></thead><tbody>
+      ${shown.map((g) => `<tr data-act="mort-year" data-y="${g.year}" class="tap"><td>${g.year} <span class="muted small">(${g.rows.length})</span></td><td>${money(r2(g.paid + tax * g.rows.length))}</td>${tax ? `<td>${money(r2(tax * g.rows.length))}</td>` : ''}<td>${money(g.interest)}</td><td>${money(g.principal)}</td><td>${money(g.balance)}</td></tr>`).join('')}</tbody></table></div>
       <div class="row wrap" style="gap:8px;margin-top:8px">${years.length > 5 ? `<button class="btn sm" data-act="mort-years">${mortAllYears ? 'Show first 5 years' : `Show all ${years.length} years`}</button>` : ''}<span class="muted small">Tap a year to see every payment.</span></div></div>`;
     const c = calcIn(mo), plan = mo.plan;
     const calc = `<div class="card"><strong>Extra payment calculator</strong><p class="muted small" style="margin:2px 0 10px">Try extra payments and see what they save. Nothing changes until you tap Save as my plan.</p>
@@ -3688,8 +4025,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <div class="field"><label for="mcOneDate">On</label><input type="date" id="mcOneDate" data-mc="oneDate" value="${esc(c.oneDate)}"></div></div>
       <div class="grid-2 tight"><div class="field"><label for="mcYAmt">Lump sum every year</label><div class="prefix"><span>$</span><input type="text" id="mcYAmt" inputmode="decimal" data-mc="yAmt" value="${has(c.yAmt) ? esc(c.yAmt) : ''}" placeholder="0.00" autocomplete="off"></div></div>
         <div class="field"><label for="mcYMonth">In</label><select id="mcYMonth" data-mc="yMonth">${MONTH_OPTS.map(([v, l]) => `<option value="${v}" ${v === c.yMonth ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
-      <div id="mortRes" aria-live="polite">${mortResultsHtml(mo)}</div>
+      ${tax ? '<p class="muted small" style="margin:0 0 6px">Property tax isn\'t included in these numbers.</p>' : ''}<div id="mortRes" aria-live="polite">${mortResultsHtml(mo)}</div>
       <div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn primary" data-act="mort-plan-save">${icon('check')} Save as my plan</button>${plan ? `<button class="btn" data-act="mort-plan-clear">Clear my plan</button>` : ''}</div>
+      ${mortAccelHtml(mo)}
       ${plan ? `<p class="muted small" style="margin-bottom:0">My plan: ${[has(plan.extra) && num(plan.extra) ? `${money(plan.extra)} extra each payment` : '', has(plan.oneAmt) && num(plan.oneAmt) ? `${money(plan.oneAmt)} once${plan.oneDate ? ` on ${dateLabel(plan.oneDate)}` : ''}` : '', has(plan.yAmt) && num(plan.yAmt) ? `${money(plan.yAmt)} every ${MONTHS[(+plan.yMonth || 1) - 1]}` : ''].filter(Boolean).join(', ') || 'no extra'}.</p>` : ''}</div>`;
     const room = Mortgage.roomThisYear(mo, today), lumps = (mo.lumpSums || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
     const lump = `<div class="card"><div class="row between"><strong>Lump-sum payments</strong><button class="btn sm primary" data-act="mort-lump">${icon('plus')} Log a payment</button></div>
@@ -3716,9 +4054,218 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <div id="mortPen" aria-live="polite">${mortPenHtml(mo)}</div></div>`;
     return hd + pick + renNote + summary +
       (Mortgage.amortLeft(mo) > 360 ? `<div class="notice info">${icon('info')}<div>Amortization over 30 years is unusual in Canada today (insured mortgages: 25 years, or 30 for first-time buyers and new builds). Check it against your statement.</div></div>` : '') +
+      (sch.triggerAt ? `<div class="notice warn">${icon('warn')}<div><b>Trigger rate reached on ${dateLabel(sch.triggerAt)}.</b> After your logged rate change, the payment no longer covers the interest. Your lender will usually raise the payment; ask them what it will be and log it with "My rate changed".</div></div>` : '') +
       (sch.capped50 ? `<div class="notice warn">${icon('warn')}<div>At this payment it would take over 50 years to pay off. Check the payment and rate.</div></div>` : '') +
-      `<div class="grid-2"><div>${split}${lump}</div><div>${calc}${equity}${link}${pen}</div></div>` + mortHints() + mortNote() +
+      mortTaxDupHtml() + mortLearnHtml(mo, sch) + `<div class="grid-2"><div>${split}${lump}${mortTaxCard(mo)}</div><div>${mortSlideHtml(mo)}${calc}${mortRenewHtml(mo)}${equity}${link}${pen}</div></div>` + mortHints() + mortNote() +
       `<button class="btn block" data-act="mort-add" style="margin-top:8px">${icon('plus')} Add another mortgage</button>`;
+  }
+  function mortTaxDupHtml() {
+    const d = taxDupes(); if (!d.irreg.length && !d.bills.length) return '';
+    return `<div class="notice warn">${icon('warn')}<div><b>Property tax is already paid through your mortgage.</b> It's also in your budget as ${[...d.irreg.map((x) => `the yearly cost "${esc(x.name)}"`), ...d.bills.map((x) => `the bill "${esc(x.name)}"`)].join(' and ')}, so it would be counted twice.
+      <div class="row wrap" style="gap:8px;margin-top:8px">${d.irreg.map((x) => `<button class="btn sm" data-act="tax-dup" data-k="irreg" data-id="${esc(x.id)}">Leave "${esc(x.name)}" out of my budget</button>`).join('')}${d.bills.map((x) => `<button class="btn sm" data-act="tax-dup" data-k="bill" data-id="${esc(x.id)}">Remove the bill "${esc(x.name)}" from ${esc(ymLabel(S.current))} on</button>`).join('')}</div></div></div>`;
+  }
+  function mortTaxCard(mo) {
+    const tax = Mortgage.taxPart(mo);
+    if (!tax) return `<div class="card"><strong>Property tax account</strong><p class="muted small" style="margin:4px 0 8px">Does your lender collect property tax with each payment and pay the city for you? Turn on "Property tax is in my payment" with Edit.</p><button class="btn sm" data-act="mort-edit" data-id="${esc(mo.id)}">${icon('edit')} Edit</button></div>`;
+    const ck = Mortgage.taxCheck(mo, ymd()), hist = (mo.taxHistory || []).slice(-4).reverse();
+    const line = (k, v) => `<div class="row between small" style="margin-top:6px"><span>${k}</span><span class="num">${v}</span></div>`;
+    return `<div class="card"><div class="row between"><strong>Property tax account</strong><button class="btn sm" data-act="tax-update" data-id="${esc(mo.id)}">Update the tax part</button></div>
+      <p class="muted small" style="margin:2px 0 4px">Your lender collects property tax with each payment and pays the city for you.</p>
+      ${line('Collected each payment', money(tax))}${line('Collected a year', money(Mortgage.taxPerYear(mo)))}
+      ${has(mo.taxYearly) ? line('City property tax bill (yearly)', money(mo.taxYearly)) : ''}${mo.taxDue ? line('City bill due', dateLabel(mo.taxDue)) : ''}${has(mo.taxBalance) ? line('In the tax account now', money(mo.taxBalance)) : ''}
+      ${ck ? (ck.shortBy ? `<div class="notice warn" style="margin-top:8px">${icon('warn')}<div><b>Short by about ${money(ck.shortBy)}.</b> By ${dateLabel(mo.taxDue)} the account should hold ${money(ck.collected)} (${ck.payments} more payment${ck.payments === 1 ? '' : 's'}), less than the ${money(ck.yearly)} city bill. Tax shortage: the lender asks you to make up the difference, or raises the tax part of your payment.</div></div>`
+        : `<div class="notice good" style="margin-top:8px">${icon('check')}<div>${ck.extra ? `<b>On track, with about ${money(ck.extra)} extra.</b> Lenders usually refund a surplus or lower the tax part at the yearly review.` : '<b>On track.</b> The account should hold just enough.'}</div></div>`)
+        : '<p class="muted small" style="margin:8px 0 0">Add your yearly city tax bill, its due date and what\'s in the tax account now (Edit) to see if it will be enough.</p>'}
+      <p class="muted small" style="margin:8px 0 0">Lenders review the tax account once a year and change the tax part to match the city bill.</p>
+      ${hist.length > 1 ? `<div class="muted small">Tax part history: ${hist.map((h) => `${money(h.taxPerPayment)} from ${dateLabel(h.date)}`).join(' · ')}</div>` : ''}</div>`;
+  }
+  function taxUpdateForm(id) {
+    const mo = mortOf(id); if (!mo) return;
+    openForm({
+      title: 'Update the tax part', saveLabel: 'Save', undoLabel: 'Tax part',
+      fields: [{ k: 'taxPerPayment', label: 'Property tax part of each payment', type: 'money', req: true, hint: 'From the letter your lender sends after the yearly tax review.' }, { k: 'date', label: 'Starting', type: 'date', req: true }],
+      values: { taxPerPayment: mo.taxPerPayment, date: ymd() },
+      onSave: (out) => {
+        if (!(num(out.taxPerPayment) >= 0)) return 'taxPerPayment|Enter $0 or more.';
+        mo.taxPerPayment = out.taxPerPayment; mo.taxHistory = mo.taxHistory || []; mo.taxHistory.push({ date: out.date, taxPerPayment: out.taxPerPayment });
+        mortBillsSync(); toast('Tax part updated', { undo: true });
+      },
+    });
+  }
+  /* "Pay it off sooner" slider and "Or invest it instead?" (per device: S.ui.mortSlide) */
+  const slideIn = () => S.ui.mortSlide;
+  const slideMax = (mo, ms) => (ms.mode === 'yearly' ? 50000 : Math.max(2000, Math.ceil(Mortgage.monthlyCost(mo) / 100) * 100));
+  const slidePlan = (mo, ms) => {
+    const amt = num(ms.amount), n = Mortgage.perYear(mo.frequency);
+    const until = ms.years === 'payoff' ? null : (() => { const d = Calc.parseDay(mo.nextPayDate || ymd()); d.setFullYear(d.getFullYear() + +ms.years); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+    return ms.mode === 'yearly' ? { perPayment: 0, yearly: { month: +ms.month, amount: amt }, until } : { perPayment: r2((amt * 12) / n), yearly: null, until };
+  };
+  function mortSlideHtml(mo) {
+    const ms = slideIn(), max = slideMax(mo, ms), step = ms.mode === 'yearly' ? 500 : 25, v = Math.min(max, num(ms.amount));
+    const quick = [['50', '+$50 a month'], ['100', '+$100 a month'], ['250', '+$250 a month'], ['y2000', 'My tax refund every April']];
+    return `<div class="card slide-card"><strong>Pay it off sooner</strong><p class="muted small" style="margin:2px 0 10px">Slide to try an extra payment. Nothing changes until you use it in the calculator and save it as your plan.</p>
+      <div class="seg" role="group" aria-label="How often"><button data-act="ms-mode" data-m="monthly" aria-pressed="${ms.mode === 'monthly'}">Extra each month</button><button data-act="ms-mode" data-m="yearly" aria-pressed="${ms.mode === 'yearly'}">Extra once a year</button></div>
+      <div class="slide-row"><input type="range" id="msRange" class="range" data-ms="amount" min="0" max="${max}" step="${step}" value="${v}" aria-label="Extra payment" aria-valuetext="${money(v)} extra ${ms.mode === 'yearly' ? 'once a year' : 'each month'}">
+        <div class="prefix slide-box"><span>$</span><input type="text" id="msBox" inputmode="decimal" data-ms="box" value="${v ? v : ''}" placeholder="0" autocomplete="off" aria-label="Extra amount"></div></div>
+      ${ms.mode === 'yearly' ? `<div class="field" style="margin-top:8px"><label for="msMonth">Paid in</label><select id="msMonth" data-ms="month">${MONTH_OPTS.map(([k, l]) => `<option value="${k}" ${+k === +ms.month ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
+      <div class="row wrap" style="gap:6px;margin-top:8px">${quick.map(([k, l]) => `<button class="btn sm" data-act="ms-quick" data-v="${k}">${l}</button>`).join('')}</div>
+      <div id="msRes" aria-live="polite">${mortSlideRes(mo)}</div>
+      <div id="msChart">${mortSlideChart(mo)}</div>
+      <button class="btn sm" data-act="ms-use" style="margin-top:8px">${icon('check')} Use this in the calculator</button>
+      <h3 class="slide-h">Or invest it instead?</h3>
+      <div class="grid-2 tight"><div class="field"><label for="msRate">Average yearly return</label><div class="prefix suffix"><span>%</span><input type="text" id="msRate" inputmode="decimal" data-ms="rate" value="${+(num(ms.rate) * 100).toFixed(2)}" autocomplete="off"></div></div>
+        <div class="field"><label for="msYears">For how long</label><select id="msYears" data-ms="years">${[['payoff', 'Until my mortgage is paid off'], ...[5, 10, 15, 20, 25].map((y) => [String(y), `${y} years`])].map(([k, l]) => `<option value="${k}" ${String(ms.years) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+      <div class="row wrap" style="gap:6px">${[4, 6, 8].map((r) => `<button class="chip ratechip" data-act="ms-rate" data-r="${r}" aria-pressed="${Math.abs(num(ms.rate) - r / 100) < 1e-9}">${r}%</button>`).join('')}</div>
+      <div class="muted small" style="margin-top:6px">A guess. Over long periods, a mix of stocks and bonds has often averaged somewhere around 4% to 8% a year, but some years lose money. Past returns don't promise future ones.</div>
+      <div id="msInv" aria-live="polite">${mortInvestRes(mo)}</div></div>`;
+  }
+  function mortSlideRes(mo) {
+    const ms = slideIn(); if (!num(ms.amount)) return '<p class="muted small" style="margin:10px 0 0">No change yet. Slide to add an extra payment.</p>';
+    const pl = slidePlan(mo, ms), cmp = Mortgage.compare(mo, { extraPerPayment: pl.perPayment, yearly: pl.yearly, until: pl.until });
+    if (cmp.error) return '';
+    const B = cmp.withExtra, per = B.totals.extra > 0 ? r2(cmp.interestSaved / B.totals.extra) : 0;
+    const notes = cmp.notes.map((n) => n.kind === 'per' ? `Extra per payment is limited to ${money(n.allowed)} (your payment increase limit), so ${money(n.allowed)} was used instead of ${money(n.asked)}.` : `The yearly lump sum in ${n.year} was cut to ${money(n.allowed)} to stay inside your yearly limit of ${money(n.limit)}.`);
+    const uniq = [...new Set(notes)];
+    return `<div class="slide-big">${B.totals.payoffDate ? `Paid off ${dateLabel(B.totals.payoffDate)}${cmp.timeSaved > 0 ? `, <span class="good-t">${durLabel(cmp.timeSaved)} sooner</span>` : ''}` : 'Paid off in over 50 years'}</div>
+      <div class="row between small"><span>Interest saved</span><b class="num good-t">${money(cmp.interestSaved)}</b></div>
+      <div class="row between small"><span>Extra you'd put in</span><span class="num">${money(B.totals.extra)}</span></div>
+      ${per ? `<div class="small">Each extra dollar saves about <b>${money(per)}</b> in interest.</div>` : ''}
+      ${uniq.length ? `<div class="notice warn" style="margin-top:8px">${icon('warn')}<div>${uniq.slice(0, 2).map(esc).join('<br>')}</div></div>` : ''}`;
+  }
+  function mortSlideChart(mo) {
+    const ms = slideIn(); if (!num(ms.amount)) return '';
+    const pl = slidePlan(mo, ms), A = Mortgage.schedule(mo), B = Mortgage.schedule(mo, { extraPerPayment: pl.perPayment, yearly: pl.yearly, until: pl.until });
+    if (A.error || B.error) return '';
+    const yrs = Mortgage.byYear(A), yb = new Map(Mortgage.byYear(B).map((g) => [g.year, g.balance]));
+    return `<div style="margin-top:8px">${lineChart([{ name: 'Without extra', color: 'var(--c2)', values: [A.startBalance, ...yrs.map((g) => g.balance)], dash: true }, { name: 'With extra', color: 'var(--c1)', values: [B.startBalance, ...yrs.map((g) => (yb.has(g.year) ? yb.get(g.year) : 0))], bold: true }], ['Now', ...yrs.map((g) => g.year)], { label: 'Balance without and with the extra payment' })}</div>`;
+  }
+  function mortInvestRes(mo) {
+    const ms = slideIn(); if (!num(ms.amount)) return '<p class="muted small" style="margin:8px 0 0">Slide an extra amount to compare.</p>';
+    const v = Mortgage.versus(mo, slidePlan(mo, ms), num(ms.rate)); if (!v) return '';
+    const big = Math.max(v.fvPay, v.fvInvest, 1), r = `${+(num(ms.rate) * 100).toFixed(2)}%`;
+    const bar = (label, val, cls) => `<div class="small" style="margin-top:8px">${label}: <b class="num">${money(val)}</b></div><div class="bar ${cls}" aria-hidden="true"><span style="width:${Math.max(2, (val / big) * 100)}%"></span></div>`;
+    return `<p class="small" style="margin:10px 0 0">Invested instead, the ${money(v.putIn)} you'd put in would grow to about <b>${money(v.fvInvest)}</b> by ${dateLabel(v.D1)}.</p>
+      <p class="small" style="margin:6px 0 0">Paid on the mortgage, you'd be mortgage-free on ${v.D2 ? dateLabel(v.D2) : '—'}; then investing your old payment until ${dateLabel(v.D1)} would grow to about <b>${money(v.fvPay)}</b>.</p>
+      <div role="img" aria-label="By ${dateLabel(v.D1)}: paying down the mortgage first ${money(v.fvPay)}, investing instead ${money(v.fvInvest)}">${bar('Pay down the mortgage first', v.fvPay, '')}${bar('Invest instead', v.fvInvest, 'blue')}</div>
+      <p class="small" style="margin:8px 0 0;font-weight:700">${v.ahead === 'even' ? `At ${r} a year, they come out about even.` : v.ahead === 'invest' ? `At ${r} a year, investing comes out about ${money(Math.abs(v.diff))} ahead.` : `At ${r} a year, paying down the mortgage comes out about ${money(Math.abs(v.diff))} ahead.`}</p>
+      <p class="small" style="margin:4px 0 0">Break-even: investing has to earn more than about <b>${+(v.breakEven * 100).toFixed(2)}%</b> a year (after any tax) to beat paying down this mortgage.</p>
+      <p class="muted small" style="margin:8px 0 0">Paying down your mortgage is a sure, tax-free saving at your mortgage rate. Market returns go up and down and can be taxed outside a TFSA or RRSP. Keep an emergency fund first. This is an estimate to help you think it through, not advice.</p>`;
+  }
+  function mortSlideUpdate(full) {
+    const mo = curMort(); if (!mo) return;
+    const set = (id, h) => { const el = document.getElementById(id); if (el) el.innerHTML = h; };
+    set('msRes', mortSlideRes(mo)); set('msInv', mortInvestRes(mo));
+    const rg = document.getElementById('msRange'); if (rg) rg.setAttribute('aria-valuetext', `${money(num(slideIn().amount))} extra ${slideIn().mode === 'yearly' ? 'once a year' : 'each month'}`);
+    if (full) { set('msChart', mortSlideChart(mo)); save(); }
+  }
+  const effPct = (mo) => `${+(Mortgage.effectiveRate(mo.rate, mo.compounding) * 100).toFixed(4)}%`;
+  const renRate = (mo) => (mortRen[mo.id] && has(mortRen[mo.id].rate) ? mortRen[mo.id].rate : num(mo.rate));
+  function mortAccelHtml(mo) {
+    if (/^accel/.test(mo.frequency)) return '';
+    const alt = { ...mo, frequency: 'accelbiweekly', payment: r2(Mortgage.monthlyCost(mo) / 2) };
+    const a = Mortgage.schedule(mo), b = Mortgage.schedule(alt);
+    if (a.error || b.error || !a.totals.payoffDate || !b.totals.payoffDate) return '';
+    const saved = r2(a.totals.interest - b.totals.interest), sooner = Math.max(0, Mortgage.monthsBetween(b.totals.payoffDate, a.totals.payoffDate));
+    return `<details class="mdetails"><summary>What if I switched to accelerated bi-weekly?</summary><p class="small" style="margin:6px 0 0">Paying ${money(alt.payment)} every 2 weeks (half the monthly amount) adds up to about one extra monthly payment a year. It would save about <b>${money(saved)}</b> in interest and finish <b>${durLabel(sooner)} sooner</b> (${dateLabel(b.totals.payoffDate)}). Ask your lender to switch; nothing here changes.</p></details>`;
+  }
+  function mortRenewHtml(mo) {
+    if (!mo.termEnd) return `<div class="card"><strong>Renewal what-if</strong><p class="muted small" style="margin:4px 0 0">Add your renewal date (Edit) to see what your payment could be after renewal.</p></div>`;
+    const r = mortRen[mo.id] = mortRen[mo.id] || { rate: null };
+    return `<div class="card"><strong>Renewal what-if</strong><p class="muted small" style="margin:2px 0 8px">Payment shock: if rates are higher when you renew, the same balance costs more each month.</p>
+      <div class="field"><label for="mrRate">If I renew at</label><div class="prefix suffix"><span>%</span><input type="text" id="mrRate" inputmode="decimal" data-mren="rate" value="${has(r.rate) ? +(r.rate * 100).toFixed(4) : ''}" placeholder="${+(num(mo.rate) * 100).toFixed(4)}" autocomplete="off"></div><div class="hint">Blank = today's rate.</div></div>
+      <div id="mortRen" aria-live="polite">${mortRenResult(mo)}</div></div>`;
+  }
+  function mortRenResult(mo) {
+    const w = Mortgage.renewalWhatIf(mo, renRate(mo)); if (!w) return '';
+    return `<div class="row between small" style="margin-top:6px"><span>Balance left at renewal (${dateLabel(mo.termEnd)})</span><span class="num">${money(w.balance)}</span></div>
+      <div class="row between small"><span>Amortization left then</span><span>${durLabel(w.months)}</span></div>
+      <div class="row between" style="margin-top:6px;font-weight:750"><span>New payment</span><span class="num">${money(w.payment)}</span></div>
+      <div class="small ${w.change > 0 ? 'bad-t' : 'good-t'}" style="font-weight:650">${w.change === 0 ? 'Same as now.' : `${w.change > 0 ? '+' : '−'}${money(Math.abs(w.change))} a payment vs today`}</div>
+      <p class="muted small" style="margin-bottom:0">Paying extra before renewal lowers the balance and softens the jump. Try it in the calculator.</p>`;
+  }
+  // Stacked bars (interest + principal each year) with the balance line.
+  function mortStackChart(years, startBal, crossYear) {
+    if (!years.length) return '';
+    const W = 320, H = 170, L = 6, R = 6, T = 10, B = 22, n = years.length, bw = (W - L - R) / n;
+    const maxPaid = Math.max(...years.map((g) => g.interest + g.principal)), y = (v) => T + (1 - v / maxPaid) * (H - T - B), yb = (v) => T + (1 - v / startBal) * (H - T - B);
+    const bars = years.map((g, k) => { const x = L + k * bw + bw * 0.12, w = bw * 0.76, hi = (H - T - B) * (g.interest / maxPaid), hp = (H - T - B) * (g.principal / maxPaid), base = H - B;
+      return `<rect x="${x.toFixed(1)}" y="${(base - hi).toFixed(1)}" width="${w.toFixed(1)}" height="${hi.toFixed(1)}" fill="var(--bad)" opacity=".85"/><rect x="${x.toFixed(1)}" y="${(base - hi - hp).toFixed(1)}" width="${w.toFixed(1)}" height="${hp.toFixed(1)}" fill="var(--good)" opacity=".85"/>`; }).join('');
+    const line = years.map((g, k) => `${(L + k * bw + bw / 2).toFixed(1)},${yb(g.balance).toFixed(1)}`).join(' ');
+    const lab = years.map((g, k) => (k === 0 || k === n - 1 || k % Math.ceil(n / 4) === 0 ? `<text x="${(L + k * bw + bw / 2).toFixed(1)}" y="${H - 6}" font-size="9" text-anchor="middle" fill="var(--muted)">${g.year}</text>` : '')).join('');
+    const ck = years.findIndex((g) => g.year === crossYear), cx = ck >= 0 ? (L + ck * bw + bw / 2).toFixed(1) : null;
+    const mark = cx ? `<line x1="${cx}" x2="${cx}" y1="${T}" y2="${H - B}" stroke="var(--text)" stroke-width="1" stroke-dasharray="3 3"/><text x="${cx}" y="${T + 8}" font-size="9" fill="var(--text)" text-anchor="${ck > years.length / 2 ? 'end' : 'start'}" dx="${ck > years.length / 2 ? -3 : 3}">More to principal</text>` : '';
+    const tot = years.reduce((a, g) => ({ i: a.i + g.interest, p: a.p + g.principal }), { i: 0, p: 0 });
+    return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Each year's payments split into interest and principal, ${years[0].year} to ${years[n - 1].year}: ${money(r2(tot.i))} interest and ${money(r2(tot.p))} principal in all. The line is the balance owing.">${bars}<polyline points="${line}" fill="none" stroke="var(--c1)" stroke-width="2.5"/>${mark}${lab}</svg>
+      <div class="legend row wrap" style="gap:14px"><span class="small"><span class="dot" style="background:var(--bad)"></span>Interest</span><span class="small"><span class="dot" style="background:var(--good)"></span>Principal</span><span class="small"><span class="dot" style="background:var(--c1)"></span>Balance</span></div>`;
+  }
+  function mortLearnHtml(mo, sch) {
+    const years = Mortgage.byYear(sch), cross = Mortgage.crossover(sch), y0 = years[0];
+    if (!y0) return '';
+    const per = r2((num(sch.startBalance) + sch.totals.interest) / num(sch.startBalance));
+    const open = !S.ui.mortLearnSeen;
+    return `<details class="card mdetails learn" ${open ? 'open' : ''} data-learn="1"><summary><strong>How your mortgage works</strong></summary>
+      <ul class="small" style="padding-left:18px;margin:8px 0">
+        <li>For every $1 you borrowed, you'll pay back about <b>${money(per)}</b> if nothing changes (${money(sch.totals.interest)} of interest on ${money(sch.startBalance)}).</li>
+        <li>In ${y0.year}, <b>${money(y0.interest)}</b> of your payments goes to interest and <b>${money(y0.principal)}</b> to your house.</li>
+        ${cross ? `<li>From payment #${cross.n} (${dateLabel(cross.date)}), more of each payment goes to principal than to interest.</li>` : ''}
+      </ul>
+      ${mortStackChart(years, sch.startBalance, cross ? cross.date.slice(0, 4) : null)}
+      <ul class="muted small" style="padding-left:18px;margin:8px 0 0">
+        <li><b>Why early payments are mostly interest:</b> interest is charged on what you still owe, and early on you owe the most.</li>
+        <li><b>Why the rate matters more than it looks:</b> 1% more on ${money(sch.startBalance)} is roughly ${money(r2(num(sch.startBalance) * 0.01))} more interest in the first year alone.</li>
+        <li><b>Term vs amortization:</b> the term is how long your rate is locked (often 5 years); amortization is how long until it's all paid off (often 25).</li>
+        <li><b>Renewal:</b> at the end of each term you sign for a new rate. You can pay down any amount or switch lenders then without a penalty.</li>
+      </ul></details>`;
+  }
+  function mortStmtForm(id) {
+    const mo = mortOf(id); if (!mo) return;
+    openForm({
+      title: 'Compare with my statement', saveLabel: 'Compare', undoLabel: 'Statement',
+      fields: [{ k: 'date', label: 'Statement date', type: 'date', req: true }, { k: 'balance', label: 'Balance on the statement', type: 'money', req: true }, { k: 'ytd', label: 'Interest paid this year so far (optional)', type: 'money', hint: 'Kept with the check for your records.' }],
+      values: { date: ymd() },
+      onSave: (out) => {
+        const r = Mortgage.statementCheck(mo, out.date, out.balance);
+        if (!r) return 'balance|The mortgage numbers need fixing first (Edit).';
+        mo.stmtChecks = [...(mo.stmtChecks || []), { date: out.date, diff: r.diff, ytd: out.ytd ?? null }].slice(-10);
+        setTimeout(() => mortStmtResult(mo, out, r), 0);
+      },
+    });
+  }
+  function mortStmtResult(mo, inp, r) {
+    openSheet(`${sheetHead('Compare with my statement')}
+      <div class="row between"><span>Your statement (${dateLabel(inp.date)})</span><span class="num">${money(inp.balance)}</span></div>
+      <div class="row between"><span>Money Planner for that date</span><span class="num">${money(r.app)}</span></div>
+      <div class="row between" style="font-weight:750"><span>Difference</span><span class="num">${money(r.diff)}</span></div>
+      ${r.match ? `<div class="notice good" style="margin-top:10px">${icon('check')}<div><b>Matches your bank.</b> Within $5 is just rounding.</div></div>`
+        : `<div class="notice warn" style="margin-top:10px">${icon('warn')}<div><b>Off by ${money(Math.abs(r.diff))}.</b> Usual reasons: a different payment date, a missed or extra payment, a rate change, a lump sum not logged here, or the balance typed in earlier was from a different day.</div></div>
+          <div class="sheet-actions"><button class="btn" data-act="close">Keep mine</button><button class="btn primary" data-act="mort-stmt-use">Use my statement balance from now on</button></div>`}`);
+    mortStmtPending = { id: mo.id, date: inp.date, balance: inp.balance };
+  }
+  let mortStmtPending = null;
+  function mortStmtUse() {
+    const p = mortStmtPending, mo = p && mortOf(p.id); if (!mo) return;
+    withUndo('Statement', () => {
+      mo.balance = p.balance;
+      if (mo.nextPayDate && p.date >= mo.nextPayDate) { const st = Mortgage.dateStepper(mo.nextPayDate, mo.frequency); let k = 0; while (st(k) <= p.date && k < 3000) k++; mo.nextPayDate = st(k); }
+      delete mortCalc[mo.id];
+    });
+    mortStmtPending = null; closeSheet(); mortBillsSync(); save(); render(); toast('Balance updated from your statement', { undo: true });
+  }
+  function mortRateForm(id) {
+    const mo = mortOf(id); if (!mo) return;
+    openForm({
+      title: 'My rate changed', saveLabel: 'Save', undoLabel: 'Rate change',
+      fields: [{ k: 'rate', label: 'New interest rate', type: 'percent', req: true }, { k: 'from', label: 'Starting on', type: 'date', req: true },
+        { k: 'payment', label: 'New payment, if your lender changed it (principal + interest)', type: 'money', hint: mo.rateType === 'variable' ? 'Variable with fixed payments: leave blank; the payment stays and only the interest / principal split moves. Adjustable payments: enter the new payment from your lender\'s notice.' : 'Leave blank to keep the same payment.' }],
+      values: { rate: mo.rate, from: ymd() },
+      onSave: (out) => {
+        mo.rateHistory = mo.rateHistory || [];
+        mo.rateHistory.push({ from: out.from, rate: out.rate, payment: out.payment ?? null });
+        if (out.from <= (mo.nextPayDate || ymd())) { mo.rate = out.rate; if (has(out.payment)) mo.payment = out.payment; }
+        delete mortCalc[mo.id]; mortBillsSync();
+        toast(out.from <= (mo.nextPayDate || ymd()) ? 'Rate updated' : `New rate saved; it starts ${dateLabel(out.from)}`, { undo: true });
+      },
+    });
   }
   function showMortYear(y) {
     const mo = curMort(); if (!mo) return;
@@ -3741,10 +4288,12 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       { k: 'compounding', label: 'How interest is figured', type: 'select', options: [['semi', 'Twice a year (the rule for fixed rates)'], ['monthly', 'Monthly (most variable rates)']], hint: 'Your mortgage papers say "compounded semi-annually" or "monthly".' },
       { k: 'open', label: 'Open mortgage', type: 'toggle', hint: 'Open = pay it off any time with no penalty. Most mortgages are closed.' },
       { k: 'frequency', label: 'How often you pay', type: 'select', options: Object.entries(Mortgage.FREQ_NAME) },
-      { k: 'payment', label: 'Payment amount', type: 'money', hint: 'Each payment, from your statement. Leave blank to work it out from the amortization left.' },
+      { k: 'payment', label: 'Regular payment (principal + interest)', type: 'money', hint: "Only the part that pays the mortgage. Don't include property tax, life or disability insurance, or anything else your lender adds (enter the tax part below). If your statement shows one total, it usually lists these parts underneath. Leave blank to work it out from the amortization left." },
       { k: 'nextPayDate', label: 'Next payment date', type: 'date', req: true },
-      { k: 'amortYears', label: 'Amortization left: years', type: 'int', hint: 'Amortization = how long until the whole mortgage is paid off. Your statement shows it. New insured mortgages: 25 years max (30 for first-time buyers and new builds).' },
-      { k: 'amortMonths', label: 'Amortization left: extra months', type: 'int', ph: '0 to 11' },
+      { k: 'amortBy', label: 'Enter amortization as', type: 'select', options: [['years', 'Years and months'], ['date', 'The date it will be paid off']] },
+      { k: 'amortEnd', label: 'Paid off on (last payment date)', type: 'date', showIf: 'amortBy=date', hint: 'Your statement may call it the amortization end date or the payoff date.' },
+      { k: 'amortYears', label: 'Amortization left: years', type: 'int', showIf: 'amortBy=years', hint: 'Amortization = how long until the whole mortgage is paid off. Your statement shows it. New insured mortgages: 25 years max (30 for first-time buyers and new builds).' },
+      { k: 'amortMonths', label: 'Amortization left: extra months', type: 'int', ph: '0 to 11', showIf: 'amortBy=years' },
       { k: 'termStart', label: 'Term start date (optional)', type: 'date', hint: 'When this term began. Used for the mortgage-year prepayment limit and the penalty estimate.' },
       { k: 'termEnd', label: 'Renewal date (end of term)', type: 'date', hint: 'Term = how long your rate is locked in, often 5 years. Renewal = when it ends and you sign for a new rate.' },
       { section: 'Prepayment limits' },
@@ -3752,6 +4301,15 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       { k: 'prepayPct', label: 'Yearly lump-sum limit', type: 'percent', hint: 'Prepayment limit = the most extra you can pay each year without a penalty. 15% is common; check your papers.' },
       { k: 'prepayIncreasePct', label: 'Payment increase limit', type: 'percent', hint: 'How much you may raise each regular payment, often 10% to 100%.' },
       { k: 'prepayYear', label: 'The yearly limit starts over', type: 'select', options: [['calendar', 'Every January 1'], ['anniversary', 'On my mortgage anniversary (term start date)']], hint: 'Lenders differ; your papers say which. Unused room usually does not carry over.' },
+      { section: 'Property tax' },
+      { k: 'taxIncluded', label: 'Property tax is in my payment', type: 'toggle', hint: 'Property tax account: the lender collects tax with each payment and pays the city for you.' },
+      { k: '_taxMode', label: 'My statement shows', type: 'select', showIf: 'taxIncluded', options: [['split', 'The mortgage part and the tax part'], ['total', 'One total (I know the tax part)']] },
+      { k: '_total', label: 'Total of each payment (mortgage + tax)', type: 'money', showIf: 'taxIncluded&_taxMode=total', hint: 'The app works out the mortgage part: total minus the tax part.' },
+      { k: 'taxPerPayment', label: 'Property tax part of each payment', type: 'money', showIf: 'taxIncluded' },
+      { k: 'taxYearly', label: "City's yearly property tax bill (optional)", type: 'money', showIf: 'taxIncluded' },
+      { k: 'taxDue', label: 'City bill due date (optional)', type: 'date', showIf: 'taxIncluded', hint: 'Calgary and Edmonton: usually June 30.' },
+      { k: 'taxBalance', label: 'In the tax account now (optional)', type: 'money', showIf: 'taxIncluded', hint: 'From your mortgage statement or online banking.' },
+      { k: 'taxRemind', label: 'Add a calendar reminder on the city due date', type: 'toggle', showIf: 'taxIncluded', hint: 'To check your tax account. The lender pays the bill, so it is not added as a bill.' },
       { section: 'Budget and net worth' },
       { k: '_inb', label: 'Count in my budget', type: 'toggle', hint: 'Off = left out of Overview, Bills totals, the Bill Calendar and the calendar file. It still counts in Net worth.' },
     ];
@@ -3760,21 +4318,49 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       { k: '_homeValue', label: "Home's value today (your estimate)", type: 'money', showIf: 'homeAssetId=_new' });
     const values = mo ? { ...mo } : { name: 'Mortgage', rateType: 'fixed', compounding: 'semi', frequency: 'monthly', prepayPct: 0.15, prepayIncreasePct: 0.15, prepayYear: 'calendar', open: false };
     values._inb = mo ? Calc.inBudget(mo) : true;
+    values._taxMode = 'split';
+    values.amortBy = values.amortBy === 'date' ? 'date' : 'years';
     values._bill = linked ? linked.id : guess ? guess.id : 'new';
     values.homeAssetId = mo && mo.homeAssetId && homes.some((a) => a.id === mo.homeAssetId) ? mo.homeAssetId : !mo && homes.length === 1 ? homes[0].id : '';
     openForm({
       title: mo ? 'Edit mortgage' : 'Add my mortgage', fields, values, saveLabel: mo ? 'Save' : 'Add', undoLabel: mo ? 'Edit' : 'Add',
       onSave: (out) => {
+        if (out.amortBy === 'date') {
+          if (!out.amortEnd) return 'amortEnd|Pick the date of the last payment, or switch back to years and months.';
+          if (!out.nextPayDate || out.amortEnd <= out.nextPayDate) return 'amortEnd|The payoff date must be after the next payment date.';
+          if (Mortgage.monthsBetween(out.nextPayDate, out.amortEnd) > 480) return 'amortEnd|Check the date; that is more than 40 years away.';
+          const a = Mortgage.amortFromDate(out.nextPayDate, out.amortEnd, out.frequency);
+          out.amortYears = a.years; out.amortMonths = a.extraMonths;
+        } else { out.amortBy = 'years'; if (mo && mo.amortEnd) out.amortEnd = mo.amortEnd; }
+        if (out.taxIncluded) {
+          if (!(num(out.taxPerPayment) > 0)) return 'taxPerPayment|Enter the tax part of each payment, or turn this off.';
+          if (out._taxMode === 'total') {
+            if (!has(out._total)) return '_total|Enter the total from your statement.';
+            const part = Mortgage.splitTotal(out._total, out.taxPerPayment);
+            if (part === null) return "taxPerPayment|The tax part can't be bigger than the total.";
+            out.payment = part;
+          }
+        }
         if (!has(out.payment) && !(num(out.amortYears) * 12 + num(out.amortMonths) > 0)) return 'payment|Enter the payment, or the amortization left so it can be worked out.';
         if (has(out.amortMonths) && out.amortMonths > 11) return 'amortMonths|Use 0 to 11 here; put whole years above.';
         if (out.prepayYear === 'anniversary' && !out.termStart) return 'termStart|Add the term start date so the anniversary is known.';
         if (out.termStart && out.termEnd && out.termStart >= out.termEnd) return 'termEnd|The renewal date must be after the term start.';
+        // Friendly check: a typed payment well above what this balance, rate and amortization need may include tax or insurance.
+        const amort = num(out.amortYears) * 12 + num(out.amortMonths);
+        if (has(out.payment) && amort > 0 && has(out.rate)) {
+          const need = Mortgage.regularPayment(out.balance, out.rate, out.compounding, amort, out.frequency), over = r2(num(out.payment) - need);
+          const sig = `${out.payment}|${need}`;
+          if (need > 0 && num(out.payment) > need * 1.03 && mortPayAsked !== sig) { mortPayAsked = sig; return `payment|Your payment is ${money(over)} more than this balance and rate need (${money(need)}). Does it include property tax or insurance? If so, enter only the mortgage part, or turn on "Property tax is in my payment" and pick "One total". If it's right (for example you pay extra each time), tap Save again.`; }
+        }
         const ex = {}; Object.keys(out).forEach((k) => { if (k.startsWith('_')) { ex[k] = out[k]; delete out[k]; } });
         const test = Mortgage.schedule({ ...(mo || {}), ...out });
         if (test.error) return `payment|That payment doesn't cover the interest. It needs to be at least ${money(test.minPayment)}.`;
         let target = mo;
+        const oldTax = mo ? mo.taxPerPayment : null;
         if (mo) Object.assign(mo, out); else { target = { id: uid('mg'), lumpSums: [], plan: null, ...out }; S.mortgages.push(target); }
         if (ex._inb) delete target.off; else target.off = true;
+        target.taxHistory = target.taxHistory || [];
+        if (target.taxIncluded && has(target.taxPerPayment) && num(target.taxPerPayment) !== num(oldTax)) target.taxHistory.push({ date: ymd(), taxPerPayment: target.taxPerPayment });
         if (target.homeAssetId === '_new') { const a = { id: uid('a'), name: 'Home', type: 'Home', value: has(ex._homeValue) ? ex._homeValue : 0, goalId: null, updated: ymd() }; S.assets.push(a); target.homeAssetId = a.id; }
         target.homeAssetId = target.homeAssetId || null;
         if ('_bill' in ex) mortLink(target, ex._bill);
@@ -3789,6 +4375,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     });
     const f = sheetOpen && sheetOpen.querySelector('#theForm');
     if (f && f.elements.rateType) f.elements.rateType.addEventListener('change', (e) => { f.elements.compounding.value = e.target.value === 'variable' ? 'monthly' : 'semi'; });
+    // Payoff date: a live "That's N years M months" line under the date.
+    const box = f && f.querySelector('[data-f="amortEnd"]');
+    if (box) {
+      const ln = document.createElement('div'); ln.className = 'hint'; ln.setAttribute('aria-live', 'polite'); box.appendChild(ln);
+      const upd = () => { const a = Mortgage.amortFromDate(f.elements.nextPayDate.value, f.elements.amortEnd.value, f.elements.frequency.value); ln.textContent = a ? `That's ${durLabel(a.months)} of payments (${a.payments} payments).` : ''; };
+      ['input', 'change'].forEach((ev) => f.addEventListener(ev, (e) => { if (['amortEnd', 'nextPayDate', 'frequency'].includes(e.target.name)) upd(); }));
+      upd();
+    }
   }
   // Cost to break the mortgage (estimate only).
   function mortPenHtml(mo) {
@@ -3958,6 +4552,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       paydays + totals + (cal.list.length ? `<button class="btn block" data-act="ics" style="margin-bottom:12px">${icon('calplus')} Add all bills to my calendar</button>` : '') + body + `<p class="muted small">Bills are pulled from the Bills tab and debt minimums from the Debts tab. Marking one paid fills in its Actual amount if it's empty.</p>`;
   }
 
+  const insRow = ([k, name, what]) => `<div class="setting"><div class="grow"><div class="k">${name}</div><div class="v">${what}</div></div>
+          <span class="switch"><input type="checkbox" data-act="ins-show" data-k="${k}" aria-label="${name}" ${insOn(k) ? 'checked' : ''}><span></span></span></div>`;
   function vSettings() {
     const cur = S.currency || 'CAD';
     const theme = S.ui.theme || 'auto';
@@ -3995,9 +4591,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         ${badgeSupported() ? `<div class="setting"><div class="grow"><div class="k">Show left to spend on the app icon</div><div class="v">Shows whole dollars left as a badge on the installed app's icon. Badges can only show whole positive numbers, so it disappears at $0 or less. On iPhone it needs notification permission (no notifications are sent).</div></div>
           <span class="switch"><input type="checkbox" data-act="badge-toggle" aria-label="Show left to spend on the app icon" ${S.settings.badge ? 'checked' : ''}><span></span></span></div>` : ''}
       </div></div>
-      <h2>Insights</h2>
-      <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Show insight cards on each page</div><div class="v">Small cards on Spending, Bills, Debts and Savings. The Insights page is always there.</div></div>
-        <span class="switch"><input type="checkbox" data-act="ins-toggle" aria-label="Show insight cards on each page" ${S.ui.showInsights ? 'checked' : ''}><span></span></span></div></div></div>
+      <h2 id="set-insights">Insights</h2>
+      <div class="settings-list"><div class="card">
+        <div class="muted small ins-group">On the Insights page</div>
+        ${INS_PAGE.map(insRow).join('')}
+        <div class="muted small ins-group">On other pages</div>
+        ${INS_CARDS.map(insRow).join('')}
+        <div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn sm" data-act="ins-all" data-on="1">Show all</button><button class="btn sm" data-act="ins-all" data-on="0">Hide all</button></div>
+      </div></div>
       <h2>Month-end recap</h2>
       <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Show the recap when a month ends</div><div class="v">Pops up once for each month that has ended. You can always open past recaps from More &gt; Recaps.</div></div>
         <span class="switch"><input type="checkbox" data-act="autorecap-toggle" aria-label="Show the recap when a month ends" ${S.settings.autoRecap ? 'checked' : ''}><span></span></span></div></div></div>
@@ -4058,7 +4659,12 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <button class="btn danger block" data-act="reset">${icon('trash')} Erase all data</button>
       </div>
       <div class="notice info">${icon('info')}<div>This is a planning tool, not financial advice. Never enter account numbers or passwords.</div></div>
-      <p class="muted small" style="text-align:center">Money Planner · version ${APP_VERSION}</p>`;
+      <h2 id="set-about">About</h2>
+      <div class="card">
+        <div class="row between wrap" style="gap:8px"><span>Money Planner · version ${APP_VERSION}</span><button class="btn sm" data-act="updates">${icon('spark')} Latest updates</button></div>
+        <div class="settings-list" style="margin-top:6px"><div class="setting"><div class="grow"><div class="k">Show what's new after an update</div><div class="v small">A short list of changes, once, the first time the app opens after an update.</div></div>
+          <span class="switch"><input type="checkbox" data-act="whatsnew-toggle" ${S.ui.whatsNewPopup ? 'checked' : ''} aria-label="Show what's new after an update"><span></span></span></div></div>
+      </div>`;
   }
 
   /* ---------- Today: daily spend tracker ---------- */
@@ -4341,8 +4947,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function fieldHtml(f, v, values = {}) {
     const html = fieldHtml_(f, v);
     if (!f.showIf) return html;
-    const [sk, sv] = f.showIf.split('=');
-    const on = sv === undefined ? !!values[sk] : values[sk] === sv;
+    const on = f.showIf.split('&').every((c) => { const [sk, sv] = c.split('='); return sv === undefined ? !!values[sk] : values[sk] === sv; });
     return html.replace('<div class="field"', `<div class="field" data-showif="${f.showIf}" ${on ? '' : 'hidden'}`);
   }
   function fieldHtml_(f, v) {
@@ -4368,7 +4973,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (onDelete) s.querySelector('#delBtn').onclick = onDelete;
     // Fields with showIf appear only while that toggle is on.
     // showIf: 'key' = shown while that toggle is on; 'key=value' = shown while that select has this value.
-    const shownBy = (cond) => { const [k, v] = cond.split('='); const el = form.elements[k]; if (!el) return false; return v === undefined ? !!el.checked : el.value === v; };
+    const shownBy = (cond) => cond.split('&').every((c) => { const [k, v] = c.split('='); const el = form.elements[k]; if (!el) return false; return v === undefined ? !!el.checked : el.value === v; });
     const syncShow = () => form.querySelectorAll('[data-showif]').forEach((el) => { el.hidden = !shownBy(el.dataset.showif); });
     form.addEventListener('change', (e) => { if (e.target.type === 'checkbox' || e.target.tagName === 'SELECT') syncShow(); });
     let added = 0;
@@ -4411,7 +5016,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   // Reads and checks every field in a form (sheet or inline). Marks problems on the form; returns { ok, out, err }.
   function validateFields(fields, form) {
-      const shownBy = (cond) => { const [k, v] = cond.split('='); const el = form.elements[k]; if (!el) return false; return v === undefined ? !!el.checked : el.value === v; };
+      const shownBy = (cond) => cond.split('&').every((c) => { const [k, v] = c.split('='); const el = form.elements[k]; if (!el) return false; return v === undefined ? !!el.checked : el.value === v; });
       const out = {}; let ok = true;
       form.querySelectorAll('.field').forEach((el) => { el.classList.remove('err'); const m = el.querySelector('.errmsg'); if (m) m.remove(); });
       const err = (k, msg) => { ok = false; const el = form.querySelector(`[data-f="${k}"]`); if (el) { el.classList.add('err'); el.insertAdjacentHTML('beforeend', `<div class="errmsg">${msg}</div>`); } };
@@ -4598,9 +5203,29 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
 
   // More lists every page not in the bottom bar (in menu order), then Recaps, then Settings last, so nothing is ever out of reach.
+  /* ---------- Latest updates ---------- */
+  function updatesHtml(list, openAll) {
+    return list.map((u, i) => `<details class="card upd" ${openAll || i === 0 ? 'open' : ''}><summary><span class="chip">${esc(u.v)}</span> <b>${esc(u.title)}</b>${u.v === APP_VERSION ? ' <span class="chip good">This version</span>' : ''}</summary>
+      <ul>${u.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>`).join('');
+  }
+  function showUpdates() {
+    openSheet(`${sheetHead('Latest updates')}${updatesHtml(Updates.latest(5))}<p class="muted small">Older changes are in the WHAT'S NEW files in the app folder.</p>`);
+  }
+  // Once after an update: runs after the month-end recap check, never over a lock screen, a recap or the Add spending shortcut.
+  function maybeWhatsNew() {
+    if (lockBox && !lockKey) return;
+    if (Updates.cmpVersion(S.ui.seenVersion, APP_VERSION) >= 0) return;
+    if (!S.ui.whatsNewPopup) { S.ui.seenVersion = APP_VERSION; save(); return; }
+    if (sheetOpen || openAddSpending || view === 'glance') return; // try again next time the app opens
+    const list = Updates.since(S.ui.seenVersion);
+    S.ui.seenVersion = APP_VERSION; save();
+    if (!list.length) return;
+    openSheet(`${sheetHead(`What's new in ${esc(APP_VERSION)}`)}${updatesHtml(list, list.length <= 2)}
+      <div class="sheet-actions"><button class="btn" data-act="updates">See all updates</button><button class="btn primary" data-act="close">Got it</button></div>`);
+  }
   function showMore() {
     const rest = VIEWS.map((v) => v[0]).filter((k) => k !== 'glance' && k !== 'settings' && !bottomTabs().includes(k));
-    openSheet(`${sheetHead('More')}<div class="more-grid">${rest.map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}<button class="btn" data-act="recaps">${icon('table')}Recaps</button><button class="btn" data-act="go" data-v="settings">${icon('settings')}Settings</button></div>`);
+    openSheet(`${sheetHead('More')}<div class="more-grid">${rest.map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}<button class="btn" data-act="updates">${icon('spark')}Latest updates</button><button class="btn" data-act="recaps">${icon('table')}Recaps</button><button class="btn" data-act="go" data-v="settings">${icon('settings')}Settings</button></div>`);
   }
 
   /* ---------- Bottom bar: choose the tabs (Settings > Display) ---------- */
@@ -4795,8 +5420,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     add(''); add('SAVINGS GOALS', 'Target', 'Saved so far', 'Monthly', 'Interest %', 'Months to goal', 'Reach-by', 'Want it in (months)', 'Monthly needed');
     S.goals.forEach((g) => { const c = Calc.goal(g, S.current); add(g.name, n(g.target), n(g.saved), n(g.monthly), has(g.rate) ? +(g.rate * 100).toFixed(4) : '', c.status === 'add-monthly' ? 'Add monthly amount' : c.months ?? '', c.status === 'reached' ? 'Reached' : c.date ? ymLabel(c.date) : '', g.wantMonths ?? '', c.needed !== null ? n(c.needed) : ''); });
     if (S.mortgages.length) {
-      add(''); add('MORTGAGE', 'Balance', 'Rate %', 'Payment', 'How often', 'Monthly cost', 'Renewal', 'Paid off (estimate)', 'Interest left (estimate)', 'In budget');
-      S.mortgages.forEach((mo) => { const sc = Mortgage.schedule(mo); add(mo.name, n(mo.balance), has(mo.rate) ? +(mo.rate * 100).toFixed(4) : '', n(Mortgage.paymentOf(mo)), Mortgage.FREQ_NAME[mo.frequency], n(Mortgage.monthlyCost(mo)), mo.termEnd || '', sc.error ? 'Payment too low' : sc.totals.payoffDate || 'Over 50 years', sc.error ? '' : n(sc.totals.interest), Calc.inBudget(mo) ? 'Yes' : 'No'); });
+      add(''); add('MORTGAGE', 'Balance', 'Rate %', 'Payment (principal + interest)', 'Property tax part', 'Total payment', 'How often', 'Monthly cost (total)', 'Renewal', 'Paid off (estimate)', 'Interest left (estimate)', 'In budget');
+      S.mortgages.forEach((mo) => { const sc = Mortgage.schedule(mo); add(mo.name, n(mo.balance), has(mo.rate) ? +(mo.rate * 100).toFixed(4) : '', n(Mortgage.paymentOf(mo)), n(Mortgage.taxPart(mo)), n(Mortgage.totalPayment(mo)), Mortgage.FREQ_NAME[mo.frequency], n(Mortgage.monthlyTotal(mo)), mo.termEnd || '', sc.error ? 'Payment too low' : sc.totals.payoffDate || 'Over 50 years', sc.error ? '' : n(sc.totals.interest), Calc.inBudget(mo) ? 'Yes' : 'No'); });
     }
     if (S.assets.length || S.otherDebts.length || S.mortgages.length) {
       const nw = nwNow();
@@ -4871,9 +5496,25 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'imp-save-clean': if (imp) impSaveClean(); break;
       case 'imp-do': if (imp) impDo(); break;
       case 'insrange': S.ui.insRange = [3, 6, 12].includes(+t.dataset.n) ? +t.dataset.n : 6; save(); render(); break;
-      case 'ins-toggle': S.ui.showInsights = !S.ui.showInsights; save(); render(); break;
+      case 'ins-show': { const k = t.dataset.k; if (!INS_KEYS.includes(k)) break; S.ui.insShow[k] = !insOn(k); normalize(); save(); render(); break; }
+      case 'ins-all': {
+        const v = t.dataset.on === '1';
+        const set = () => { INS_KEYS.forEach((k) => { S.ui.insShow[k] = v; }); normalize(); };
+        if (!v) lastUndo = { ui: { insShow: { ...S.ui.insShow }, showInsights: S.ui.showInsights }, label: 'Hide all', at: Date.now() };
+        set(); save(); render();
+        if (!v) toast('All insights hidden', { undo: true });
+        break;
+      }
+      case 'ins-choose': {
+        go('settings');
+        const el = document.getElementById('set-insights');
+        if (el) { const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; el.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); }
+        break;
+      }
       case 'recap': showRecap(t.dataset.ym); break;
       case 'recaps': showRecapList(); break;
+      case 'updates': showUpdates(); break;
+      case 'whatsnew-toggle': S.ui.whatsNewPopup = !S.ui.whatsNewPopup; save(); break;
       case 'recap-share': shareRecap(t.dataset.ym); break;
       case 'autorecap-toggle': S.settings.autoRecap = !S.settings.autoRecap; save(); render(); break;
       case 'goal-idea': pickIdea(t.dataset.k); break;
@@ -4886,6 +5527,20 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'inbudget': toggleInBudget(t.dataset.c, t.dataset.id); break;
       case 'mort-inbudget': e.preventDefault(); toggleInBudget('mortgages', t.dataset.id); break;
       case 'mort-add': mortForm(); break;
+      case 'mort-stmt': mortStmtForm(t.dataset.id); break;
+      case 'ms-mode': { const ms = slideIn(); if (ms.mode !== t.dataset.m) { ms.mode = t.dataset.m === 'yearly' ? 'yearly' : 'monthly'; ms.amount = null; save(); render(); } break; }
+      case 'ms-quick': { const ms = slideIn(), v = t.dataset.v; if (v[0] === 'y') { ms.mode = 'yearly'; ms.month = 4; ms.amount = +v.slice(1); } else { ms.mode = 'monthly'; ms.amount = +v; } save(); render(); break; }
+      case 'ms-rate': slideIn().rate = +t.dataset.r / 100; save(); render(); break;
+      case 'ms-use': {
+        const mo = curMort(); if (!mo) break; const ms = slideIn(), c = calcIn(mo), pl = slidePlan(mo, ms);
+        if (ms.mode === 'yearly') { c.yAmt = num(ms.amount) || null; c.yMonth = String(ms.month); } else c.extra = pl.perPayment || null;
+        render(); const el = document.getElementById(ms.mode === 'yearly' ? 'mcYAmt' : 'mcExtra'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
+        toast('Copied to the calculator. Tap Save as my plan to keep it.'); break;
+      }
+      case 'mort-stmt-use': mortStmtUse(); break;
+      case 'mort-rate': mortRateForm(t.dataset.id); break;
+      case 'tax-dup': taxDupFix(t.dataset.k, t.dataset.id); break;
+      case 'tax-update': taxUpdateForm(t.dataset.id); break;
       case 'mort-edit': mortForm(t.dataset.id); break;
       case 'mort-sel': mortSel = t.dataset.id; render(); break;
       case 'mort-open': mortSel = t.dataset.id; go('mortgage'); break;
@@ -4989,6 +5644,27 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (i < list.length - 1) list[i + 1].focus(); else saveInlineDebt(true);
   });
   // Mortgage calculator: results update as you type (the rest of the page is left alone so the keyboard stays up).
+  // Slider card: results update while sliding or typing; the chart and saving wait for 'change'.
+  ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => {
+    const k = e.target && e.target.dataset && e.target.dataset.ms; if (!k) return;
+    const ms = slideIn(), full = ev === 'change';
+    if (k === 'amount') { ms.amount = +e.target.value || null; const b = document.getElementById('msBox'); if (b && document.activeElement !== b) b.value = ms.amount || ''; }
+    else if (k === 'box') { const v = parseMoney(e.target.value); if (v === null || (!Number.isNaN(v) && v >= 0)) { ms.amount = v || null; const rg = document.getElementById('msRange'); if (rg) rg.value = Math.min(+rg.max, num(v)); } }
+    else if (k === 'month') ms.month = +e.target.value || 4;
+    else if (k === 'years') ms.years = e.target.value === 'payoff' ? 'payoff' : +e.target.value;
+    else if (k === 'rate') { const v = parsePct(e.target.value); if (v !== null && !Number.isNaN(v) && v >= 0 && v <= 0.15) ms.rate = v; else if (!full) return; }
+    mortSlideUpdate(full || k === 'month' || k === 'years');
+  }));
+  // "How your mortgage works" opens by itself only the first time.
+  document.addEventListener('toggle', (e) => { if (e.target && e.target.dataset && e.target.dataset.learn && !S.ui.mortLearnSeen) { S.ui.mortLearnSeen = true; save(); } }, true);
+  // Renewal what-if: only its result updates while typing.
+  document.addEventListener('input', (e) => {
+    if (!e.target.dataset || e.target.dataset.mren !== 'rate') return;
+    const mo = curMort(); if (!mo) return;
+    const v = parsePct(e.target.value); (mortRen[mo.id] = mortRen[mo.id] || {}).rate = v === null || Number.isNaN(v) || v < 0 ? null : v;
+    const box = document.getElementById('mortRen'); if (box) box.innerHTML = mortRenResult(mo);
+    const res = document.getElementById('mortRes'); if (res) res.innerHTML = mortResultsHtml(mo);
+  });
   ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.dataset && e.target.dataset.mc) mortCalcInput(e.target); else if (e.target && e.target.dataset && e.target.dataset.pen) mortPenInput(e.target); }));
   document.addEventListener('input', (e) => {
     if (e.target.id === 'extraRange') { const b = document.getElementById('extraBox'); if (b) b.value = (+e.target.value).toFixed(2); extraPreview(+e.target.value); }
@@ -4999,6 +5675,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     else if (e.target.id === 'extraBox') { const v = parseMoney(e.target.value); if (has(v) && !Number.isNaN(v) && v >= 0) extraPreview(v, true); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'extraBox') { e.preventDefault(); e.target.blur(); } });
+  // Non-button elements acting as buttons (the header version number): Enter or Space taps them.
+  document.addEventListener('keydown', (e) => { const t = e.target; if ((e.key === 'Enter' || e.key === ' ') && t && t.getAttribute && t.getAttribute('role') === 'button' && t.dataset.act) { e.preventDefault(); t.click(); } });
 
   // Search page: typing updates only the results (the box keeps focus so the phone keyboard stays up).
   let searchT;
@@ -5087,7 +5765,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     booted = true;
     updateBadge(); updateWidgetData();
     // Opening the app in a new calendar month: offer last month's recap once.
-    setTimeout(() => maybeAutoRecap(Calc.addMonths(todayYm(), -1)), 400);
+    setTimeout(() => { maybeAutoRecap(Calc.addMonths(todayYm(), -1)); maybeWhatsNew(); }, 400);
   }
   if (lockBox) showLock(); else boot();
 

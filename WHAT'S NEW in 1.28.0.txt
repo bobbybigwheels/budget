@@ -1,0 +1,77 @@
+MONEY PLANNER 1.28.0 - WHAT'S NEW (scripts 37, 33, 35, 36, 38 and 34,
+built one at a time as 1.23.0 to 1.28.0)
+
+Before installing: Settings > Save a backup file. Your data carries over;
+new settings start switched on (Insights) or off (property tax), so
+nothing changes until you choose.
+
+1.23.0 LATEST UPDATES
+- More > Latest updates (or tap the version number) lists the last 5
+  versions in plain words. A short "What's new" shows once after each
+  update; turn it off in Settings > About.
+
+1.24.0 CHOOSE WHAT INSIGHTS SHOWS
+- Settings > Insights: a switch for each part of the Insights page and
+  for each small Insights card on Spending, Bills, Debts and Savings.
+  "Hide all" can be undone. "Choose what shows" on the Insights page
+  jumps there.
+
+1.25.0 PROPERTY TAX IN THE MORTGAGE PAYMENT
+- Mortgage > Edit > Property tax: if your lender collects property tax
+  with each payment, turn it on and enter the tax part (or the total from
+  your statement and the tax part). Interest, payoff date and the
+  calculators still use only principal + interest.
+- The linked bill becomes mortgage + tax and shows the split. If the tax
+  is also a yearly cost or a bill, a warning offers a one-tap fix (Undo
+  works).
+- "Property tax account" card: will the account cover the city bill
+  (Calgary and Edmonton: usually June 30)? "Update the tax part" keeps a
+  history. Optional calendar reminder on the city due date.
+
+1.26.0 MORTGAGE: BANK-ACCURATE AND EASY TO UNDERSTAND
+- The payment field asks only for principal + interest, and asks you if
+  a typed payment looks like it includes tax or insurance.
+- "Compare with my statement", "My rate changed" (variable rates),
+  effective yearly rate (5% twice a year = 5.0625%), trigger rate.
+- "How your mortgage works" with your own numbers and a yearly
+  interest / principal chart. "Renewal what-if" for payment shock.
+- Calculator: 25/50/75% paid-off dates, payment at renewal with and
+  without extra, what accelerated bi-weekly would save.
+
+1.27.0 PAYOFF DATE AND "PAY IT OFF SOONER"
+- Mortgage > Edit: "Enter amortization as" > "The date it will be paid
+  off". The app works out the years and months.
+- "Pay it off sooner" slider: extra each month or once a year, with
+  quick buttons. Shows the new payoff date, time and interest saved.
+- "Or invest it instead?": same money invested at a return and for a
+  time you choose; shows which comes out ahead and the break-even
+  return. An estimate to think with, not advice.
+
+1.28.0 THEMES LOOK LIKE THE REAL THING
+- 90s jazz cup: white cup, rough teal brush band, purple scribble.
+- Windows 95: navy title bars with caption buttons, white number box,
+  block progress bars, grey taskbar, Start-menu side bar.
+- Real tree camo: light bark-and-leaves pattern; the Welcome and New
+  month cards no longer turn dark.
+- Standard and Professional are unchanged.
+
+CHECK YOUR WORK (on your iPhone)
+1. Open the app: "What's new in 1.28.0" shows once. Tap Got it, close
+   and reopen: it doesn't come back. More > Latest updates lists it.
+2. Settings > Insights: turn off "Patterns". Insights page: Patterns is
+   gone. Turn it back on.
+3. Mortgage > Edit: if your lender collects property tax, turn on
+   "Property tax is in my payment", pick "One total", type your
+   statement's total and the tax part. Payment shows the split; the
+   Bills page shows "Mortgage $X + property tax $Y a month". If you have
+   a "Property tax" yearly cost, use the warning's button to leave it
+   out (so it isn't counted twice).
+4. Mortgage > Compare with my statement: type your statement date and
+   balance. It should say "Matches your bank" (within $5).
+5. Mortgage > Edit: "Enter amortization as" > the date it will be paid
+   off; use the date on your statement. Save; "Paid off" should match.
+6. "Pay it off sooner": tap +$100 a month, then +$250. Read how much
+   sooner and the interest saved. Try 4%, 6%, 8% under "Or invest it
+   instead?" and see the break-even.
+7. Overview palette button: try 90s jazz cup, Windows 95 and Real tree
+   camo (light and dark), then switch back to your favourite.
