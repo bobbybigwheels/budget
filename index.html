@@ -133,6 +133,7 @@ h2 { font-size: 1.05rem; margin: 22px 0 10px; }
 .chip.good { background: var(--good-soft); color: var(--good); }
 .chip.bad { background: var(--bad-soft); color: var(--bad); }
 .chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chart { width: 100%; height: auto; display: block; margin-top: 8px; }
 .chip.blue { background: var(--primary-soft); color: var(--primary); }
 .chip.pay-debit { background: var(--good-soft); color: var(--good); border: 1px solid currentColor; }
 .chip.pay-credit { background: var(--surface-2); color: var(--c3); border: 1px solid currentColor; }
@@ -824,7 +825,18 @@ const Calc = (() => {
       spentTotal: useActual || sm.spending.actual ? sm.spending.actual : null, wins: wins.map((c) => c.name), overs: overs.slice(0, 3), reached, compare, prevYm: prev ? prevYm : null, tips: tips.slice(0, 2), mood };
   }
 
-  return { recap, debtShare, health, topItems, monthsUntil, setAsidePerMonth, addMonthsDate, r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress, dayKey, parseDay, addDays, weekDays, dayTotal, dailyMonth };
+  /* ---------- Net worth ---------- */
+  // assetValue(a) is passed in so linked savings goals can supply the value.
+  function netWorth(state, assetValue) {
+    const items = {};
+    let own = 0, owe = 0;
+    for (const a of state.assets || []) { const v = num(assetValue(a)); items[a.id] = v; own += v; }
+    for (const d of state.debts || []) { const v = Math.max(0, num(d.balance)); items[d.id] = v; owe += v; }
+    for (const d of state.otherDebts || []) { const v = Math.max(0, num(d.balance)); items[d.id] = v; owe += v; }
+    return { assets: r2(own), debts: r2(owe), net: r2(own - owe), items };
+  }
+
+  return { netWorth, recap, debtShare, health, topItems, monthsUntil, setAsidePerMonth, addMonthsDate, r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress, dayKey, parseDay, addDays, weekDays, dayTotal, dailyMonth };
 })();
 if (typeof module !== 'undefined') module.exports = Calc;
 
@@ -952,7 +964,7 @@ const GOAL_IDEAS = [
 ];
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.13.0';
+const APP_VERSION = '1.14.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1002,6 +1014,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (!Array.isArray(S.irregular)) S.irregular = [];
     if (typeof S.settings.irregInBudget !== 'boolean') S.settings.irregInBudget = true;
     if (typeof S.settings.autoRecap !== 'boolean') S.settings.autoRecap = true;
+    if (!Array.isArray(S.assets)) S.assets = [];
+    if (!Array.isArray(S.otherDebts)) S.otherDebts = [];
+    if (!S.netWorth || typeof S.netWorth !== 'object' || Array.isArray(S.netWorth)) S.netWorth = {};
     if (!S.recapSeen || typeof S.recapSeen !== 'object' || Array.isArray(S.recapSeen)) S.recapSeen = {};
     if (!(Number.isInteger(S.settings.remindDays) && S.settings.remindDays >= 0 && S.settings.remindDays <= 7)) S.settings.remindDays = 3;
     S.settings.remindOnDay = !!S.settings.remindOnDay; S.settings.icsPaydays = !!S.settings.icsPaydays;
@@ -1059,6 +1074,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     today: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M14.6 9.2c-.4-.9-1.4-1.4-2.6-1.4-1.5 0-2.6.8-2.6 1.9 0 2.7 5.3 1.4 5.3 4.2 0 1.1-1.2 2-2.7 2-1.3 0-2.4-.6-2.8-1.6"/>',
     back: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
     calplus: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
+    networth: '<path d="M3 20h18"/><path d="M6 16V11M10 16V7M14 16v-4M18 16V5"/>',
     sort: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m13 16 4 4 4-4"/>',
   };
   const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -1067,7 +1083,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const VIEWS = [
     ['overview', 'Overview', 'home'], ['today', 'Today', 'today'], ['income', 'Income', 'income'], ['bills', 'Bills', 'bills'],
     ['spending', 'Spending', 'spending'], ['debts', 'Debts', 'debts'], ['savings', 'Savings', 'savings'],
-    ['calendar', 'Bill Calendar', 'calendar'], ['search', 'Search', 'search'], ['settings', 'Settings', 'settings'],
+    ['calendar', 'Bill Calendar', 'calendar'], ['networth', 'Net worth', 'networth'], ['search', 'Search', 'search'], ['settings', 'Settings', 'settings'],
   ];
   const BOTTOM = ['overview', 'today', 'bills', 'debts'];
   let view = (location.hash || '').slice(1);
@@ -1383,6 +1399,73 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     showRecap(ym);
   }
 
+  /* ---------- Net worth ---------- */
+  const assetValue = (a) => { if (a.goalId) { const g = S.goals.find((x) => x.id === a.goalId); if (g) return num(g.saved); } return num(a.value); };
+  const nwNow = () => Calc.netWorth(S, assetValue);
+  // Keeps this calendar month's snapshot up to date (past months stay as they were).
+  function snapshotNetWorth() {
+    if (!S.assets.length && !S.otherDebts.length && !S.debts.length) return;
+    const cur = nwNow(), ym = todayYm(), old = S.netWorth[ym];
+    if (old && old.net === cur.net && old.assets === cur.assets && old.debts === cur.debts && JSON.stringify(old.items) === JSON.stringify(cur.items)) return;
+    S.netWorth[ym] = cur; fillChanged = true;
+  }
+  function lineChart(series, labels, opts = {}) {
+    // series: [{ name, color, values }], labels: x labels. Plain SVG, scales to width.
+    const W = 320, H = 160, P = { l: 8, r: 8, t: 10, b: 22 };
+    const all = series.flatMap((s) => s.values).filter((v) => v !== null);
+    if (!all.length) return '';
+    let lo = Math.min(0, ...all), hi = Math.max(0, ...all); if (hi === lo) hi = lo + 1;
+    const n = labels.length;
+    const x = (i) => (n === 1 ? W / 2 : P.l + (i * (W - P.l - P.r)) / (n - 1));
+    const y = (v) => P.t + ((hi - v) * (H - P.t - P.b)) / (hi - lo);
+    const zero = `<line x1="${P.l}" x2="${W - P.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-width="1"/>`;
+    const lines = series.map((s) => { const pts = s.values.map((v, i) => (v === null ? null : [x(i), y(v)])).filter(Boolean); return (pts.length > 1 ? `<polyline fill="none" stroke="${s.color}" stroke-width="${s.bold ? 3 : 2}" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? 'stroke-dasharray="5 4"' : ''} points="${pts.map((p) => p.join(',')).join(' ')}"/>` : '') + pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="${s.bold ? 3.5 : 2.5}" fill="${s.color}"/>`).join(''); }).join('');
+    const step = Math.max(1, Math.ceil(n / 6));
+    const xl = labels.map((l, i) => (i % step === 0 || i === n - 1 ? `<text x="${x(i)}" y="${H - 6}" text-anchor="${n > 1 && i === 0 ? 'start' : n > 1 && i === n - 1 ? 'end' : 'middle'}" font-size="9" fill="var(--muted)">${esc(l)}</text>` : '')).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(opts.label || 'Chart')}">${zero}${lines}${xl}</svg>
+      <div class="legend row wrap" style="gap:14px">${series.map((s) => `<span class="small"><span class="dot" style="background:${s.color}"></span>${esc(s.name)}</span>`).join('')}</div>`;
+  }
+  function vNetWorth() {
+    const cur = nwNow();
+    const yms = Object.keys(S.netWorth).sort();
+    const prevYm = yms.filter((k) => k < todayYm()).pop();
+    const first = yms[0];
+    const ch = (a) => { if (a === undefined) return ''; const d = r2(cur.net - a); return `<span class="${d >= 0 ? 'good-t' : 'bad-t'}" style="font-weight:700">${d >= 0 ? '▲' : '▼'} ${money(Math.abs(d))}</span>`; };
+    const stale = S.assets.filter((a) => !a.goalId && a.updated && (Date.now() - Calc.parseDay(a.updated).getTime()) / 864e5 > 30);
+    const ownCards = orderedCards('assets', S.assets, (a, acts) => `<div class="card"><div class="item"><div class="main"><div class="title">${esc(a.name)}</div><div class="meta">${esc(a.type || 'Other')}${a.goalId ? ' · follows a savings goal' : a.updated ? ` · updated ${dateLabel(a.updated)}` : ''}</div></div><div class="amt num">${money(assetValue(a))}</div></div>${acts}</div>`);
+    const oweCards = orderedCards('otherDebts', S.otherDebts, (d, acts) => `<div class="card"><div class="item"><div class="main"><div class="title">${esc(d.name)}</div><div class="meta">${esc(d.type || 'Other')}</div></div><div class="amt num">${money(d.balance)}</div></div>${acts}</div>`);
+    const planDebts = S.debts.filter((d) => num(d.balance) > 0);
+    const chart = yms.length ? lineChart([
+      { name: 'Net worth', color: 'var(--c1)', values: yms.map((k) => S.netWorth[k].net), bold: true },
+      { name: 'Own', color: 'var(--good)', values: yms.map((k) => S.netWorth[k].assets), dash: true },
+      { name: 'Owe', color: 'var(--bad)', values: yms.map((k) => S.netWorth[k].debts), dash: true },
+    ], yms.map((k) => ymLabel(k, true)), { label: 'Net worth by month' }) : '';
+    return head('Net worth', 'What you own minus what you owe') + `
+      <div class="card hero"><div class="label">Net worth today</div><div class="big num ${cur.net >= 0 ? 'good-t' : 'bad-t'}">${money(cur.net)}</div>
+        <div class="small">${prevYm ? `Since ${ymLabel(prevYm, true)}: ${ch(S.netWorth[prevYm].net)}` : ''}${first && first !== todayYm() ? ` · Since ${ymLabel(first, true)}: ${ch(S.netWorth[first].net)}` : ''}</div>
+        <div class="muted small">Own ${money(cur.assets)} · Owe ${money(cur.debts)}</div></div>
+      ${stale.length ? `<div class="notice warn">${icon('warn')}<div><b>Update your balances.</b> ${stale.map((a) => esc(a.name)).join(', ')} ${stale.length > 1 ? "haven't" : "hasn't"} been updated in over 30 days.</div></div>` : ''}
+      ${chart ? `<div class="card"><strong>By month</strong>${yms.length === 1 ? '<p class="muted small" style="margin:4px 0">One month so far. A line appears as months go by.</p>' : ''}${chart}</div>` : ''}
+      <div class="grid-2"><div>
+        <div class="row between"><h2>What I own</h2>${reorderBtn('assets', S.assets.length)}</div>${reorderNote('assets')}
+        <button class="btn primary add-btn" data-act="add" data-c="assets">${icon('plus')} Add something I own</button>
+        ${S.assets.length ? `<div class="totals"><div class="row between"><span class="label">Total</span><strong class="num">${money(cur.assets)}</strong></div></div>` + ownCards : empty('savings', 'Add bank accounts, TFSA, RRSP, your home or vehicle.')}
+      </div><div>
+        <div class="row between"><h2>What I owe</h2>${reorderBtn('otherDebts', S.otherDebts.length)}</div>${reorderNote('otherDebts')}
+        <button class="btn primary add-btn" data-act="add" data-c="otherDebts">${icon('plus')} Add something I owe</button>
+        <div class="totals"><div class="row between"><span class="label">Total</span><strong class="num">${money(cur.debts)}</strong></div></div>
+        ${planDebts.length ? `<div class="card tap" data-act="go" data-v="debts"><strong>From your Debts page</strong>${planDebts.map((d) => `<div class="row between small" style="margin-top:6px"><span>${esc(d.name)}</span><span class="num">${money(d.balance)}</span></div>`).join('')}<div class="muted small" style="margin-top:6px">Counted automatically. Edit them on the Debts page.</div></div>` : ''}
+        ${oweCards}
+        <p class="muted small">Add things owed that aren't in your payoff plan here, like a mortgage.</p>
+      </div></div>
+      <p class="muted small">Home and vehicle values are your own estimates. A snapshot is saved for each month whenever something changes, so you can see the trend.</p>`;
+  }
+  function netWorthCard() {
+    if (!S.assets.length && !S.otherDebts.length) return `<div class="card tap" data-act="go" data-v="networth"><strong>Net worth</strong><div class="muted small" style="margin-top:4px">Add what you own to see your whole picture ›</div></div>`;
+    const cur = nwNow();
+    return `<div class="card tap" data-act="go" data-v="networth"><div class="row between"><strong>Net worth</strong><span class="num ${cur.net >= 0 ? 'good-t' : 'bad-t'}" style="font-weight:800">${money(cur.net)}</span></div><div class="muted small">Own ${money(cur.assets)} · Owe ${money(cur.debts)}</div></div>`;
+  }
+
   function vOverview() {
     if (!M()) return head('Overview', ymLabel(S.current)) + needMonth();
     const sm = monthSummary();
@@ -1466,6 +1549,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
           ${catWatchCard()}
           ${dailyCard()}
           ${upcomingCard()}
+          ${netWorthCard()}
         </div>
       </div>
       ${overviewExtras(sm, actualEntered)}
@@ -2088,6 +2172,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
 
   function render() {
     syncIrregular(S.current);
+    snapshotNetWorth();
     const nf = fillRecurring(S.current) + (S.current !== todayYm() ? fillRecurring(todayYm()) : 0);
     if (fillChanged) { fillChanged = false; save(); }
     if (nf) setTimeout(() => toast(filledMsg(nf)), 0);
@@ -2097,7 +2182,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       income: () => moneyListView('income', 'Income', 'Money coming in this month', 'Income source', 'Add income', 'No income yet. Tap <b>+ Add income</b> to start.', true),
       bills: vBills,
       spending: () => moneyListView('spending', 'Spending', 'Everyday spending that changes month to month', 'Category', 'Add a spending category', 'No spending categories yet. Tap <b>+ Add a spending category</b>, for example Groceries or Eating out.'),
-      today: vToday, debts: vDebts, savings: vSavings, calendar: vCalendar, search: vSearch, settings: vSettings,
+      today: vToday, networth: vNetWorth, debts: vDebts, savings: vSavings, calendar: vCalendar, search: vSearch, settings: vSettings,
     }[view];
     applyTheme();
     document.getElementById('view').innerHTML = v();
@@ -2299,7 +2384,12 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   F.irregular = [{ k: 'name', label: 'Name', type: 'text', req: true, ph: 'e.g. Car insurance, registration' }, { k: 'amount', label: 'Amount each time', type: 'money', req: true },
     { k: 'every', label: 'How often', type: 'select', options: [['12', 'Once a year'], ['6', 'Every 6 months'], ['3', 'Every 3 months (quarterly)'], ...[1, 2, 4, 5, 7, 8, 9, 10, 11, 18, 24].map((n) => [String(n), `Every ${n} month${n > 1 ? 's' : ''}`])] },
     { k: 'nextDue', label: 'Next due date', type: 'date', req: true }, { k: 'set', label: 'Already set aside', type: 'money', hint: 'Money you have already put away for this.' }];
-  const TITLES = { income: 'income', bills: 'bill', spending: 'spending category', debts: 'debt', goals: 'savings goal', irregular: 'yearly cost' };
+  const ASSET_TYPES = ['Chequing', 'Savings account', 'TFSA', 'RRSP', 'FHSA', 'Other investment', 'Home', 'Vehicle', 'Other'];
+  F.assets = [{ k: 'name', label: 'Name', type: 'text', req: true, ph: 'e.g. TD chequing, House' }, { k: 'type', label: 'Type', type: 'select', options: ASSET_TYPES.map((t) => [t, t]) },
+    { k: 'value', label: "Today's value", type: 'money', req: true, hint: 'For a home or vehicle, your own best estimate.' }];
+  F.otherDebts = [{ k: 'name', label: 'Name', type: 'text', req: true, ph: 'e.g. Mortgage' }, { k: 'type', label: 'Type', type: 'select', options: [['Mortgage', 'Mortgage'], ['Loan', 'Loan'], ['Owed to family', 'Owed to family or friends'], ['Other', 'Other']] },
+    { k: 'balance', label: 'Amount owed', type: 'money', req: true }];
+  const TITLES = { assets: 'thing I own', otherDebts: 'thing I owe', income: 'income', bills: 'bill', spending: 'spending category', debts: 'debt', goals: 'savings goal', irregular: 'yearly cost' };
   const isMonthly = (c) => ['income', 'bills', 'spending'].includes(c);
   const listOf = (c) => (isMonthly(c) ? M()[c] : S[c]);
 
@@ -2322,6 +2412,12 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         { k: '_rAmt', label: 'Amount each month', type: 'money', showIf: '_rOn', hint: 'Leave blank to use the planned amount.' },
         { k: '_rDay', label: 'Usually charged on day (optional)', type: 'day', showIf: '_rOn', hint: 'This month, it fills in once this day has passed.' });
       values._rOn = !!r.on; values._rAmt = r.amount; values._rDay = r.day;
+    }
+    if (coll === 'assets') {
+      const goals = S.goals.filter((g) => has(g.name));
+      if (goals.length) { fields.push({ k: 'goalId', label: 'Follow a savings goal (optional)', type: 'select', options: [['', 'No'], ...goals.map((g) => [g.id, `Use "${esc(g.name)}" saved so far`])], hint: "If linked, the value is the goal's Saved so far and updates by itself." }); values.goalId = values.goalId || ''; }
+      values.type = values.type || 'Chequing';
+      fields = fields.map((f) => (f.k === 'value' ? { ...f, req: false } : f));
     }
     if (coll === 'irregular') values.every = String(values.every || 12);
     if (coll === 'bills') {
@@ -2349,6 +2445,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         else { target = { id: uid(coll[0]), ...out }; if (coll === 'bills' && target.paid === undefined) target.paid = false; list.push(target); }
         if (coll === 'debts' && M()) { M().debtActual = M().debtActual || {}; M().debtActual[target.id] = { paid: !!extra._paid, amount: extra._amount }; }
         if (coll === 'goals' && M()) { M().saveActual = M().saveActual || {}; M().saveActual[target.id] = extra._added; }
+        if (coll === 'assets') { target.goalId = target.goalId || null; if (!target.goalId && !has(target.value)) target.value = 0; target.updated = Calc.dayKey(new Date()); }
         if (coll === 'irregular') { target.every = +target.every || 12; }
         if (coll === 'bills' && target.irregId) irregOnPaid(target, !!target.paid);
         if (coll === 'bills') { target.pay = target.pay || null; target.btype = target.btype || null; target.payCard = target.pay === 'credit' ? target.payCard || null : null; }
@@ -2425,7 +2522,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
 
   function showMore() {
-    openSheet(`${sheetHead('More')}<div class="more-grid">${['savings', 'income', 'spending', 'calendar', 'search', 'settings'].map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}<button class="btn" data-act="recaps">${icon('table')}Recaps</button></div>`);
+    openSheet(`${sheetHead('More')}<div class="more-grid">${['savings', 'income', 'spending', 'calendar', 'networth', 'search', 'settings'].map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}<button class="btn" data-act="recaps">${icon('table')}Recaps</button></div>`);
   }
 
   /* ---------- Quick add (round + button) ---------- */
@@ -2544,6 +2641,16 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     [['Avalanche', sm2.avalanche], ['Snowball', sm2.snowball], ['My order', sm2.custom]].forEach(([l, r]) => add(l, r.months === 'over' ? 'Over 10 years' : r.months, r.date ? ymLabel(r.date) : '', n(r.totalInterest), n(r.totalPaid)));
     add(''); add('SAVINGS GOALS', 'Target', 'Saved so far', 'Monthly', 'Interest %', 'Months to goal', 'Reach-by', 'Want it in (months)', 'Monthly needed');
     S.goals.forEach((g) => { const c = Calc.goal(g, S.current); add(g.name, n(g.target), n(g.saved), n(g.monthly), has(g.rate) ? +(g.rate * 100).toFixed(4) : '', c.status === 'add-monthly' ? 'Add monthly amount' : c.months ?? '', c.status === 'reached' ? 'Reached' : c.date ? ymLabel(c.date) : '', g.wantMonths ?? '', c.needed !== null ? n(c.needed) : ''); });
+    if (S.assets.length || S.otherDebts.length) {
+      const nw = nwNow();
+      add(''); add('NET WORTH', 'Type', 'Value');
+      S.assets.forEach((a) => add(a.name, a.type || '', n(assetValue(a))));
+      S.debts.filter((d) => num(d.balance) > 0).forEach((d) => add(d.name, 'Debt (payoff plan)', n(-num(d.balance))));
+      S.otherDebts.forEach((d) => add(d.name, d.type || 'Owed', n(-num(d.balance))));
+      add('Own', '', n(nw.assets)); add('Owe', '', n(nw.debts)); add('Net worth', '', n(nw.net));
+      const ks = Object.keys(S.netWorth).sort();
+      if (ks.length) { add(''); add('NET WORTH BY MONTH', 'Own', 'Owe', 'Net worth'); ks.forEach((k) => add(ymLabel(k), n(S.netWorth[k].assets), n(S.netWorth[k].debts), n(S.netWorth[k].net))); }
+    }
     if (S.irregular.length) {
       add(''); add('YEARLY AND IRREGULAR COSTS', 'Amount', 'Every (months)', 'Next due', 'Set aside', 'Set aside per month');
       S.irregular.forEach((it) => add(it.name, n(it.amount), it.every, it.nextDue || '', n(it.set), n(Calc.setAsidePerMonth(it, todayYm()))));
