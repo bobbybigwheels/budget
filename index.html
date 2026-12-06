@@ -133,6 +133,13 @@ h2 { font-size: 1.05rem; margin: 22px 0 10px; }
 .chip.good { background: var(--good-soft); color: var(--good); }
 .chip.bad { background: var(--bad-soft); color: var(--bad); }
 .chip.warn { background: var(--warn-soft); color: var(--warn); }
+body.glance-mode .bottomnav, body.glance-mode .sidenav, body.glance-mode .fab { display: none !important; }
+.glance { text-align: center; padding: 8vh 8px 24px; }
+.glance .label { font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.glance .gbig { font-size: clamp(2.8rem, 14vw, 4.5rem); font-weight: 800; letter-spacing: -.02em; margin: 8px 0; }
+.glance .gsub { font-size: 1.3rem; font-weight: 700; }
+.glance .gmeta { color: var(--muted); margin-top: 6px; }
+.glance .gbill { margin: 22px auto 0; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-size: 1.05rem; }
 .ins-card { border-left: 5px solid var(--c3); }
 .ins-card strong svg { width: 18px; height: 18px; vertical-align: -3px; color: var(--c3); }
 .chart { width: 100%; height: auto; display: block; margin-top: 8px; }
@@ -838,7 +845,17 @@ const Calc = (() => {
     return { assets: r2(own), debts: r2(owe), net: r2(own - owe), items };
   }
 
-  return { netWorth, recap, debtShare, health, topItems, monthsUntil, setAsidePerMonth, addMonthsDate, r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress, dayKey, parseDay, addDays, weekDays, dayTotal, dailyMonth };
+  /* ---------- Left to spend (glance view, app badge, widget) ---------- */
+  // Planned spending total minus spent so far (typed actual + tracked). daysLeft optional, for a per-day amount.
+  function leftToSpend(month, spentFn, otherTracked = 0, daysLeft = null) {
+    if (!month) return null;
+    const planned = r2((month.spending || []).reduce((a, x) => a + num(x.planned), 0));
+    const spent = r2((month.spending || []).reduce((a, x) => a + num(spentFn(x)), 0) + num(otherTracked));
+    const left = r2(planned - spent);
+    return { planned, spent, left, perDay: daysLeft && daysLeft > 0 && left > 0 ? r2(left / daysLeft) : null };
+  }
+
+  return { leftToSpend, netWorth, recap, debtShare, health, topItems, monthsUntil, setAsidePerMonth, addMonthsDate, r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress, dayKey, parseDay, addDays, weekDays, dayTotal, dailyMonth };
 })();
 if (typeof module !== 'undefined') module.exports = Calc;
 
@@ -1049,7 +1066,7 @@ const GOAL_IDEAS = [
 ];
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.16.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1085,7 +1102,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; } catch (e) { storageOK = false; }
+    try { afterSave(); } catch (e) {}
   }
+  let afterSave = () => {};
   S = load();
   // Safe defaults for anything newer versions added. Runs after load, restore and erase, so older data always works.
   function normalize() {
@@ -1102,6 +1121,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (!Array.isArray(S.assets)) S.assets = [];
     if (!Array.isArray(S.otherDebts)) S.otherDebts = [];
     if (typeof S.ui.showInsights !== 'boolean') S.ui.showInsights = true;
+    S.settings.badge = !!S.settings.badge;
     if (![3, 6, 12].includes(S.ui.insRange)) S.ui.insRange = 6;
     if (!S.netWorth || typeof S.netWorth !== 'object' || Array.isArray(S.netWorth)) S.netWorth = {};
     if (!S.recapSeen || typeof S.recapSeen !== 'object' || Array.isArray(S.recapSeen)) S.recapSeen = {};
@@ -1171,17 +1191,18 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const VIEWS = [
     ['overview', 'Overview', 'home'], ['today', 'Today', 'today'], ['income', 'Income', 'income'], ['bills', 'Bills', 'bills'],
     ['spending', 'Spending', 'spending'], ['debts', 'Debts', 'debts'], ['savings', 'Savings', 'savings'],
-    ['calendar', 'Bill Calendar', 'calendar'], ['networth', 'Net worth', 'networth'], ['insights', 'Insights', 'insights'], ['search', 'Search', 'search'], ['settings', 'Settings', 'settings'],
+    ['calendar', 'Bill Calendar', 'calendar'], ['networth', 'Net worth', 'networth'], ['insights', 'Insights', 'insights'], ['glance', 'Left to spend', 'today'], ['search', 'Search', 'search'], ['settings', 'Settings', 'settings'],
   ];
   const BOTTOM = ['overview', 'today', 'bills', 'debts'];
   let view = (location.hash || '').slice(1);
+  const openAddSpending = view === 'add-spending'; // app icon shortcut
   let reorderOn = null; // which list is in reorder mode (not saved)
   if (!VIEWS.some((v) => v[0] === view)) view = 'overview';
 
   function go(v) { if (v !== view) { dayView = null; padVal = ''; padCat = ''; debtEdit = null; if (v !== 'debts') pendingExtra = null; } view = v; reorderOn = null; try { history.replaceState(null, '', '#' + v); } catch (e) {} closeSheet(); render(); window.scrollTo(0, 0); }
 
   function renderNav() {
-    const side = VIEWS.map(([k, l, i]) => `<button class="navbtn" data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></button>`).join('') + `<div class="version-tag">Version ${APP_VERSION}</div>`;
+    const side = VIEWS.filter(([k]) => k !== 'glance').map(([k, l, i]) => `<button class="navbtn" data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></button>`).join('') + `<div class="version-tag">Version ${APP_VERSION}</div>`;
     document.getElementById('sidenav').innerHTML = side;
     const inMore = !BOTTOM.includes(view);
     document.getElementById('bottomnav').innerHTML =
@@ -1645,6 +1666,59 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       return box(`${on.length ? `<div class="small good-t" style="margin-top:6px;font-weight:650">On track: ${on.map((g) => esc(g.name)).join(', ')}</div>` : ''}${behind.length ? `<div class="small warn-t" style="margin-top:4px;font-weight:650">Behind: ${behind.map((g) => `${esc(g.name)} (needs ${money(r2(Calc.goal(g, S.current).needed))}/mo)`).join(', ')}</div>` : ''}`);
     }
     return '';
+  }
+
+  /* ---------- Left to spend: glance page, app icon badge, Windows widget data ---------- */
+  function lts(ym = todayYm()) {
+    return Calc.leftToSpend(S.months[ym], (x) => spentOf(x, ym), tracked(ym).other, daysLeftIn(ym));
+  }
+  function nextBill() {
+    const ym = todayYm(), m = S.months[ym]; if (!m) return null;
+    const day = new Date().getDate();
+    const list = calItemsFor(ym).filter((x) => !x.paid && has(x.due)).sort((a, b) => num(a.due) - num(b.due));
+    return list.find((x) => num(x.due) >= day) || list[0] || null;
+  }
+  function calItemsFor(ym) {
+    const m = S.months[ym]; if (!m) return [];
+    const da = m.debtActual || {};
+    return [...m.bills.map((b) => ({ name: b.name, due: b.due, amount: b.planned, paid: !!b.paid })),
+      ...S.debts.filter((d) => has(d.name)).map((d) => ({ name: `${d.name} (min payment)`, due: d.due, amount: d.minimum, paid: !!(da[d.id] && da[d.id].paid) }))];
+  }
+  function vGlance() {
+    const ym = todayYm(), r = lts(ym), nb = nextBill();
+    if (!r) return `<div class="glance"><div class="label">Left to spend</div><p>${ymLabel(ym)} isn't set up yet.</p><button class="btn primary" data-act="go" data-v="overview">Open the app</button></div>`;
+    return `<div class="glance"><div class="label">Left to spend in ${MONTHS[+ym.slice(5) - 1]}</div>
+      <div class="gbig num ${r.left >= 0 ? 'good-t' : 'bad-t'}">${r.left >= 0 ? money(r.left) : `${money(-r.left)} over`}</div>
+      ${r.perDay ? `<div class="gsub">${money(r.perDay)} a day for the rest of the month</div>` : ''}
+      <div class="gmeta">Spent ${money(r.spent)} of ${money(r.planned)} planned</div>
+      ${nb ? `<div class="gbill">Next bill: <b>${esc(nb.name)}</b> ${money(nb.amount)} on the ${ordinal(nb.due)}</div>` : '<div class="gbill">No unpaid bills left this month 🎉</div>'}
+      <div class="row wrap" style="justify-content:center;gap:10px;margin-top:24px"><button class="btn primary big" data-act="quick-spend">${icon('plus')} Quick spend</button><button class="btn big" data-act="go" data-v="overview">Open the app</button></div></div>`;
+  }
+  const badgeSupported = () => 'setAppBadge' in navigator;
+  function updateBadge() {
+    if (!badgeSupported()) return;
+    const r = S.settings.badge ? lts() : null;
+    const n = r ? Math.floor(r.left) : 0;
+    try { if (n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } catch (e) {}
+  }
+  // Windows 11 Widgets Board (Edge): the service worker reads this small summary from Cache Storage. Stays on the device.
+  function updateWidgetData() {
+    if (!('caches' in window)) return;
+    const r = lts(), nb = nextBill();
+    const data = { title: 'Left to spend', left: r ? (r.left >= 0 ? money(r.left) : `${money(-r.left)} over`) : 'Month not started', perDay: r && r.perDay ? `${money(r.perDay)} a day` : '', nextBill: nb ? `Next bill: ${nb.name} ${money(nb.amount)} on the ${ordinal(nb.due)}` : 'No unpaid bills left', updated: new Date().toLocaleString('en-CA') };
+    caches.open('money-planner-widget').then((c) => c.put('widget-data.json', new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } }))).then(() => {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'widget-refresh' });
+    }).catch(() => {});
+  }
+  let glanceT;
+  afterSave = () => { clearTimeout(glanceT); glanceT = setTimeout(() => { updateBadge(); updateWidgetData(); }, 300); };
+  async function toggleBadge() {
+    if (!S.settings.badge) {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) {} }
+      if (typeof Notification !== 'undefined' && Notification.permission === 'denied') { toast('Allow notifications for this app in your phone settings to show the badge.'); }
+      S.settings.badge = true;
+    } else S.settings.badge = false;
+    save(); render(); updateBadge();
   }
 
   function vOverview() {
@@ -2149,6 +2223,12 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       </div></div>
       <h2>Bill comparisons</h2>
       <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Alberta typical costs</div><div class="v">Figures last updated ${ymLabel(BENCH_AS_OF)}. Only rent has a solid public figure so far; other bill types show saving tips. Kept inside the app, nothing is looked up online.</div></div></div></div></div>
+      <h2>Left to spend</h2>
+      <div class="settings-list"><div class="card">
+        <div class="setting"><div class="grow"><div class="k">Quick look</div><div class="v">A big "left to spend" number, per day and next bill. Long-press the app icon (Android, Windows, Mac) for a shortcut, or bookmark it.</div></div><button class="icon-btn" data-act="go" data-v="glance">Open</button></div>
+        ${badgeSupported() ? `<div class="setting"><div class="grow"><div class="k">Show left to spend on the app icon</div><div class="v">Shows whole dollars left as a badge on the installed app's icon. Badges can only show whole positive numbers, so it disappears at $0 or less. On iPhone it needs notification permission (no notifications are sent).</div></div>
+          <span class="switch"><input type="checkbox" data-act="badge-toggle" aria-label="Show left to spend on the app icon" ${S.settings.badge ? 'checked' : ''}><span></span></span></div>` : ''}
+      </div></div>
       <h2>Insights</h2>
       <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Show insight cards on each page</div><div class="v">Small cards on Spending, Bills, Debts and Savings. The Insights page is always there.</div></div>
         <span class="switch"><input type="checkbox" data-act="ins-toggle" aria-label="Show insight cards on each page" ${S.ui.showInsights ? 'checked' : ''}><span></span></span></div></div></div>
@@ -2366,9 +2446,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       income: () => moneyListView('income', 'Income', 'Money coming in this month', 'Income source', 'Add income', 'No income yet. Tap <b>+ Add income</b> to start.', true),
       bills: vBills,
       spending: () => moneyListView('spending', 'Spending', 'Everyday spending that changes month to month', 'Category', 'Add a spending category', 'No spending categories yet. Tap <b>+ Add a spending category</b>, for example Groceries or Eating out.'),
-      today: vToday, networth: vNetWorth, insights: vInsights, debts: vDebts, savings: vSavings, calendar: vCalendar, search: vSearch, settings: vSettings,
+      today: vToday, networth: vNetWorth, insights: vInsights, glance: vGlance, debts: vDebts, savings: vSavings, calendar: vCalendar, search: vSearch, settings: vSettings,
     }[view];
     applyTheme();
+    document.body.classList.toggle('glance-mode', view === 'glance');
     document.getElementById('view').innerHTML = v();
   }
   const darkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -2882,6 +2963,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'setaside': markSetAside(); break;
       case 'ics': showIcsSheet(); break;
       case 'goal-ideas': showIdeas(); break;
+      case 'badge-toggle': toggleBadge(); break;
       case 'insrange': S.ui.insRange = [3, 6, 12].includes(+t.dataset.n) ? +t.dataset.n : 6; save(); render(); break;
       case 'ins-toggle': S.ui.showInsights = !S.ui.showInsights; save(); render(); break;
       case 'recap': showRecap(t.dataset.ym); break;
@@ -3039,7 +3121,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   };
   document.addEventListener('pointerup', endDrag);
   document.addEventListener('pointercancel', endDrag);
-  window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS.some((x) => x[0] === v) && v !== view) { view = v; render(); } });
+  window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v === 'add-spending') { go('overview'); openItem('spending'); return; } if (VIEWS.some((x) => x[0] === v) && v !== view) { view = v; render(); } });
 
   document.getElementById('verTag').textContent = 'v' + APP_VERSION;
   document.getElementById('prevBtn').innerHTML = icon('left');
@@ -3047,6 +3129,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   document.getElementById('searchBtn').innerHTML = icon('search');
   document.getElementById('fab').innerHTML = icon('plus');
   render();
+  if (openAddSpending) { try { history.replaceState(null, '', '#overview'); } catch (e) {} S.current = todayYm(); render(); quickAdd('spending'); }
+  updateBadge(); updateWidgetData();
   // Opening the app in a new calendar month: offer last month's recap once.
   setTimeout(() => maybeAutoRecap(Calc.addMonths(todayYm(), -1)), 400);
 

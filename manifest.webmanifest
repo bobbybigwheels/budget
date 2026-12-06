@@ -24,5 +24,58 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Left to spend",
+      "short_name": "Left to spend",
+      "url": "./#glance",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Add spending",
+      "short_name": "Add spending",
+      "url": "./#add-spending",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "name": "Left to spend",
+      "short_name": "Left to spend",
+      "description": "How much is left to spend this month, per day, and the next bill.",
+      "tag": "left-to-spend",
+      "template": "left-to-spend",
+      "ms_ac_template": "widgets/left-to-spend.json",
+      "data": "widgets/left-to-spend-data.json",
+      "type": "application/json",
+      "screenshots": [
+        {
+          "src": "widgets/screenshot.png",
+          "sizes": "600x400",
+          "label": "Left to spend widget"
+        }
+      ],
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ],
+      "auth": false,
+      "update": 86400
+    }
   ]
 }

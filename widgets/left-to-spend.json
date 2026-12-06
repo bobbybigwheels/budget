@@ -1,0 +1,15 @@
+{
+  "type": "AdaptiveCard",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "version": "1.5",
+  "body": [
+    { "type": "TextBlock", "text": "${title}", "weight": "Bolder", "size": "Medium", "color": "Accent" },
+    { "type": "TextBlock", "text": "${left}", "size": "ExtraLarge", "weight": "Bolder", "spacing": "Small" },
+    { "type": "TextBlock", "text": "${perDay}", "isSubtle": true, "spacing": "None" },
+    { "type": "TextBlock", "text": "${nextBill}", "wrap": true, "spacing": "Medium" },
+    { "type": "TextBlock", "text": "Updated ${updated}", "isSubtle": true, "size": "Small", "spacing": "Medium" }
+  ],
+  "actions": [
+    { "type": "Action.OpenUrl", "title": "Open Money Planner", "url": "./#glance" }
+  ]
+}
