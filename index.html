@@ -1650,7 +1650,7 @@ const Mortgage = (() => {
 
   /* Schedule
      opts: { extraPerPayment, oneTime: { date, amount }, yearly: { month (1-12), amount }, start (date, default m.nextPayDate) }
-     Lump sums are capped each calendar year at prepayPct of the original amount (or today's balance when that's blank),
+     Lump sums are capped each prepayment year (calendar year, or mortgage year from the anniversary) at prepayPct of the original amount (or today's balance when that's blank),
      counting lump sums already logged that year. Extra per payment is capped at prepayIncreasePct of the regular payment. */
   function schedule(m, opts = {}) {
     const n = perYear(m.frequency);
@@ -1661,23 +1661,23 @@ const Mortgage = (() => {
     const empty = { rows: [], totals: { interest: 0, paid: 0, extra: 0, payoffDate: null, payments: 0 }, payment: P, i, n, start, startBalance: startBal, notes: [], capped50: false };
     if (!(startBal > 0)) return empty;
     const firstInt = r2(startBal * i);
-    if (!(P > firstInt)) return { error: 'payment-too-low', minPayment: r2(firstInt + 0.01), payment: P };
+    if (!(P > firstInt)) return { error: 'payment-too-low', minPayment: r2(firstInt + 0.01), payment: P, trigger: m.rateType === 'variable' };
     const notes = [];
     // Extra on every payment
     let per = r2(Math.max(0, num(opts.extraPerPayment)));
-    if (per > 0 && has(m.prepayIncreasePct)) {
+    if (per > 0 && has(m.prepayIncreasePct) && !m.open) {
       const cap = r2(P * num(m.prepayIncreasePct));
       if (per > cap) { notes.push({ kind: 'per', asked: per, allowed: cap }); per = cap; }
     }
     // Yearly lump-sum room
     const base = has(m.original) && num(m.original) > 0 ? num(m.original) : startBal;
-    const limit = has(m.prepayPct) ? r2(base * num(m.prepayPct)) : Infinity;
+    const limit = has(m.prepayPct) && !m.open ? r2(base * num(m.prepayPct)) : Infinity;
     const used = {};
-    for (const l of m.lumpSums || []) if (l && l.date) { const y = l.date.slice(0, 4); used[y] = r2((used[y] || 0) + num(l.amount)); }
+    for (const l of m.lumpSums || []) if (l && l.date) { const y = yearKey(m, l.date); used[y] = r2((used[y] || 0) + num(l.amount)); }
     const take = (kind, date, amount) => {
-      const y = date.slice(0, 4), room = Math.max(0, r2(limit - (used[y] || 0)));
+      const y = yearKey(m, date), room = Math.max(0, r2(limit - (used[y] || 0)));
       const ok = r2(Math.min(amount, room));
-      if (ok < amount) notes.push({ kind, date, asked: r2(amount), allowed: ok, limit });
+      if (ok < amount) notes.push({ kind, date, asked: r2(amount), allowed: ok, limit, year: yearLabel(m, date) });
       used[y] = r2((used[y] || 0) + ok);
       return ok;
     };
@@ -1744,14 +1744,49 @@ const Mortgage = (() => {
     const days = daysBetween(today, termEnd);
     return { days, months: Math.max(0, monthsBetween(today, termEnd)), level: days < 0 ? 'past' : days <= 30 ? 'red' : days <= 120 ? 'amber' : 'ok' };
   }
-  // Lump sums still allowed this calendar year.
-  function roomThisYear(m, year) {
-    if (!has(m.prepayPct)) return null;
-    const base = has(m.original) && num(m.original) > 0 ? num(m.original) : num(m.balance);
-    const usedY = (m.lumpSums || []).filter((l) => l && l.date && l.date.slice(0, 4) === String(year)).reduce((a, l) => a + num(l.amount), 0);
-    return { limit: r2(base * num(m.prepayPct)), used: r2(usedY), left: r2(Math.max(0, base * num(m.prepayPct) - usedY)) };
+  // Prepayment year: calendar year, or the year starting on the mortgage anniversary (lenders differ).
+  // Returns a key: 'YYYY' (calendar) or 'aYYYY' = the anniversary year that started in YYYY.
+  function yearKey(m, date) {
+    if (m.prepayYear !== 'anniversary' || !m.termStart) return date.slice(0, 4);
+    const y = +date.slice(0, 4);
+    return 'a' + (date.slice(5) >= m.termStart.slice(5) ? y : y - 1);
   }
-  return { PER, FREQ_NAME, perYear, periodicRate, regularPayment, paymentOf, monthlyCost, amortLeft, dateStepper, monthsBetween, daysBetween, schedule, atDate, compare, byYear, renewal, roomThisYear };
+  // Start and end of the prepayment year that holds date.
+  function yearSpan(m, date) {
+    const k = yearKey(m, date);
+    if (k[0] !== 'a') return { from: `${k}-01-01`, to: `${k}-12-31` };
+    const y = +k.slice(1), md = m.termStart.slice(5);
+    const fix = (yy) => `${yy}-${md === '02-29' ? '02-28' : md}`;
+    return { from: fix(y), to: key(new Date(+fix(y + 1).slice(0, 4), +md.slice(0, 2) - 1, (md === '02-29' ? 28 : +md.slice(3)) - 1, 12)) };
+  }
+  const yearLabel = (m, date) => { const k = yearKey(m, date); return k[0] === 'a' ? `the mortgage year starting ${yearSpan(m, date).from}` : k; };
+  // Lump sums still allowed in the prepayment year that holds date (null for an open mortgage or no limit set).
+  function roomThisYear(m, date) {
+    if (!has(m.prepayPct) || m.open) return null;
+    date = String(date).length === 4 ? `${date}-06-30` : date;
+    const k = yearKey(m, date);
+    const base = has(m.original) && num(m.original) > 0 ? num(m.original) : num(m.balance);
+    const usedY = (m.lumpSums || []).filter((l) => l && l.date && yearKey(m, l.date) === k).reduce((a, l) => a + num(l.amount), 0);
+    return { limit: r2(base * num(m.prepayPct)), used: r2(usedY), left: r2(Math.max(0, base * num(m.prepayPct) - usedY)), span: yearSpan(m, date) };
+  }
+  // Cost to break the mortgage before the term ends (FCAC: closed fixed = the higher of 3 months' interest and the
+  // interest rate differential; variable = 3 months' interest; open = none). Interest Act s.10: on a term over 5 years,
+  // once 5 years have passed the most is 3 months' interest. compareRate = lender's rate today for a term close to the time left.
+  function penalty(m, compareRate, today) {
+    const bal = Math.max(0, num(m.balance)), rate = num(m.rate);
+    const monthsLeft = m.termEnd ? Math.max(0, monthsBetween(today, m.termEnd)) : 0;
+    const three = r2((bal * rate * 3) / 12);
+    const ird = has(compareRate) ? r2(Math.max(0, (bal * (rate - num(compareRate)) * monthsLeft) / 12)) : null;
+    const s10 = !!(m.termStart && m.termEnd && monthsBetween(m.termStart, m.termEnd) > 60 && monthsBetween(m.termStart, today) >= 60);
+    let estimate, rule;
+    if (m.open) { estimate = 0; rule = 'open'; }
+    else if (m.rateType === 'variable') { estimate = three; rule = 'variable'; }
+    else if (s10) { estimate = three; rule = 's10'; }
+    else if (ird === null) { estimate = null; rule = 'need-rate'; }
+    else { estimate = Math.max(three, ird); rule = ird > three ? 'ird' : 'three'; }
+    return { monthsLeft, three, ird, estimate, rule };
+  }
+  return { PER, FREQ_NAME, perYear, periodicRate, regularPayment, paymentOf, monthlyCost, amortLeft, dateStepper, monthsBetween, daysBetween, schedule, atDate, compare, byYear, renewal, roomThisYear, yearKey, yearSpan, penalty };
 })();
 if (typeof module !== 'undefined') module.exports = Mortgage;
 
@@ -1919,7 +1954,7 @@ const Sync = (() => {
 if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.21.0';
+const APP_VERSION = '1.22.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -2021,6 +2056,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (!Mortgage.PER[mo.frequency]) mo.frequency = 'monthly';
       if (mo.prepayPct === undefined) mo.prepayPct = 0.15;
       if (mo.prepayIncreasePct === undefined) mo.prepayIncreasePct = 0.15;
+      if (!['fixed', 'variable'].includes(mo.rateType)) mo.rateType = mo.compounding === 'monthly' ? 'variable' : 'fixed';
+      if (!['calendar', 'anniversary'].includes(mo.prepayYear)) mo.prepayYear = 'calendar';
+      mo.open = mo.open === true;
     }
     if (typeof S.ui.showInsights !== 'boolean') S.ui.showInsights = true;
     S.settings.badge = !!S.settings.badge;
@@ -3540,7 +3578,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const mortOf = (id) => S.mortgages.find((x) => x.id === id);
   const curMort = () => mortOf(mortSel) || S.mortgages[0] || null;
   const mortBills = (mo, ym = S.current) => ((S.months[ym] || {}).bills || []).filter((b) => b.mortId === mo.id);
-  const COMP_NAME = { semi: 'Fixed rate, interest figured twice a year', monthly: 'Variable rate, interest figured monthly' };
+  const rateLine = (mo) => `${mo.rateType === 'variable' ? 'Variable' : 'Fixed'}, ${mo.open ? 'open' : 'closed'} · interest figured ${mo.compounding === 'monthly' ? 'monthly' : 'twice a year'}`;
+  let mortPenRate = {}; // comparison rate typed in the penalty estimate, per mortgage (not saved)
   const MONTH_OPTS = MONTHS.map((l, i) => [String(i + 1), l]);
   const ymd = () => Calc.dayKey(new Date());
   const durLabel = (months) => { const y = Math.floor(months / 12), m = months % 12; return [y ? `${y} year${y > 1 ? 's' : ''}` : '', m ? `${m} month${m > 1 ? 's' : ''}` : ''].filter(Boolean).join(' ') || 'less than a month'; };
@@ -3570,7 +3609,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <li><b>Amortization:</b> how long until the whole mortgage is paid off, often 25 years at the start.</li>
       <li><b>Term:</b> how long your rate and conditions are locked in, often 5 years.</li>
       <li><b>Renewal:</b> the end of the term, when you sign for a new rate (or switch lenders).</li>
-      <li><b>Prepayment limit:</b> the most extra you can pay each year without a penalty.</li></ul></div>`;
+      <li><b>Prepayment limit:</b> the most extra you can pay each year without a penalty.</li>
+      <li><b>Fixed vs variable:</b> by law, fixed rates are figured twice a year; variable rates are usually figured monthly.</li>
+      <li><b>Mortgage insurance (CMHC):</b> needed with less than 20% down. The premium is usually added to the mortgage, so your balance already includes it.</li></ul></div>`;
   const mortNote = () => `<p class="muted small">Estimates. Your lender's statement is the final word; payment dates and rounding can differ by a few dollars.</p>`;
   const mortDup = () => S.otherDebts.filter((d) => d.type === 'Mortgage' || /mortgage/i.test(String(d.name || '')));
   function calcIn(mo) {
@@ -3585,7 +3626,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const pay = (s) => (s.totals.payoffDate ? dateLabel(s.totals.payoffDate) : 'Over 50 years');
     const ren = cmp.balanceAtRenewal;
     const row = (k, a, b) => `<tr><th scope="row">${k}</th><td class="num">${a}</td><td class="num">${b}</td></tr>`;
-    const notes = cmp.notes.map((n) => n.kind === 'per' ? `Extra per payment is limited to ${money(n.allowed)} (your payment increase limit), so ${money(n.allowed)} was used instead of ${money(n.asked)}.` : `The ${n.kind === 'one' ? 'one-time' : 'yearly'} lump sum in ${n.date.slice(0, 4)} was cut to ${money(n.allowed)} to stay inside your yearly limit of ${money(n.limit)}.`);
+    const notes = cmp.notes.map((n) => n.kind === 'per' ? `Extra per payment is limited to ${money(n.allowed)} (your payment increase limit), so ${money(n.allowed)} was used instead of ${money(n.asked)}.` : `The ${n.kind === 'one' ? 'one-time' : 'yearly'} lump sum in ${n.year} was cut to ${money(n.allowed)} to stay inside your yearly limit of ${money(n.limit)}.`);
     const yrs = Mortgage.byYear(A), yb = new Map(Mortgage.byYear(B).map((g) => [g.year, g.balance]));
     const chart = any ? lineChart([
       { name: 'Without extra', color: 'var(--c2)', values: [A.startBalance, ...yrs.map((g) => g.balance)], dash: true },
@@ -3605,8 +3646,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const pick = S.mortgages.length > 1 ? `<div class="seg" role="group" aria-label="Pick a mortgage" style="margin-bottom:12px">${S.mortgages.map((x) => `<button data-act="mort-sel" data-id="${esc(x.id)}" aria-pressed="${x.id === mo.id}">${esc(x.name)}</button>`).join('')}</div>` : '';
     const ren = Mortgage.renewal(mo.termEnd, today);
     const renNote = !ren ? '' : ren.level === 'past' ? `<div class="notice bad">${icon('warn')}<div><b>Renewal date has passed.</b> Update the renewal date and rate from your new mortgage papers.</div></div>`
-      : ren.level === 'red' ? `<div class="notice bad">${icon('warn')}<div><b>Renewal in ${ren.days} day${ren.days === 1 ? '' : 's'}.</b> Sign your renewal or compare offers now so you don't roll into a higher posted rate.</div></div>`
-      : ren.level === 'amber' ? `<div class="notice warn">${icon('warn')}<div><b>Renewal coming up</b> on ${dateLabel(mo.termEnd)}. Most lenders send an offer about 120 days ahead: a good time to shop around.</div></div>` : '';
+      : ren.level === 'red' ? `<div class="notice bad">${icon('warn')}<div><b>Renewal in ${ren.days} day${ren.days === 1 ? '' : 's'}.</b> Your lender must send the renewal offer at least 21 days before. Sign it or compare offers now so you don't roll into a higher rate.</div></div>`
+      : ren.level === 'amber' ? `<div class="notice warn">${icon('warn')}<div><b>Renewal coming up</b> on ${dateLabel(mo.termEnd)}. Most lenders send an offer about 120 days ahead (federally regulated lenders must send it at least 21 days before). At renewal you can pay down any amount or switch lenders with no penalty, and a straight switch needs no new stress test.</div></div>` : '';
     const linked = mortBills(mo), cost = Mortgage.monthlyCost(mo);
     const budgetText = off ? 'Left out of Overview, Bills totals, the Bill Calendar and the calendar file. Still counted in Net worth.'
       : !M() ? `Start ${ymLabel(S.current)} to link it to a bill.`
@@ -3616,14 +3657,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const head2 = `<div class="row between"><div><div class="label">${esc(mo.name)}${mo.lender ? ` · ${esc(mo.lender)}` : ''}</div>${off ? '<span class="chip offchip">Not in budget</span>' : ''}</div><button class="icon-btn" data-act="mort-edit" data-id="${esc(mo.id)}">${icon('edit')} Edit</button></div>`;
     if (sch.error) {
       return hd + pick + `<div class="card hero ${off ? 'off' : ''}">${head2}<div class="big num">${money(mo.balance)}</div>${budgetRow}</div>
-        <div class="notice bad">${icon('warn')}<div><b>The payment doesn't cover the interest.</b> A payment of ${money(sch.payment)} is less than the interest each period. It needs to be at least ${money(sch.minPayment)}. Check the payment, rate and balance against your statement.</div></div>` + mortHints() + mortNote();
+        <div class="notice bad">${icon('warn')}<div>${sch.trigger ? `<b>Trigger rate reached.</b> At ${pct(mo.rate)} your payment of ${money(sch.payment)} no longer covers the interest. With a variable rate and fixed payments, your lender will raise the payment or contact you. It needs to be at least ${money(sch.minPayment)}. Update the payment from your lender's notice.` : `<b>The payment doesn't cover the interest.</b> A payment of ${money(sch.payment)} is less than the interest each period. It needs to be at least ${money(sch.minPayment)}. Check the payment, rate and balance against your statement.`}</div></div>` + mortHints() + mortNote();
     }
     const tot = sch.totals, first = sch.rows[0];
     const left = tot.payoffDate ? Mortgage.monthsBetween(today, tot.payoffDate) : null;
     const summary = `<div class="card hero ${off ? 'off' : ''}">${head2}
       <div class="big num">${money(mo.balance)}</div><div class="muted small">balance owing</div>
       <div class="mgrid">
-        <div><div class="k">Rate</div><div class="v">${pct(mo.rate)}</div><div class="muted small">${COMP_NAME[mo.compounding] || COMP_NAME.semi}</div></div>
+        <div><div class="k">Rate</div><div class="v">${pct(mo.rate)}</div><div class="muted small">${rateLine(mo)}</div></div>
         <div><div class="k">Payment</div><div class="v num">${money(sch.payment)}</div><div class="muted small">${Mortgage.FREQ_NAME[mo.frequency]}${has(mo.payment) ? '' : ' (worked out)'}</div></div>
         <div><div class="k">Paid off</div><div class="v">${tot.payoffDate ? dateLabel(tot.payoffDate) : 'Over 50 years'}</div><div class="muted small">${left !== null ? `in about ${durLabel(left)}` : ''}</div></div>
         <div><div class="k">Interest left to pay</div><div class="v num">${money(tot.interest)}</div><div class="muted small">if nothing changes</div></div>
@@ -3650,9 +3691,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <div id="mortRes" aria-live="polite">${mortResultsHtml(mo)}</div>
       <div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn primary" data-act="mort-plan-save">${icon('check')} Save as my plan</button>${plan ? `<button class="btn" data-act="mort-plan-clear">Clear my plan</button>` : ''}</div>
       ${plan ? `<p class="muted small" style="margin-bottom:0">My plan: ${[has(plan.extra) && num(plan.extra) ? `${money(plan.extra)} extra each payment` : '', has(plan.oneAmt) && num(plan.oneAmt) ? `${money(plan.oneAmt)} once${plan.oneDate ? ` on ${dateLabel(plan.oneDate)}` : ''}` : '', has(plan.yAmt) && num(plan.yAmt) ? `${money(plan.yAmt)} every ${MONTHS[(+plan.yMonth || 1) - 1]}` : ''].filter(Boolean).join(', ') || 'no extra'}.</p>` : ''}</div>`;
-    const y = today.slice(0, 4), room = Mortgage.roomThisYear(mo, y), lumps = (mo.lumpSums || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+    const room = Mortgage.roomThisYear(mo, today), lumps = (mo.lumpSums || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
     const lump = `<div class="card"><div class="row between"><strong>Lump-sum payments</strong><button class="btn sm primary" data-act="mort-lump">${icon('plus')} Log a payment</button></div>
-      ${room ? `<div class="muted small" style="margin-top:4px">${y} limit ${money(room.limit)} · used ${money(room.used)} · <b>${money(room.left)} left</b></div><div class="bar blue" role="img" aria-label="${room.limit ? Math.round((room.used / room.limit) * 100) : 0}% of this year's limit used"><span style="width:${room.limit ? Math.min(100, (room.used / room.limit) * 100) : 0}%"></span></div>` : ''}
+      ${mo.open ? '<div class="muted small" style="margin-top:4px">Open mortgage: pay any amount, any time, with no penalty.</div>' : ''}${room ? `<div class="muted small" style="margin-top:4px">${mo.prepayYear === 'anniversary' && mo.termStart ? `Mortgage year ${dateLabel(room.span.from)} to ${dateLabel(room.span.to)}:` : `${room.span.from.slice(0, 4)}:`} limit ${money(room.limit)} · used ${money(room.used)} · <b>${money(room.left)} left</b></div><div class="bar blue" role="img" aria-label="${room.limit ? Math.round((room.used / room.limit) * 100) : 0}% of this year's limit used"><span style="width:${room.limit ? Math.min(100, (room.used / room.limit) * 100) : 0}%"></span></div>` : ''}
       ${lumps.length ? lumps.slice(0, 6).map((l) => `<div class="row between small" style="margin-top:6px"><span>${dateLabel(l.date)}</span><span class="num">${money(l.amount)}</span></div>`).join('') : '<p class="muted small" style="margin:6px 0 0">When you make a lump-sum payment, log it here. It lowers your balance.</p>'}</div>`;
     const home = mo.homeAssetId && S.assets.find((a) => a.id === mo.homeAssetId);
     const hv = home ? num(assetValue(home)) : 0, eq = r2(hv - num(mo.balance)), eqp = hv > 0 ? Math.round((eq / hv) * 100) : 0;
@@ -3670,9 +3711,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
           <p class="muted small">The bill's planned amount follows the mortgage payment. ${off ? 'Right now it is left out of your totals.' : ''}</p><div class="row wrap" style="gap:8px"><button class="btn sm" data-act="mort-link">Change</button><button class="btn sm" data-act="go" data-v="bills">Go to Bills</button></div>`
         : `<p class="muted small" style="margin:6px 0 10px">Link it to a bill so ${money(cost)} a month counts in your plan.${bills.some((b) => /mortgage/i.test(b.name || '')) ? ' You already have a bill that looks like your mortgage.' : ''}</p><button class="btn" data-act="mort-link">${icon('plus')} Link to a bill</button>`}
       <div class="row wrap" style="gap:8px;margin-top:10px">${mo.termEnd ? `<button class="btn sm" data-act="ics-one" data-id="ren:${esc(mo.id)}">${icon('calplus')} Add renewal to my calendar</button>` : ''}</div></div>`;
+    const pen = `<div class="card"><strong>Cost to break my mortgage</strong><p class="muted small" style="margin:2px 0 8px">If you sell, refinance or pay it off before the renewal date. An estimate only.</p>
+      ${mo.open || mo.rateType === 'variable' ? '' : `<div class="field"><label for="mpRate">Lender's rate today for a term about as long as you have left</label><div class="prefix suffix"><span>%</span><input type="text" id="mpRate" inputmode="decimal" data-pen="1" value="${has(mortPenRate[mo.id]) ? +(mortPenRate[mo.id] * 100).toFixed(4) : ''}" placeholder="e.g. 4.29" autocomplete="off"></div><div class="hint">Used for the interest rate differential. Check your lender's website or ask.</div></div>`}
+      <div id="mortPen" aria-live="polite">${mortPenHtml(mo)}</div></div>`;
     return hd + pick + renNote + summary +
+      (Mortgage.amortLeft(mo) > 360 ? `<div class="notice info">${icon('info')}<div>Amortization over 30 years is unusual in Canada today (insured mortgages: 25 years, or 30 for first-time buyers and new builds). Check it against your statement.</div></div>` : '') +
       (sch.capped50 ? `<div class="notice warn">${icon('warn')}<div>At this payment it would take over 50 years to pay off. Check the payment and rate.</div></div>` : '') +
-      `<div class="grid-2"><div>${split}${lump}</div><div>${calc}${equity}${link}</div></div>` + mortHints() + mortNote() +
+      `<div class="grid-2"><div>${split}${lump}</div><div>${calc}${equity}${link}${pen}</div></div>` + mortHints() + mortNote() +
       `<button class="btn block" data-act="mort-add" style="margin-top:8px">${icon('plus')} Add another mortgage</button>`;
   }
   function showMortYear(y) {
@@ -3692,24 +3737,28 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       { k: 'lender', label: 'Lender (optional)', type: 'text', ph: 'e.g. bank or credit union' },
       { k: 'balance', label: 'Balance owing today', type: 'money', req: true, hint: 'From your latest statement or online banking.' },
       { k: 'rate', label: 'Interest rate', type: 'percent', req: true, ph: 'e.g. 4.89' },
-      { k: 'compounding', label: 'Rate type', type: 'select', options: [['semi', 'Fixed rate (interest figured twice a year)'], ['monthly', 'Variable rate or line of credit (monthly)']] },
+      { k: 'rateType', label: 'Rate type', type: 'select', options: [['fixed', 'Fixed rate'], ['variable', 'Variable rate']] },
+      { k: 'compounding', label: 'How interest is figured', type: 'select', options: [['semi', 'Twice a year (the rule for fixed rates)'], ['monthly', 'Monthly (most variable rates)']], hint: 'Your mortgage papers say "compounded semi-annually" or "monthly".' },
+      { k: 'open', label: 'Open mortgage', type: 'toggle', hint: 'Open = pay it off any time with no penalty. Most mortgages are closed.' },
       { k: 'frequency', label: 'How often you pay', type: 'select', options: Object.entries(Mortgage.FREQ_NAME) },
       { k: 'payment', label: 'Payment amount', type: 'money', hint: 'Each payment, from your statement. Leave blank to work it out from the amortization left.' },
       { k: 'nextPayDate', label: 'Next payment date', type: 'date', req: true },
-      { k: 'amortYears', label: 'Amortization left: years', type: 'int', hint: 'Amortization = how long until the whole mortgage is paid off. Your statement shows it.' },
+      { k: 'amortYears', label: 'Amortization left: years', type: 'int', hint: 'Amortization = how long until the whole mortgage is paid off. Your statement shows it. New insured mortgages: 25 years max (30 for first-time buyers and new builds).' },
       { k: 'amortMonths', label: 'Amortization left: extra months', type: 'int', ph: '0 to 11' },
+      { k: 'termStart', label: 'Term start date (optional)', type: 'date', hint: 'When this term began. Used for the mortgage-year prepayment limit and the penalty estimate.' },
       { k: 'termEnd', label: 'Renewal date (end of term)', type: 'date', hint: 'Term = how long your rate is locked in, often 5 years. Renewal = when it ends and you sign for a new rate.' },
       { section: 'Prepayment limits' },
       { k: 'original', label: 'Original mortgage amount (optional)', type: 'money', hint: "Yearly lump-sum limits are usually a % of this. If blank, today's balance is used." },
       { k: 'prepayPct', label: 'Yearly lump-sum limit', type: 'percent', hint: 'Prepayment limit = the most extra you can pay each year without a penalty. 15% is common; check your papers.' },
-      { k: 'prepayIncreasePct', label: 'Payment increase limit', type: 'percent', hint: 'How much you may raise each regular payment, often 15%.' },
+      { k: 'prepayIncreasePct', label: 'Payment increase limit', type: 'percent', hint: 'How much you may raise each regular payment, often 10% to 100%.' },
+      { k: 'prepayYear', label: 'The yearly limit starts over', type: 'select', options: [['calendar', 'Every January 1'], ['anniversary', 'On my mortgage anniversary (term start date)']], hint: 'Lenders differ; your papers say which. Unused room usually does not carry over.' },
       { section: 'Budget and net worth' },
       { k: '_inb', label: 'Count in my budget', type: 'toggle', hint: 'Off = left out of Overview, Bills totals, the Bill Calendar and the calendar file. It still counts in Net worth.' },
     ];
     if (M()) fields.push({ k: '_bill', label: `Monthly bill (${ymLabel(S.current)} on)`, type: 'select', options: [...(linked ? [] : [['new', 'Make a new bill for it']]), ...bills.map((b) => [b.id, `Use my bill "${esc(b.name)}"`]), ['', "Don't link to a bill"]], hint: "The bill's planned amount follows the mortgage: payment × payments a year ÷ 12." });
     fields.push({ k: 'homeAssetId', label: 'Home value (for equity)', type: 'select', options: [['', 'Not linked'], ...homes.map((a) => [a.id, `${esc(a.name)} (${money(assetValue(a))})`]), ['_new', 'Add my home value']] },
       { k: '_homeValue', label: "Home's value today (your estimate)", type: 'money', showIf: 'homeAssetId=_new' });
-    const values = mo ? { ...mo } : { name: 'Mortgage', compounding: 'semi', frequency: 'monthly', prepayPct: 0.15, prepayIncreasePct: 0.15 };
+    const values = mo ? { ...mo } : { name: 'Mortgage', rateType: 'fixed', compounding: 'semi', frequency: 'monthly', prepayPct: 0.15, prepayIncreasePct: 0.15, prepayYear: 'calendar', open: false };
     values._inb = mo ? Calc.inBudget(mo) : true;
     values._bill = linked ? linked.id : guess ? guess.id : 'new';
     values.homeAssetId = mo && mo.homeAssetId && homes.some((a) => a.id === mo.homeAssetId) ? mo.homeAssetId : !mo && homes.length === 1 ? homes[0].id : '';
@@ -3718,6 +3767,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       onSave: (out) => {
         if (!has(out.payment) && !(num(out.amortYears) * 12 + num(out.amortMonths) > 0)) return 'payment|Enter the payment, or the amortization left so it can be worked out.';
         if (has(out.amortMonths) && out.amortMonths > 11) return 'amortMonths|Use 0 to 11 here; put whole years above.';
+        if (out.prepayYear === 'anniversary' && !out.termStart) return 'termStart|Add the term start date so the anniversary is known.';
+        if (out.termStart && out.termEnd && out.termStart >= out.termEnd) return 'termEnd|The renewal date must be after the term start.';
         const ex = {}; Object.keys(out).forEach((k) => { if (k.startsWith('_')) { ex[k] = out[k]; delete out[k]; } });
         const test = Mortgage.schedule({ ...(mo || {}), ...out });
         if (test.error) return `payment|That payment doesn't cover the interest. It needs to be at least ${money(test.minPayment)}.`;
@@ -3736,13 +3787,31 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         mortSel = null; save(); render(); toast(`Deleted ${mo.name}`, { undo: true });
       }) : null,
     });
+    const f = sheetOpen && sheetOpen.querySelector('#theForm');
+    if (f && f.elements.rateType) f.elements.rateType.addEventListener('change', (e) => { f.elements.compounding.value = e.target.value === 'variable' ? 'monthly' : 'semi'; });
+  }
+  // Cost to break the mortgage (estimate only).
+  function mortPenHtml(mo) {
+    const r = Mortgage.penalty(mo, mortPenRate[mo.id] ?? null, ymd());
+    if (r.rule === 'open') return '<p class="small" style="margin:8px 0 0"><b>No penalty:</b> an open mortgage can be paid off any time.</p>';
+    if (!mo.termEnd) return '<p class="muted small" style="margin:8px 0 0">Add your renewal date (Edit) to estimate this.</p>';
+    const line = (k, v, b) => `<div class="row between small" style="margin-top:6px${b ? ';font-weight:750' : ''}"><span>${k}</span><span class="num">${v}</span></div>`;
+    const why = { variable: 'Variable rate: usually 3 months\' interest.', s10: 'Your term is over 5 years and 5 years have passed, so the Interest Act limits it to 3 months\' interest.', ird: 'Fixed rate: the higher of the two. Here that is the interest rate differential.', three: 'Fixed rate: the higher of the two. Here that is 3 months\' interest.', 'need-rate': 'Fixed rate: the higher of the two. Type the comparison rate above to see the interest rate differential.' }[r.rule];
+    return line(`Months left in your term`, r.monthsLeft) + line(`3 months' interest`, money(r.three)) + (mo.rateType === 'variable' || r.rule === 's10' ? '' : line('Interest rate differential', r.ird === null ? '—' : money(r.ird))) +
+      line('Estimated penalty', r.estimate === null ? '—' : money(r.estimate), true) + `<p class="muted small" style="margin:6px 0 0">${why} Lenders work this out differently (big banks often use the posted rate, which can make it higher) and may add a fee. Ask your lender for the exact amount. No penalty at renewal.</p>`;
+  }
+  let mpT = null;
+  function mortPenInput(el) {
+    const mo = curMort(); if (!mo) return;
+    const v = parsePct(el.value); mortPenRate[mo.id] = v === null || Number.isNaN(v) ? null : v;
+    clearTimeout(mpT); mpT = setTimeout(() => { const box = document.getElementById('mortPen'); if (box) box.innerHTML = mortPenHtml(mo); }, 200);
   }
   function mortLumpForm() {
     const mo = curMort(); if (!mo) return;
-    const room = Mortgage.roomThisYear(mo, ymd().slice(0, 4));
+    const room = Mortgage.roomThisYear(mo, ymd());
     openForm({
       title: 'Log a lump-sum payment', saveLabel: 'Log it', undoLabel: 'Lump sum',
-      fields: [{ k: 'amount', label: 'Amount paid', type: 'money', req: true, hint: room ? `This year you can still prepay ${money(room.left)} without a penalty.` : '' }, { k: 'date', label: 'Date paid', type: 'date', req: true }],
+      fields: [{ k: 'amount', label: 'Amount paid', type: 'money', req: true, hint: room ? `This prepayment year you can still pay ${money(room.left)} without a penalty.` : mo.open ? 'Open mortgage: no limit.' : '' }, { k: 'date', label: 'Date paid', type: 'date', req: true }],
       values: { date: ymd() },
       onSave: (out) => {
         if (!(num(out.amount) > 0)) return 'amount|Enter an amount above $0.';
@@ -3751,8 +3820,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         mo.lumpSums.push({ id: uid('l'), date: out.date, amount: out.amount });
         mo.balance = r2(num(mo.balance) - num(out.amount));
         delete mortCalc[mo.id];
-        const r = Mortgage.roomThisYear(mo, out.date.slice(0, 4));
-        toast(r && r.used > r.limit ? `Logged. Note: that's over this year's limit by ${money(r.used - r.limit)}.` : `Logged ${money(out.amount)}. Balance now ${money(mo.balance)}`, { undo: true });
+        const r = Mortgage.roomThisYear(mo, out.date);
+        toast(r && r.used > r.limit ? `Logged. Note: that's over this prepayment year's limit (a penalty may apply) by ${money(r.used - r.limit)}.` : `Logged ${money(out.amount)}. Balance now ${money(mo.balance)}`, { undo: true });
       },
     });
   }
@@ -4920,7 +4989,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (i < list.length - 1) list[i + 1].focus(); else saveInlineDebt(true);
   });
   // Mortgage calculator: results update as you type (the rest of the page is left alone so the keyboard stays up).
-  ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.dataset && e.target.dataset.mc) mortCalcInput(e.target); }));
+  ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.dataset && e.target.dataset.mc) mortCalcInput(e.target); else if (e.target && e.target.dataset && e.target.dataset.pen) mortPenInput(e.target); }));
   document.addEventListener('input', (e) => {
     if (e.target.id === 'extraRange') { const b = document.getElementById('extraBox'); if (b) b.value = (+e.target.value).toFixed(2); extraPreview(+e.target.value); }
     else if (e.target.id === 'extraBox') { const v = parseMoney(e.target.value); if (has(v) && !Number.isNaN(v) && v >= 0) extraPreview(v); }

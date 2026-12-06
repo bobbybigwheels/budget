@@ -1,4 +1,4 @@
-MONEY PLANNER (version 1.21.0) — HOW TO PUT IT ONLINE AND INSTALL IT
+MONEY PLANNER (version 1.22.0) — HOW TO PUT IT ONLINE AND INSTALL IT
 ====================================================
 
 Money Planner is a web app. You put this folder online once (it's free),

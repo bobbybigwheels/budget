@@ -1,0 +1,38 @@
+MONEY PLANNER 1.22.0 - WHAT'S NEW (Canadian mortgage rules check, script 32)
+
+Before installing: Settings > Save a backup file. Your data carries over.
+A mortgage you added in 1.21.0 gets these defaults: fixed rate (or
+variable if you had picked monthly interest), closed, limit starts over
+every January 1. Nothing else changes.
+
+WHAT CHANGED (all on the Mortgage page; Edit to change settings)
+- Rate type (fixed / variable) and "how interest is figured" (twice a
+  year / monthly) are now separate. By law fixed rates are figured twice
+  a year; most variable rates monthly. Picking one sets the usual default.
+- Open mortgage switch: no prepayment limits and no penalty.
+- Term start date, and "The yearly limit starts over": every January 1
+  or on your mortgage anniversary. The lump-sum card shows the dates of
+  your current prepayment year and the room left.
+- New "Cost to break my mortgage" estimate: fixed = the higher of 3
+  months' interest and the interest rate differential (type the lender's
+  rate today for the time left); variable = 3 months' interest; after 5
+  years of a longer term, the Interest Act limits it to 3 months.
+- Variable rate whose payment no longer covers the interest: shows
+  "Trigger rate reached" and what happens next.
+- Renewal note: lenders must send the offer at least 21 days before; at
+  renewal you can pay down any amount or switch lenders without penalty.
+- Amortization over 30 years gets a "check this" note; hints explain
+  insured limits (25 years, 30 for first-time buyers and new builds) and
+  that the CMHC premium is already in your balance.
+
+CHECK YOUR WORK (on your iPhone, with your mortgage papers)
+1. Mortgage > Edit: set Rate type and "How interest is figured" to match
+   the papers ("compounded semi-annually" or "monthly"). Payment should
+   still match your statement.
+2. Set Term start date and when the yearly limit starts over (papers say
+   "calendar year" or "anniversary year"). Check the dates on the
+   Lump-sum card.
+3. Cost to break my mortgage: type your lender's current rate for the
+   years you have left and compare with any penalty quote you have.
+
+Estimates. Your lender's statement is the final word.
