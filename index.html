@@ -390,6 +390,26 @@ body:not(.sheet-open) .toast { bottom: calc(var(--nav-h) + 92px + env(safe-area-
 .res .amt .sub { display: block; font-weight: 500; font-size: .8rem; color: var(--muted); }
 .res-total { font-weight: 650; margin: 4px 0 10px; }
 
+/* ---------- Today (daily tracker) ---------- */
+.day-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.day-nav .close { flex: none; }
+.day-nav .close:disabled { opacity: .3; }
+.day-nav strong { text-align: center; }
+.pad-wrap { max-width: 420px; margin: 0 auto; }
+.pad-display { font-size: 2.1rem; border: 2px solid var(--line); border-radius: 14px; margin-bottom: 10px; padding: 4px 0 !important; font-weight: 800; text-align: center; padding: 6px 0 10px; letter-spacing: -.02em; }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pad button { min-height: 58px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 1.45rem; font-weight: 700; box-shadow: var(--shadow); touch-action: manipulation; }
+.pad button:active { background: var(--primary-soft); }
+.pad button svg { width: 26px; height: 26px; }
+.pad-label { width: 100%; min-height: 48px; margin-top: 10px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--text); font-size: 1rem; }
+.pad-label:focus { border-color: var(--primary); outline: none; }
+.pad-cats { flex-wrap: wrap; overflow: visible; }
+.run-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.run-tiles .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px; text-align: center; }
+.run-tiles .tile .k { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
+.run-tiles .tile .v { font-weight: 800; font-size: 1.1rem; }
+@media (min-width: 900px) { .today-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; } }
+
 /* ---------- Reduce motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -533,12 +553,13 @@ const Calc = (() => {
   }
 
   /* ---------- Month summary ---------- */
-  function summary(month, debts, goals, extra) {
+  // extraSpend: amounts tracked elsewhere (daily tracker) that count toward Spending actual.
+  function summary(month, debts, goals, extra, extraSpend = 0) {
     const s = (arr, k) => r2((arr || []).reduce((a, x) => a + num(x[k]), 0));
     const da = month.debtActual || {}, sa = month.saveActual || {};
     const income = { planned: s(month.income, 'planned'), actual: s(month.income, 'actual') };
     const bills = { planned: s(month.bills, 'planned'), actual: s(month.bills, 'actual') };
-    const spending = { planned: s(month.spending, 'planned'), actual: s(month.spending, 'actual') };
+    const spending = { planned: s(month.spending, 'planned'), actual: r2(s(month.spending, 'actual') + num(extraSpend)) };
     const debt = {
       planned: r2(s(debts, 'minimum') + num(extra)),
       actual: r2(debts.reduce((a, d) => a + num(da[d.id] && da[d.id].amount), 0) + num(month.extraActual)),
@@ -646,12 +667,33 @@ const Calc = (() => {
     return { state, pct: Math.round(ratio * 100), left, perDay };
   }
 
-  return { r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress };
+  /* ---------- Daily spend tracker ---------- */
+  // Dates are 'YYYY-MM-DD'.
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const dayKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const parseDay = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+  const addDays = (k, n) => { const d = parseDay(k); d.setDate(d.getDate() + n); return dayKey(d); };
+  // Monday to Sunday week containing day k.
+  const weekDays = (k) => { const d = parseDay(k); const back = (d.getDay() + 6) % 7; const mon = addDays(k, -back); return [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(mon, i)); };
+  const dayTotal = (daily, k) => r2(((daily || {})[k] || []).reduce((a, e) => a + num(e.amount), 0));
+  // Daily entries for month ym, split by spending category name (lower case). Unknown or blank categories go to other.
+  function dailyMonth(daily, ym, catNames = []) {
+    const nm = (x) => String(x ?? '').trim().toLowerCase();
+    const names = new Set(catNames.map(nm));
+    const byCat = {}; let other = 0, total = 0;
+    for (const [k, list] of Object.entries(daily || {})) {
+      if (k.slice(0, 7) !== ym || !Array.isArray(list)) continue;
+      for (const e of list) { const a = num(e.amount), c = nm(e.cat); total += a; if (c && names.has(c)) byCat[c] = r2((byCat[c] || 0) + a); else other += a; }
+    }
+    return { byCat, other: r2(other), total: r2(total) };
+  }
+
+  return { r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress, dayKey, parseDay, addDays, weekDays, dayTotal, dailyMonth };
 })();
 if (typeof module !== 'undefined') module.exports = Calc;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -689,11 +731,17 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     try { localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; } catch (e) { storageOK = false; }
   }
   S = load();
-  S.ui = S.ui || {};
-  S.ui.billSort = S.ui.billSort === 'mine' ? 'mine' : 'due';
-  S.ui.textSize = ['n', 'l', 'xl'].includes(S.ui.textSize) ? S.ui.textSize : 'n';
-  S.settings = S.settings || {};
-  if (![0.7, 0.8, 0.9].includes(S.settings.warnAt)) S.settings.warnAt = 0.8;
+  // Safe defaults for anything newer versions added. Runs after load, restore and erase, so older data always works.
+  function normalize() {
+    S.ui = S.ui || {};
+    S.ui.billSort = S.ui.billSort === 'mine' ? 'mine' : 'due';
+    S.ui.textSize = ['n', 'l', 'xl'].includes(S.ui.textSize) ? S.ui.textSize : 'n';
+    S.settings = S.settings || {};
+    if (![0.7, 0.8, 0.9].includes(S.settings.warnAt)) S.settings.warnAt = 0.8;
+    if (!S.daily || typeof S.daily !== 'object' || Array.isArray(S.daily)) S.daily = {};
+    if (typeof S.settings.dailyToSpending !== 'boolean') S.settings.dailyToSpending = true;
+  }
+  normalize();
   const SEARCH_DEFAULT = { q: '', type: 'all', range: 'all', from: null, to: null, bill: 'any', amt: 'any', amtVal: null };
   const sState = () => { const cur = S.ui.search && typeof S.ui.search === 'object' ? S.ui.search : {}; S.ui.search = { ...SEARCH_DEFAULT, ...cur }; return S.ui.search; };
   sState();
@@ -743,22 +791,24 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     top: '<path d="M5 4h14"/><path d="M12 20V9"/><path d="m7 13 5-5 5 5"/>',
     grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    today: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M14.6 9.2c-.4-.9-1.4-1.4-2.6-1.4-1.5 0-2.6.8-2.6 1.9 0 2.7 5.3 1.4 5.3 4.2 0 1.1-1.2 2-2.7 2-1.3 0-2.4-.6-2.8-1.6"/>',
+    back: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
     sort: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m13 16 4 4 4-4"/>',
   };
   const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
   /* ================= Navigation ================= */
   const VIEWS = [
-    ['overview', 'Overview', 'home'], ['income', 'Income', 'income'], ['bills', 'Bills', 'bills'],
+    ['overview', 'Overview', 'home'], ['today', 'Today', 'today'], ['income', 'Income', 'income'], ['bills', 'Bills', 'bills'],
     ['spending', 'Spending', 'spending'], ['debts', 'Debts', 'debts'], ['savings', 'Savings', 'savings'],
     ['calendar', 'Bill Calendar', 'calendar'], ['search', 'Search', 'search'], ['settings', 'Settings', 'settings'],
   ];
-  const BOTTOM = ['overview', 'bills', 'debts', 'savings'];
+  const BOTTOM = ['overview', 'today', 'bills', 'debts'];
   let view = (location.hash || '').slice(1);
   let reorderOn = null; // which list is in reorder mode (not saved)
   if (!VIEWS.some((v) => v[0] === view)) view = 'overview';
 
-  function go(v) { view = v; reorderOn = null; try { history.replaceState(null, '', '#' + v); } catch (e) {} closeSheet(); render(); window.scrollTo(0, 0); }
+  function go(v) { if (v !== view) { dayView = null; padVal = ''; padCat = ''; } view = v; reorderOn = null; try { history.replaceState(null, '', '#' + v); } catch (e) {} closeSheet(); render(); window.scrollTo(0, 0); }
 
   function renderNav() {
     const side = VIEWS.map(([k, l, i]) => `<button class="navbtn" data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></button>`).join('') + `<div class="version-tag">Version ${APP_VERSION}</div>`;
@@ -846,8 +896,15 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   // Days left in the viewed month (including today), or null if it isn't the current calendar month.
   const daysLeftIn = (ym) => (ym === todayYm() ? daysIn(ym) - new Date().getDate() + 1 : null);
   // What counts as spent in a category (later features add tracked amounts here).
-  const spentOf = (x) => num(x.actual);
-  const catState = (x, ym = S.current) => Calc.catProgress(x.planned, spentOf(x), S.settings.warnAt, daysLeftIn(ym));
+  // Daily tracker amounts for a month (empty when "Count daily spending toward Spending" is off).
+  function tracked(ym = S.current) {
+    if (!S.settings.dailyToSpending) return { byCat: {}, other: 0, total: 0 };
+    return Calc.dailyMonth(S.daily, ym, ((S.months[ym] || {}).spending || []).map((x) => x.name));
+  }
+  const trackedOf = (x, ym = S.current) => tracked(ym).byCat[String(x.name ?? '').trim().toLowerCase()] || 0;
+  const spentOf = (x, ym = S.current) => r2(num(x.actual) + trackedOf(x, ym));
+  const monthSummary = (ym = S.current) => Calc.summary(S.months[ym], S.debts, S.goals, S.settings.extraDebt, tracked(ym).total);
+  const catState = (x, ym = S.current) => Calc.catProgress(x.planned, spentOf(x, ym), S.settings.warnAt, daysLeftIn(ym));
   const STATE_LABEL = { ok: 'On track', warn: 'Close to limit', over: 'Over limit' };
   function catBar(x) {
     const c = catState(x);
@@ -889,9 +946,17 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       ${hot.map(({ x, c }) => `<div style="margin-top:10px"><div class="row between small"><span>${esc(x.name)}</span><span class="${c.state === 'over' ? 'bad-t' : 'warn-t'}" style="font-weight:700">${c.pct}% · ${c.state === 'over' ? `${money(-c.left)} over` : `${money(c.left)} left`}</span></div><div class="bar ${c.state}"><span style="width:${Math.min(100, c.pct)}%"></span></div></div>`).join('')}</div>`;
   }
 
+  function dailyCard() {
+    const d = Calc.dailyMonth(S.daily, S.current);
+    if (!d.total) return '';
+    const planned = r2(M().spending.reduce((a, x) => a + num(x.planned), 0));
+    return `<div class="card tap" data-act="go" data-v="today"><div class="row between"><strong>Daily tracker</strong><span class="num">${money(d.total)}</span></div>
+      <div class="muted small">${S.settings.dailyToSpending ? `Counted in Spending: ${money(monthSummary().spending.actual)} of ${money(planned)} planned` : 'Tracked this month (not counted in Spending)'}</div></div>`;
+  }
+
   function vOverview() {
     if (!M()) return head('Overview', ymLabel(S.current)) + needMonth();
-    const sm = Calc.summary(M(), S.debts, S.goals, S.settings.extraDebt);
+    const sm = monthSummary();
     const L = sm.left;
     const rows = [
       ['Total income', sm.income, 'income', true], ['Fixed bills', sm.bills, 'bills'], ['Variable spending', sm.spending, 'spending'],
@@ -933,6 +998,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <button class="btn" data-act="add" data-c="spending">${icon('spending')}+ Spending</button>
         <button class="btn" data-act="go" data-v="calendar">${icon('check')}Mark bill paid</button>
       </div>`}
+      <button class="btn block" data-act="quick-spend" style="margin-bottom:12px">${icon('today')} + Quick spend</button>
       <div class="grid-2">
         <div>
           <div class="card">
@@ -966,6 +1032,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
             ${S.goals.length ? S.goals.map((g) => { const p = num(g.target) ? Math.min(100, (num(g.saved) / num(g.target)) * 100) : 0; return `<div style="margin-top:12px"><div class="row between small"><span>${esc(g.name)}</span><span class="muted">${money(g.saved)} of ${money(g.target)}</span></div><div class="bar blue"><span style="width:${p}%"></span></div></div>`; }).join('') : '<div class="muted small" style="margin-top:6px">No goals yet.</div>'}
           </div>
           ${catWatchCard()}
+          ${dailyCard()}
         </div>
       </div>
       <button class="btn block" data-act="next-month" style="margin-top:6px">${icon('calendar')} Go to next month (${ymLabel(Calc.addMonths(S.current, 1))})</button>`;
@@ -974,32 +1041,40 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function moneyListView(coll, title, sub, nameLabel, addLabel, emptyText, isIncome) {
     if (!M()) return head(title, ymLabel(S.current)) + needMonth();
     const list = M()[coll];
-    const tp = r2(list.reduce((a, x) => a + num(x.planned), 0)), ta = r2(list.reduce((a, x) => a + num(x.actual), 0));
+    const tp = r2(list.reduce((a, x) => a + num(x.planned), 0));
+    const trkAll = coll === 'spending' ? tracked() : { total: 0, other: 0 };
+    const ta = r2(list.reduce((a, x) => a + num(x.actual), 0) + trkAll.total);
     const cards = orderedCards(coll, list, (x, acts) => {
-      const diff = has(x.actual) ? r2(num(x.actual) - num(x.planned)) : null;
+      const act = coll === 'spending' && trackedOf(x) ? spentOf(x) : x.actual;
+      const diff = has(act) ? r2(num(act) - num(x.planned)) : null;
       let chip = '';
       if (coll === 'spending' && diff !== null) chip = diff > 0 ? `<span class="chip bad">${money(diff)} over</span>` : diff === 0 ? `<span class="chip good">On plan</span>` : `<span class="chip good">${money(-diff)} under</span>`;
       if (isIncome && diff !== null) chip = diff >= 0 ? `<span class="chip good">Received</span>` : `<span class="chip warn">${money(-diff)} short</span>`;
       if (coll === 'spending' && x.recurring && x.recurring.on) chip += `<span class="chip blue">Repeats monthly${has(x.recurring.day) ? ` · ${ordinal(x.recurring.day)}` : ''}</span>`;
-      return `<div class="card"><div class="item"><div class="main"><div class="title">${esc(x.name)}</div><div class="meta">Planned ${money(x.planned)}</div>${chip ? `<div class="badges">${chip}</div>` : ''}</div>
-        <div class="amt num ${varianceClass(x.planned, x.actual, isIncome)}">${has(x.actual) ? money(x.actual) : '—'}<span class="sub">actual</span></div></div>${coll === 'spending' ? catBar(x) : ''}${acts}</div>`;
+      const trk = coll === 'spending' ? trackedOf(x) : 0;
+      const shown = trk ? spentOf(x) : x.actual;
+      return `<div class="card"><div class="item"><div class="main"><div class="title">${esc(x.name)}</div><div class="meta">Planned ${money(x.planned)}${trk ? ` · Typed ${money(x.actual, { blank: '$0.00' })} + Tracked ${money(trk)}` : ''}</div>${chip ? `<div class="badges">${chip}</div>` : ''}</div>
+        <div class="amt num ${varianceClass(x.planned, shown, isIncome)}">${has(shown) ? money(shown) : '—'}<span class="sub">${trk ? 'spent' : 'actual'}</span></div></div>${coll === 'spending' ? catBar(x) : ''}${acts}</div>`;
     });
     let catSum = '';
     if (coll === 'spending') {
       const rec = list.filter((x) => x.recurring && x.recurring.on);
       if (rec.length) catSum += `<button class="btn block" data-act="recurring-list" style="margin-bottom:12px;justify-content:space-between"><span>Recurring: <b class="num">${money(r2(rec.reduce((a, x) => a + num(has(x.recurring.amount) ? x.recurring.amount : x.planned), 0)))}</b> a month</span><span class="muted small">${rec.length} item${rec.length > 1 ? 's' : ''} ›</span></button>`;
     }
+    if (coll === 'spending') catSum = `<button class="btn block" data-act="quick-spend" style="margin-bottom:12px">${icon('today')} + Quick spend</button>` + catSum;
     if (coll === 'spending' && list.length) {
       const st = list.map((x) => catState(x).state);
       const nw = st.filter((x) => x === 'warn').length, no = st.filter((x) => x === 'over').length;
-      const spent = r2(list.reduce((a, x) => a + spentOf(x), 0));
+      const spent = r2(list.reduce((a, x) => a + spentOf(x), 0) + trkAll.other);
       const c = Calc.catProgress(tp, spent, S.settings.warnAt, daysLeftIn(S.current));
       const parts = [nw ? `${nw} categor${nw > 1 ? 'ies' : 'y'} close to the limit` : '', no ? `${no} over` : ''].filter(Boolean);
       catSum += `<div class="card"><div class="row between"><strong>Spent so far</strong><span class="num"><b>${money(spent)}</b> <span class="muted">of ${money(tp)}</span></span></div>
         ${c.state === 'none' ? '' : `<div class="bar ${c.state}" role="img" aria-label="${c.pct}% of planned spending used"><span style="width:${Math.min(100, Math.max(0, c.pct))}%"></span></div><div class="catline"><span class="pctl">${c.pct}% used</span><span>${c.left >= 0 ? `${money(c.left)} left` : `<b class="bad-t">${money(-c.left)} over</b>`}${c.perDay ? ` · ${money(c.perDay)}/day` : ''}</span></div>`}
         <div class="small ${no ? 'bad-t' : nw ? 'warn-t' : 'good-t'}" style="margin-top:6px;font-weight:650">${parts.length ? parts.join(', ') : 'All categories on track'}</div></div>`;
     }
-    return head(title, sub, reorderBtn(coll, list.length)) + reorderNote(coll) + addBtn(coll, addLabel) + catSum + (list.length ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta, isIncome) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div></div>` + cards : empty(coll === 'income' ? 'income' : 'spending', emptyText));
+    const everyday = coll === 'spending' && trkAll.other ? `<div class="card tap" data-act="go" data-v="today"><div class="item"><div class="main"><div class="title">Everyday (daily tracker)</div><div class="meta">Daily entries with no category</div></div><div class="amt num">${money(trkAll.other)}<span class="sub">tracked</span></div></div></div>` : '';
+    const trkNote = coll === 'spending' && S.settings.dailyToSpending ? `<p class="muted small">Amounts from the <b>Today</b> tracker are added on top of what you type: "Tracked" shows them on each category, and entries with no category show as "Everyday". Nothing you typed is changed. You can turn this off in Settings.</p>` : '';
+    return head(title, sub, reorderBtn(coll, list.length)) + reorderNote(coll) + addBtn(coll, addLabel) + catSum + (list.length || everyday ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta, isIncome) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div></div>` + cards + everyday + trkNote : empty(coll === 'income' ? 'income' : 'spending', emptyText));
   }
 
   function vBills() {
@@ -1139,6 +1214,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <div class="setting stack"><div class="grow"><div class="k">Warn me when a category reaches</div><div class="v">Spending bars turn yellow at this point, and red when over the limit</div></div>
           <div class="seg" role="group" aria-label="Warning level">${[0.7, 0.8, 0.9].map((w) => `<button data-act="warnat" data-w="${w}" aria-pressed="${S.settings.warnAt === w}">${w * 100}%</button>`).join('')}</div></div>
       </div></div>
+      <h2>Daily tracker</h2>
+      <div class="settings-list"><div class="card">
+        <div class="setting"><div class="grow"><div class="k">Count daily spending toward Spending</div><div class="v">Entries with a category add to that category; others show as "Everyday". What you type on Spending isn't changed.</div></div>
+          <span class="switch"><input type="checkbox" data-act="daily-toggle" aria-label="Count daily spending toward Spending" ${S.settings.dailyToSpending ? 'checked' : ''}><span></span></span></div>
+      </div></div>
       <h2>Display</h2>
       <div class="settings-list"><div class="card">
         <div class="setting stack"><div class="grow"><div class="k">Appearance</div><div class="v">Light, dark, or match your device</div></div>
@@ -1180,6 +1260,101 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       </div>
       <div class="notice info">${icon('info')}<div>This is a planning tool, not financial advice. Never enter account numbers or passwords.</div></div>
       <p class="muted small" style="text-align:center">Money Planner · version ${APP_VERSION}</p>`;
+  }
+
+  /* ---------- Today: daily spend tracker ---------- */
+  const todayKey = () => Calc.dayKey(new Date());
+  let dayView = null; // day shown on the Today page (null = today)
+  let padVal = '', padCat = '';
+  const dayLabel = (k) => { const d = Calc.parseDay(k); const t = todayKey(); const rel = k === t ? 'Today' : k === Calc.addDays(t, -1) ? 'Yesterday' : d.toLocaleDateString('en-CA', { weekday: 'long' }); return `${rel}, ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`; };
+  const padShown = () => (padVal ? '$' + padVal : '$0');
+  function padHtml(k) {
+    const m = S.months[k.slice(0, 7)];
+    const cats = ((m && m.spending) || []).filter((x) => has(x.name));
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'];
+    return `<div class="pad-wrap"><div class="pad-display num" data-pad-display aria-live="polite">${padShown()}</div>
+      <div class="pad">${keys.map((x) => `<button type="button" data-act="pad" data-k="${x}" aria-label="${x === 'del' ? 'Backspace' : x === '.' ? 'Decimal point' : x}">${x === 'del' ? icon('back') : x}</button>`).join('')}</div>
+      <input type="text" class="pad-label" data-pad-label placeholder="What was it? (optional)" autocomplete="off" aria-label="Label (optional)">
+      ${cats.length ? `<div class="frow pad-cats" role="group" aria-label="Category (optional)">${cats.map((x) => `<button type="button" class="fchip" data-act="padcat" data-cat="${esc(x.name)}" aria-pressed="${padCat === x.name}">${esc(x.name)}</button>`).join('')}</div>` : `<p class="muted small">Add spending categories for ${ymLabel(k.slice(0, 7))} to sort entries by category.</p>`}
+      <button type="button" class="btn primary big block" data-act="pad-add" data-day="${k}" style="margin-top:10px">${icon('plus')} Add to ${k === todayKey() ? 'today' : dayLabel(k)}</button></div>`;
+  }
+  const padRoot = () => (sheetOpen && sheetOpen.querySelector('.pad-wrap')) || document.querySelector('#view .pad-wrap');
+  function padPress(k) {
+    if (k === 'del') padVal = padVal.slice(0, -1);
+    else if (k === '.') { if (!padVal.includes('.')) padVal = (padVal || '0') + '.'; }
+    else if (/^\d$/.test(k)) {
+      const [i, d] = padVal.split('.');
+      if (d !== undefined && d.length >= 2) return;
+      if (d === undefined && i.length >= 6) return;
+      padVal = padVal === '0' ? k : padVal + k;
+    }
+    const r = padRoot(); const el = r && r.querySelector('[data-pad-display]'); if (el) el.textContent = padShown();
+  }
+  function padAdd(k) {
+    const amt = r2(+padVal || 0);
+    if (!(amt > 0)) { toast('Tap the numbers to enter an amount'); return; }
+    const r = padRoot(); const label = r ? (r.querySelector('[data-pad-label]').value || '').trim() : '';
+    const inSheet = !!(sheetOpen && sheetOpen.querySelector('.pad-wrap'));
+    withUndo('Quick spend', () => { (S.daily[k] = S.daily[k] || []).push({ id: uid('e'), amount: amt, label: label || null, cat: padCat || null, t: Date.now() }); });
+    padVal = ''; padCat = '';
+    save(); if (inSheet) closeSheet(); render();
+    toast(`${money(amt)} added${k === todayKey() ? '' : ` to ${dayLabel(k)}`}`, { undo: true });
+  }
+  function quickSpendSheet() { padVal = ''; padCat = ''; openSheet(`${sheetHead('Quick spend')}${padHtml(todayKey())}<p class="muted small" style="margin-bottom:0">Adds to today on the <b>Today</b> page.</p>`); }
+
+  function vToday() {
+    const t = todayKey(); const k = dayView || t;
+    const list = S.daily[k] || [];
+    const tot = Calc.dayTotal(S.daily, k);
+    const week = r2(Calc.weekDays(k).reduce((a, d) => a + Calc.dayTotal(S.daily, d), 0));
+    const ym = k.slice(0, 7), m = S.months[ym];
+    const monthDaily = Calc.dailyMonth(S.daily, ym).total;
+    const planned = m ? r2(m.spending.reduce((a, x) => a + num(x.planned), 0)) : 0;
+    const spentAll = m && S.settings.dailyToSpending ? r2(m.spending.reduce((a, x) => a + num(x.actual), 0) + monthDaily) : monthDaily;
+    const c = Calc.catProgress(planned, spentAll, S.settings.warnAt, daysLeftIn(ym));
+    const sorted = [...list].sort((a, b) => num(b.t) - num(a.t));
+    return head('Today', 'A quick running total of what you spend each day') + `
+      <div class="today-grid"><div>
+      <div class="card"><div class="day-nav"><button class="close" data-act="day" data-d="-1" aria-label="Previous day">${icon('left')}</button><strong>${dayLabel(k)}</strong><button class="close" data-act="day" data-d="1" aria-label="Next day" ${k >= t ? 'disabled' : ''}>${icon('right')}</button></div>
+        <div class="hero" style="padding:0 0 12px;text-align:center"><div class="label">Spent ${k === t ? 'today' : 'this day'}</div><div class="big num">${money(tot)}</div></div>
+        ${padHtml(k)}</div>
+      </div><div>
+      <div class="run-tiles"><div class="tile"><div class="k">${k === t ? 'Today' : 'This day'}</div><div class="v num">${money(tot)}</div></div><div class="tile"><div class="k">This week</div><div class="v num">${money(week)}</div></div><div class="tile"><div class="k">${MONTHS[+ym.slice(5) - 1].slice(0, 3)} so far</div><div class="v num">${money(monthDaily)}</div></div></div>
+      ${m && planned > 0 ? `<div class="card tap" data-act="go" data-v="spending"><div class="row between"><strong>Spending this month</strong><span class="num"><b>${money(spentAll)}</b> <span class="muted">of ${money(planned)}</span></span></div>
+        <div class="bar ${c.state}" role="img" aria-label="${c.pct}% of planned spending used"><span style="width:${Math.min(100, Math.max(0, c.pct))}%"></span></div>
+        <div class="catline"><span class="pctl">${c.pct}% used</span><span>${c.left >= 0 ? `${money(c.left)} left` : `<b class="bad-t">${money(-c.left)} over</b>`}${c.perDay ? ` · ${money(c.perDay)} a day for the rest of the month` : ''}</span></div>
+        <div class="muted small" style="margin-top:4px">${S.settings.dailyToSpending ? 'Includes what you typed on the Spending page plus daily entries.' : 'Daily entries only (counting toward Spending is off in Settings).'}</div></div>` : ''}
+      <div class="card"><div class="row between wrap"><strong>Entries</strong><div class="row" style="gap:6px">${list.length ? `<button class="icon-btn" data-act="day-undo-last" data-day="${k}">${icon('back')} Undo last</button>` : ''}<button class="icon-btn" data-act="day-set" data-day="${k}">${icon('edit')} Set total</button></div></div>
+        ${sorted.length ? `<div class="paylist">${sorted.map((e) => `<div class="item"><div class="main"><div class="title">${esc(e.label) || '<span class="muted">No label</span>'}</div><div class="meta">${e.t ? new Date(e.t).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }) : ''}${e.cat ? ` · <span class="chip">${esc(e.cat)}</span>` : ''}</div></div><div class="amt num">${money(e.amount)}</div>
+          <button class="icon-btn" data-act="entry-edit" data-day="${k}" data-id="${esc(e.id)}" aria-label="Edit entry">${icon('edit')}</button><button class="icon-btn del" data-act="entry-del" data-day="${k}" data-id="${esc(e.id)}" aria-label="Delete entry">${icon('trash')}</button></div>`).join('')}</div>` : `<p class="muted small" style="margin-bottom:0">Nothing added ${k === t ? 'today' : 'this day'} yet.</p>`}</div>
+      </div></div>`;
+  }
+  function entryEdit(k, id) {
+    const e = (S.daily[k] || []).find((x) => x.id === id); if (!e) return;
+    const m = S.months[k.slice(0, 7)];
+    const cats = ((m && m.spending) || []).filter((x) => has(x.name)).map((x) => [x.name, esc(x.name)]);
+    if (e.cat && !cats.some((c) => c[0] === e.cat)) cats.push([e.cat, esc(e.cat)]);
+    openForm({ title: 'Edit entry', undoLabel: 'Edit entry',
+      fields: [{ k: 'amount', label: 'Amount', type: 'money', req: true }, { k: 'label', label: 'Label (optional)', type: 'text' }, { k: 'cat', label: 'Category', type: 'select', options: [['', 'No category (Everyday)'], ...cats] }],
+      values: { amount: e.amount, label: e.label || '', cat: e.cat || '' },
+      onSave: (o) => { if (!(o.amount > 0)) return 'amount|Enter an amount above $0.'; e.amount = o.amount; e.label = o.label || null; e.cat = o.cat || null; toast('Entry saved', { undo: true }); },
+      onDelete: () => entryDel(k, id) });
+  }
+  function entryDel(k, id) {
+    withUndo('Delete entry', () => { const l = S.daily[k] || []; const i = l.findIndex((x) => x.id === id); if (i < 0) return false; l.splice(i, 1); if (!l.length) delete S.daily[k]; });
+    closeSheet(); save(); render(); toast('Entry deleted', { undo: true });
+  }
+  function daySetTotal(k) {
+    openForm({ title: `Set total for ${dayLabel(k)}`, saveLabel: 'Next',
+      fields: [{ k: 'amount', label: 'Total spent this day', type: 'money', req: true, hint: 'This replaces all of this day\'s entries with one entry.' }],
+      values: { amount: Calc.dayTotal(S.daily, k) },
+      onSave: (o) => {
+        setTimeout(() => confirmBox('Replace entries?', `Replace ${(S.daily[k] || []).length} entr${(S.daily[k] || []).length === 1 ? 'y' : 'ies'} with one total of <b>${money(o.amount)}</b>? You can undo this right after.`, 'Replace', () => {
+          withUndo('Set total', () => { if (o.amount > 0) S.daily[k] = [{ id: uid('e'), amount: o.amount, label: 'Day total', cat: null, t: Date.now() }]; else delete S.daily[k]; });
+          save(); render(); toast('Day total set', { undo: true });
+        }, false), 0);
+        return false;
+      } });
   }
 
   /* ---------- Search page ---------- */
@@ -1245,7 +1420,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       income: () => moneyListView('income', 'Income', 'Money coming in this month', 'Income source', 'Add income', 'No income yet. Tap <b>+ Add income</b> to start.', true),
       bills: vBills,
       spending: () => moneyListView('spending', 'Spending', 'Everyday spending that changes month to month', 'Category', 'Add a spending category', 'No spending categories yet. Tap <b>+ Add a spending category</b>, for example Groceries or Eating out.'),
-      debts: vDebts, savings: vSavings, calendar: vCalendar, search: vSearch, settings: vSettings,
+      today: vToday, debts: vDebts, savings: vSavings, calendar: vCalendar, search: vSearch, settings: vSettings,
     }[view];
     applyTheme();
     document.getElementById('view').innerHTML = v();
@@ -1537,12 +1712,12 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
 
   function showMore() {
-    openSheet(`${sheetHead('More')}<div class="more-grid">${['income', 'spending', 'calendar', 'search', 'settings'].map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}</div>`);
+    openSheet(`${sheetHead('More')}<div class="more-grid">${['savings', 'income', 'spending', 'calendar', 'search', 'settings'].map((k) => { const [, l, i] = VIEWS.find((v) => v[0] === k); return `<button class="btn" data-act="go" data-v="${k}">${icon(i)}${l}</button>`; }).join('')}</div>`);
   }
 
   /* ---------- Quick add (round + button) ---------- */
   const QA = [['spending', 'Spending', 'spending'], ['bills', 'Bill', 'bills'], ['income', 'Income', 'income'], ['debtpay', 'Debt payment', 'debts'], ['savedep', 'Savings deposit', 'savings']];
-  const QA_FIRST = { spending: 'spending', bills: 'bills', calendar: 'bills', income: 'income', debts: 'debtpay', savings: 'savedep' };
+  const QA_FIRST = { today: 'spending', spending: 'spending', bills: 'bills', calendar: 'bills', income: 'income', debts: 'debtpay', savings: 'savedep' };
   function showQuickAdd() {
     const first = QA_FIRST[view] || 'spending';
     const list = [...QA.filter((q) => q[0] === first), ...QA.filter((q) => q[0] !== first)];
@@ -1623,7 +1798,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         const d = JSON.parse(rd.result);
         if (!d || typeof d.months !== 'object' || !Array.isArray(d.debts) || !Array.isArray(d.goals) || !d.settings) throw new Error('bad');
         confirmBox('Restore backup?', 'This replaces everything in the app with the backup file.', 'Restore', () => {
-          withUndo('Restore', () => { const ui = S.ui; S = d; S.ui = ui; S.nextId = S.nextId || 1000; if (!S.months[S.current]) S.current = Object.keys(S.months).sort().pop() || todayYm(); });
+          withUndo('Restore', () => { const ui = S.ui; S = d; S.ui = ui; S.nextId = S.nextId || 1000; if (!S.months[S.current]) S.current = Object.keys(S.months).sort().pop() || todayYm(); normalize(); });
           save(); render(); toast('Backup restored', { undo: true });
         }, false);
       } catch (e) { toast("That file isn't a Money Planner backup."); }
@@ -1637,12 +1812,16 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const m = M();
     add(`Money Planner — ${ymLabel(S.current)}`); add('');
     if (m) {
-      const sm = Calc.summary(m, S.debts, S.goals, S.settings.extraDebt);
+      const sm = monthSummary();
       add('OVERVIEW', 'Planned', 'Actual');
       [['Total income', sm.income], ['Fixed bills', sm.bills], ['Variable spending', sm.spending], ['Debt payments', sm.debt], ['Savings', sm.savings], ['Left over', sm.left]].forEach(([l, v]) => add(l, n(v.planned), n(v.actual)));
       add(''); add('INCOME', 'Planned', 'Actual'); m.income.forEach((x) => add(x.name, n(x.planned), n(x.actual)));
       add(''); add('BILLS', 'Due day', 'Planned', 'Actual', 'Paid?'); m.bills.forEach((x) => add(x.name, x.due ?? '', n(x.planned), n(x.actual), x.paid ? 'Yes' : 'No'));
-      add(''); add('SPENDING', 'Planned', 'Actual'); m.spending.forEach((x) => add(x.name, n(x.planned), n(x.actual)));
+      const tk = tracked();
+      add(''); add('SPENDING', 'Planned', 'Actual (typed)', 'Tracked (daily)', 'Total spent'); m.spending.forEach((x) => add(x.name, n(x.planned), n(x.actual), n(trackedOf(x)), n(spentOf(x))));
+      if (tk.other) add('Everyday (daily tracker)', '', '', n(tk.other), n(tk.other));
+      const dk = Object.keys(S.daily).filter((k) => k.slice(0, 7) === S.current).sort();
+      if (dk.length) { add(''); add('DAILY TRACKER', 'Date', 'Amount', 'Category', 'Label'); dk.forEach((k) => S.daily[k].forEach((e) => add('', k, n(e.amount), e.cat || '', e.label || ''))); }
     }
     add(''); add('DEBTS', 'Balance', 'APR %', 'Minimum', 'Due day', 'Paid this month', 'Actual paid');
     S.debts.forEach((d) => { const a = (m && m.debtActual && m.debtActual[d.id]) || {}; add(d.name, n(d.balance), has(d.apr) ? +(d.apr * 100).toFixed(4) : '', n(d.minimum), d.due ?? '', a.paid ? 'Yes' : 'No', n(a.amount)); });
@@ -1689,6 +1868,16 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'move': moveAndSave(t.dataset.c, t.dataset.id, t.dataset.dir); break;
       case 'schedule': showSchedule(); break;
       case 'recurring-list': showRecurring(); break;
+      case 'pad': padPress(t.dataset.k); break;
+      case 'padcat': { padCat = padCat === t.dataset.cat ? '' : t.dataset.cat; const r = padRoot(); if (r) r.querySelectorAll('[data-act=padcat]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === padCat))); break; }
+      case 'pad-add': padAdd(t.dataset.day); break;
+      case 'quick-spend': quickSpendSheet(); break;
+      case 'day': { const k = Calc.addDays(dayView || todayKey(), +t.dataset.d); dayView = k >= todayKey() ? null : k; padVal = ''; padCat = ''; render(); break; }
+      case 'day-undo-last': { const k = t.dataset.day; const l = S.daily[k] || []; if (!l.length) break; const last = l.reduce((a, b) => (num(b.t) >= num(a.t) ? b : a)); entryDel(k, last.id); break; }
+      case 'day-set': daySetTotal(t.dataset.day); break;
+      case 'entry-edit': entryEdit(t.dataset.day, t.dataset.id); break;
+      case 'entry-del': confirmBox('Delete entry?', 'Delete this entry? You can undo this right after.', 'Delete', () => entryDel(t.dataset.day, t.dataset.id)); break;
+      case 'daily-toggle': S.settings.dailyToSpending = !S.settings.dailyToSpending; save(); render(); break;
       case 'calmode': S.ui.calMode = t.dataset.m; save(); render(); break;
       case 'calday': S.ui.calDay = +t.dataset.d === S.ui.calDay ? null : +t.dataset.d; render(); break;
       case 'hide-welcome': S.ui.hideWelcome = true; save(); render(); break;
@@ -1721,12 +1910,18 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'import-json': { const f = document.getElementById('importFile'); f.value = ''; f.onchange = () => f.files[0] && importJson(f.files[0]); f.click(); break; }
       case 'export-csv': exportCsv(); break;
       case 'reset': confirmBox('Erase all data?', 'This deletes every month, debt and goal on this device. You can undo this right after, but save a backup first if you might want it back later.', 'Erase everything', () => {
-          withUndo('Erase all', () => { const ui = S.ui; ui.hideWelcome = false; S = seedState(); S.ui = ui; }); save(); go('overview'); toast('All data erased', { undo: true }); });
+          withUndo('Erase all', () => { const ui = S.ui; ui.hideWelcome = false; S = seedState(); S.ui = ui; normalize(); }); save(); go('overview'); toast('All data erased', { undo: true }); });
         break;
     }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeSheet();
+    // Typing numbers on a keyboard works the pad too (Today page or Quick spend), unless typing in a field.
+    if (padRoot() && !(e.target.closest && e.target.closest('input, select, textarea')) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (/^[0-9.]$/.test(e.key)) { padPress(e.key); e.preventDefault(); return; }
+      if (e.key === 'Backspace') { padPress('del'); e.preventDefault(); return; }
+      if (e.key === 'Enter') { const b = padRoot().querySelector('[data-act=pad-add]'); if (b) { padAdd(b.dataset.day); e.preventDefault(); } return; }
+    }
     // Ctrl+Z / Cmd+Z undoes the last change, except while typing in a field.
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') {
       if (e.target.closest && e.target.closest('input, select, textarea, [contenteditable]')) return;
