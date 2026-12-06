@@ -774,8 +774,59 @@ function benchCompare(amount, b) {
 }
 if (typeof module !== 'undefined') module.exports = { guessBillType, benchCompare, ALBERTA_BENCHMARKS };
 
+/* ---------- Calendar file (.ics, RFC 5545) ----------
+   Made on the device; nothing is sent anywhere.
+   Later (not built): a calendar *subscription* that updates itself would need this file hosted at a web address,
+   which means budget data leaving the device. Left for a future change. */
+const Ics = (() => {
+  const escText = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  // Folds a line at 75 octets (UTF-8 bytes), continuation lines start with one space.
+  function fold(line) {
+    const enc = new TextEncoder(); const out = []; let cur = '', bytes = 0, limit = 75;
+    for (const ch of line) {
+      const b = enc.encode(ch).length;
+      if (bytes + b > limit) { out.push(cur); cur = ' '; bytes = 1; limit = 75; }
+      cur += ch; bytes += b;
+    }
+    out.push(cur); return out.join('\r\n');
+  }
+  const ymd = (d) => d.replace(/-/g, '');
+  const stamp = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  // Monthly repeat rule for a due day. 29 and 30 use BYSETPOS so short months fall back to their last day.
+  function monthlyRule(day) {
+    if (day >= 31) return 'FREQ=MONTHLY;BYMONTHDAY=-1';
+    if (day === 30) return 'FREQ=MONTHLY;BYMONTHDAY=28,29,30;BYSETPOS=-1';
+    if (day === 29) return 'FREQ=MONTHLY;BYMONTHDAY=28,29;BYSETPOS=-1';
+    return `FREQ=MONTHLY;BYMONTHDAY=${day}`;
+  }
+  // Reminder at 9 a.m., n days before (n = 0: on the day).
+  const trigger = (n) => (n <= 0 ? 'PT9H' : `-P${n - 1}DT15H`);
+  // events: [{ uid, date: 'YYYY-MM-DD', summary, description, rrule }]; opts: { remindDays, remindOnDay, now }
+  function build(events, opts = {}) {
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Money Planner//Bills//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Money Planner bills'];
+    const st = stamp(opts.now || new Date());
+    for (const e of events) {
+      const end = new Date(+e.date.slice(0, 4), +e.date.slice(5, 7) - 1, +e.date.slice(8, 10) + 1);
+      const endS = `${end.getFullYear()}${String(end.getMonth() + 1).padStart(2, '0')}${String(end.getDate()).padStart(2, '0')}`;
+      L.push('BEGIN:VEVENT', `UID:${e.uid}`, `DTSTAMP:${st}`, `DTSTART;VALUE=DATE:${ymd(e.date)}`, `DTEND;VALUE=DATE:${endS}`, `SUMMARY:${escText(e.summary)}`);
+      if (e.description) L.push(`DESCRIPTION:${escText(e.description)}`);
+      if (e.rrule) L.push(`RRULE:${e.rrule}`);
+      L.push('TRANSP:TRANSPARENT');
+      const alarms = [];
+      if (opts.remindDays > 0) alarms.push(opts.remindDays);
+      if (opts.remindOnDay || !(opts.remindDays > 0)) alarms.push(0);
+      for (const n of alarms) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escText(e.summary)}`, `TRIGGER:${trigger(n)}`, 'END:VALARM');
+      L.push('END:VEVENT');
+    }
+    L.push('END:VCALENDAR');
+    return L.map(fold).join('\r\n') + '\r\n';
+  }
+  return { build, monthlyRule, escText, fold };
+})();
+if (typeof module !== 'undefined') module.exports = Ics;
+
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.9.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -824,6 +875,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (typeof S.settings.dailyToSpending !== 'boolean') S.settings.dailyToSpending = true;
     if (!Array.isArray(S.irregular)) S.irregular = [];
     if (typeof S.settings.irregInBudget !== 'boolean') S.settings.irregInBudget = true;
+    if (!(Number.isInteger(S.settings.remindDays) && S.settings.remindDays >= 0 && S.settings.remindDays <= 7)) S.settings.remindDays = 3;
+    S.settings.remindOnDay = !!S.settings.remindOnDay; S.settings.icsPaydays = !!S.settings.icsPaydays;
   }
   normalize();
   const SEARCH_DEFAULT = { q: '', type: 'all', range: 'all', from: null, to: null, bill: 'any', amt: 'any', amtVal: null };
@@ -877,6 +930,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
     today: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M14.6 9.2c-.4-.9-1.4-1.4-2.6-1.4-1.5 0-2.6.8-2.6 1.9 0 2.7 5.3 1.4 5.3 4.2 0 1.1-1.2 2-2.7 2-1.3 0-2.4-.6-2.8-1.6"/>',
     back: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    calplus: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
     sort: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m13 16 4 4 4-4"/>',
   };
   const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -1216,6 +1270,76 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (!deb && !cre) return '';
     return `<div class="row between small" style="margin-top:6px"><span class="label">Paid with</span><span class="num">${money(deb)} by debit, ${money(cre)} by credit</span></div>`;
   }
+  /* ---------- Send bills to calendar ---------- */
+  // Events for the bills in the viewed month (one id = one bill), plus yearly costs and optional paydays.
+  function icsEvents(onlyId) {
+    const m = M(); const ym = S.current; const dim = daysIn(ym);
+    const ev = [], skipped = [];
+    const at = (d) => `${ym}-${String(Math.min(d, dim)).padStart(2, '0')}`;
+    for (const b of (m ? m.bills : [])) {
+      if (onlyId && b.id !== onlyId) continue;
+      if (b.irregId) continue;
+      if (!has(b.due)) { skipped.push(b.name); continue; }
+      ev.push({ uid: `${b.id}@money-planner`, date: at(num(b.due)), summary: `Bill: ${b.name} (${money(b.planned)})`, description: `Planned amount: ${money(b.planned)}\nFrom Money Planner`, rrule: Ics.monthlyRule(num(b.due)), label: b.name, when: `Every month on the ${ordinal(b.due)}` });
+    }
+    if (!onlyId || onlyId.startsWith('irr:')) for (const it of S.irregular) {
+      if (onlyId && onlyId !== 'irr:' + it.id) continue;
+      if (!it.nextDue) continue;
+      ev.push({ uid: `${it.id}@money-planner`, date: it.nextDue, summary: `Bill: ${it.name} (${money(it.amount)})`, description: `${EVERY(it.every)}. Set aside so far: ${money(it.set, { blank: '$0.00' })}\nFrom Money Planner`, rrule: `FREQ=MONTHLY;INTERVAL=${num(it.every) || 12}`, label: it.name, when: `${EVERY(it.every)}, next ${dateLabel(it.nextDue)}` });
+    }
+    if (!onlyId && S.settings.icsPaydays) for (const [k, d] of [['payday1', S.settings.payday1], ['payday2', S.settings.payday2]]) {
+      if (!has(d)) continue;
+      ev.push({ uid: `${k}@money-planner`, date: at(num(d)), summary: 'Payday', description: 'From Money Planner', rrule: Ics.monthlyRule(num(d)), label: 'Payday', when: `Every month on the ${ordinal(d)}` });
+    }
+    // calItems debt minimums too
+    if (!onlyId) for (const d of S.debts.filter((x) => has(x.name) && has(x.due))) ev.push({ uid: `${d.id}@money-planner`, date: at(num(d.due)), summary: `Bill: ${d.name} minimum (${money(d.minimum)})`, description: `Minimum payment: ${money(d.minimum)}\nFrom Money Planner`, rrule: Ics.monthlyRule(num(d.due)), label: `${d.name} (min payment)`, when: `Every month on the ${ordinal(d.due)}` });
+    return { ev, skipped };
+  }
+  async function saveIcs(name, text) {
+    const file = typeof File === 'function' ? new File([text], name, { type: 'text/calendar' }) : null;
+    const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    // In the iPhone home-screen app a plain download can do nothing, so use the share sheet there when it's available.
+    if (standalone && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Bill reminders' }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    if (download(name, text, 'text/calendar') === 'blocked') return;
+    toast('Calendar file saved. Open it to add the events.');
+  }
+  function exportIcs(onlyId) {
+    const { ev } = icsEvents(onlyId);
+    if (!ev.length) { toast('Nothing to add: give the bill a due day first.'); return; }
+    const text = Ics.build(ev, { remindDays: S.settings.remindDays, remindOnDay: S.settings.remindOnDay });
+    const nm = onlyId ? `money-planner-${(ev[0].label || 'bill').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.ics` : 'money-planner-bills.ics';
+    saveIcs(nm, text);
+  }
+  function showIcsSheet() {
+    const draw = () => {
+      const { ev, skipped } = icsEvents();
+      const html = `${sheetHead('Add bills to my calendar')}
+        <p class="muted" style="margin-top:0">Makes a calendar file with your bills repeating every month. Your calendar app (Apple, Google, Outlook) then reminds you. It's made on this device; nothing is sent anywhere.</p>
+        <div class="field"><label>Remind me</label><div class="seg" role="group" aria-label="Reminder" style="flex-wrap:wrap">${[0, 1, 2, 3, 5, 7].map((n) => `<button data-ics-days="${n}" aria-pressed="${S.settings.remindDays === n}">${n === 0 ? 'On the day' : `${n} day${n > 1 ? 's' : ''} before`}</button>`).join('')}</div></div>
+        <div class="field"><div class="toggle-field"><label for="icsOnDay" style="margin:0">Also remind me on the day</label><span class="switch"><input type="checkbox" id="icsOnDay" ${S.settings.remindOnDay || S.settings.remindDays === 0 ? 'checked' : ''} ${S.settings.remindDays === 0 ? 'disabled' : ''}><span></span></span></div></div>
+        <div class="field"><div class="toggle-field"><label for="icsPay" style="margin:0">Include my paydays</label><span class="switch"><input type="checkbox" id="icsPay" ${S.settings.icsPaydays ? 'checked' : ''}><span></span></span></div></div>
+        <div class="sheet-section">What will be added (${ev.length})</div>
+        <div class="card paylist" style="margin-top:10px">${ev.length ? ev.map((e) => `<div class="item"><div class="main"><div class="title">${esc(e.label)}</div><div class="meta">${esc(e.when)}</div></div></div>`).join('') : '<p class="muted small">No bills with a due day yet.</p>'}</div>
+        ${skipped.length ? `<div class="notice warn">${icon('warn')}<div>Skipped (no due day): ${skipped.map(esc).join(', ')}.</div></div>` : ''}
+        <button class="btn primary big block" data-act="ics-download" ${ev.length ? '' : 'disabled'}>${icon('download')} Download calendar file</button>
+        <h2>How to add it</h2>
+        <ul class="help" style="padding-left:20px;margin-top:0">
+          <li><b>iPhone (Apple Calendar):</b> tap Download, then open the file (from the share sheet or the Downloads list) and tap <b>Add All</b>.</li>
+          <li><b>Google Calendar:</b> on a computer, go to calendar.google.com &gt; Settings &gt; <b>Import &amp; export</b>, choose the file and import it.</li>
+          <li><b>Outlook:</b> open the file, or in Outlook choose <b>Add calendar &gt; Upload from file</b>.</li>
+        </ul>
+        <p class="muted small">Bills due on the 31st show on the last day of each month. Bills due on the 29th or 30th show on the 28th (or 29th) in February. If your bills change, download again: Apple Calendar and Outlook should update the same events, but some apps (including Google Calendar) may add duplicates, so delete the old ones first.</p>`;
+      const sh = sheetOpen && sheetOpen.querySelector('.sheet');
+      if (sh && sheetOpen.querySelector('[data-act=ics-download]')) sh.innerHTML = '<div class="grab"></div>' + html; else openSheet(html);
+      sheetOpen.querySelectorAll('[data-ics-days]').forEach((b) => (b.onclick = () => { S.settings.remindDays = +b.dataset.icsDays; save(); draw(); }));
+      sheetOpen.querySelector('#icsOnDay').onchange = (e) => { S.settings.remindOnDay = e.target.checked; save(); };
+      sheetOpen.querySelector('#icsPay').onchange = (e) => { S.settings.icsPaydays = e.target.checked; save(); draw(); };
+    };
+    draw();
+  }
+
   function vBills() {
     if (!M()) return head('Bills', ymLabel(S.current)) + needMonth();
     const list = M().bills;
@@ -1226,10 +1350,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       const od = isOverdue(b.due, b.paid);
       const pc = payChip(b) + (b.irregId ? `<span class="chip blue">${(() => { const it = S.irregular.find((x) => x.id === b.irregId); return it ? (+it.every === 12 ? 'Yearly' : EVERY(it.every)) : 'Yearly'; })()}</span>` : '');
       return `<div class="card"><div class="item"><div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div>${pc ? `<div class="badges">${pc}</div>` : ''}</div>
-        <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${reorderOn === 'bills' ? '' : benchLine(b)}${acts}</div>`;
+        <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${reorderOn === 'bills' ? '' : benchLine(b)}${reorderOn === 'bills' || !has(b.due) ? acts : acts.replace('<div class="item-actions">', `<div class="item-actions"><button class="icon-btn" data-act="ics-one" data-id="${b.irregId ? 'irr:' + b.irregId : b.id}" aria-label="Add ${esc(b.name)} to calendar">${icon('calplus')} Calendar</button>`)}</div>`;
     });
     const sortSeg = list.length > 1 ? `<div class="seg" role="group" aria-label="Sort bills"><button data-act="billsort" data-m="due" aria-pressed="${!mine}">By due date</button><button data-act="billsort" data-m="mine" aria-pressed="${mine}">My order</button></div>` : '';
     return head('Bills', 'Fixed bills that are about the same every month', `<div class="reorder-tools">${sortSeg}${reorderBtn('bills', list.length)}</div>`) + reorderNote('bills', ' Bills now show in <b>My order</b>.') + addBtn('bills', 'Add a bill') +
+      (list.length ? `<button class="btn block" data-act="ics" style="margin-bottom:12px">${icon('calplus')} Add all bills to my calendar</button>` : '') +
       (list.length ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div>${paySplit(list)}</div>` + cards : empty('bills', 'No bills yet. Tap <b>+ Add a bill</b> to start.')) +
       `<p class="muted small">Debt minimum payments are listed on the Debts tab and appear on the Bill Calendar automatically.</p>` + irregSection();
   }
@@ -1375,7 +1500,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     }
     return head('Bill Calendar', `${ymLabel(S.current)} · bills and debt minimums sorted by due day`,
       `<div class="seg" role="group" aria-label="View"><button data-act="calmode" data-m="list" aria-pressed="${mode === 'list'}">List</button><button data-act="calmode" data-m="grid" aria-pressed="${mode === 'grid'}">Calendar</button></div>`) +
-      paydays + totals + body + `<p class="muted small">Bills are pulled from the Bills tab and debt minimums from the Debts tab. Marking one paid fills in its Actual amount if it's empty.</p>`;
+      paydays + totals + (cal.list.length ? `<button class="btn block" data-act="ics" style="margin-bottom:12px">${icon('calplus')} Add all bills to my calendar</button>` : '') + body + `<p class="muted small">Bills are pulled from the Bills tab and debt minimums from the Debts tab. Marking one paid fills in its Actual amount if it's empty.</p>`;
   }
 
   function vSettings() {
@@ -2084,6 +2209,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'recurring-list': showRecurring(); break;
       case 'bench': showBench(t.dataset.t); break;
       case 'setaside': markSetAside(); break;
+      case 'ics': showIcsSheet(); break;
+      case 'ics-download': exportIcs(); break;
+      case 'ics-one': exportIcs(t.dataset.id); break;
       case 'irreg-toggle': S.settings.irregInBudget = !S.settings.irregInBudget; save(); render(); break;
       case 'pad': padPress(t.dataset.k); break;
       case 'padcat': { padCat = padCat === t.dataset.cat ? '' : t.dataset.cat; const r = padRoot(); if (r) r.querySelectorAll('[data-act=padcat]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === padCat))); break; }
