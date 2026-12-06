@@ -190,6 +190,27 @@ h2 { font-size: 1.05rem; margin: 22px 0 10px; }
 .quick .btn { min-height: 64px; flex-direction: column; gap: 4px; font-size: .9rem; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .quick .btn svg { color: var(--primary); width: 24px; height: 24px; }
 
+/* ---------- Overview extras ---------- */
+.ov-cards { display: grid; grid-template-columns: 1fr; gap: 0 16px; align-items: start; }
+@media (min-width: 900px) { .ov-cards { grid-template-columns: 1fr 1fr; } }
+.ov-cards > .card { min-width: 0; }
+.sugg { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); font-size: .92rem; }
+.sugg:first-of-type { margin-top: 8px; }
+.sugg .btn { flex: none; }
+.leftover-card { border-left: 5px solid var(--good); }
+.short-card { border-left: 5px solid var(--bad); }
+.short-card svg { width: 18px; height: 18px; vertical-align: -3px; }
+.health { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+@media (min-width: 520px) { .health { grid-template-columns: repeat(4, 1fr); } }
+.htile { border-radius: 12px; padding: 10px; background: var(--gray-soft); border: 2px solid transparent; }
+.htile .k { font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+.htile .v { font-size: 1.3rem; font-weight: 800; }
+.htile .w { font-size: .8rem; font-weight: 700; }
+.htile.good { background: var(--good-soft); border-color: var(--good); } .htile.good .w { color: var(--good); }
+.htile.watch { background: var(--warn-soft); border-color: var(--warn); } .htile.watch .w { color: var(--warn); }
+.htile.high { background: var(--bad-soft); border-color: var(--bad); } .htile.high .w { color: var(--bad); }
+details summary { cursor: pointer; font-weight: 650; color: var(--primary); }
+
 /* ---------- Debts ---------- */
 .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .extra-big { font-size: 2rem; font-weight: 800; margin: 4px 0 6px; }
@@ -734,7 +755,35 @@ const Calc = (() => {
     return `${ym}-${String(Math.min(+date.slice(8, 10), daysInYm(ym))).padStart(2, '0')}`;
   }
 
-  return { monthsUntil, setAsidePerMonth, addMonthsDate, r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress, dayKey, parseDay, addDays, weekDays, dayTotal, dailyMonth };
+  /* ---------- Overview insights (simple, general guidelines) ---------- */
+  // Share of income going to debt payments: under 15% healthy, 15-36% watch, over 36% high.
+  function debtShare(income, debt) {
+    if (!(num(income) > 0)) return null;
+    const p = num(debt) / num(income);
+    return { pct: p, level: p < 0.15 ? 'good' : p <= 0.36 ? 'watch' : 'high', label: p < 0.15 ? 'Healthy' : p <= 0.36 ? 'Watch it' : 'High' };
+  }
+  // Four health tiles from a summary (planned, or actual when useActual). Returns null values when income is 0.
+  function health(sm, useActual) {
+    const v = (x) => num(useActual ? x.actual : x.planned);
+    const inc = v(sm.income);
+    const out = v(sm.bills) + v(sm.spending) + v(sm.debt) + v(sm.savings) + v(sm.setaside || {});
+    const tile = (key, label, ratio, good, watch, higherIsBetter) => {
+      if (ratio === null) return { key, label, ratio: null, level: 'none' };
+      const level = higherIsBetter ? (ratio >= good ? 'good' : ratio >= watch ? 'watch' : 'high') : (ratio <= good ? 'good' : ratio <= watch ? 'watch' : 'high');
+      return { key, label, ratio, level };
+    };
+    const r = (x) => (inc > 0 ? x / inc : null);
+    return [
+      tile('covered', 'Income used', r(out), 0.9, 1.0, false),
+      tile('bills', 'Bills', r(v(sm.bills)), 0.35, 0.5, false),
+      tile('debt', 'Debt share', r(v(sm.debt)), 0.15, 0.36, false),
+      tile('savings', 'Savings rate', r(v(sm.savings)), 0.1, 0.05, true),
+    ];
+  }
+  // Biggest items by amount. items: [{ name, amount }].
+  const topItems = (items, n = 3) => items.filter((x) => num(x.amount) > 0).sort((a, b) => num(b.amount) - num(a.amount)).slice(0, n);
+
+  return { debtShare, health, topItems, monthsUntil, setAsidePerMonth, addMonthsDate, r2, num, has, addMonths, orderDebts, simulate, goal, payFrom, calendar, summary, moveItem, overdue, search, catProgress, dayKey, parseDay, addDays, weekDays, dayTotal, dailyMonth };
 })();
 if (typeof module !== 'undefined') module.exports = Calc;
 
@@ -862,7 +911,7 @@ const GOAL_IDEAS = [
 ];
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.11.0';
+const APP_VERSION = '1.12.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1152,6 +1201,88 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <div class="muted small">${S.settings.dailyToSpending ? `Counted in Spending: ${money(monthSummary().spending.actual)} of ${money(planned)} planned` : 'Tracked this month (not counted in Spending)'}</div></div>`;
   }
 
+  function statusLine(sm, actualEntered) {
+    const L = sm.left;
+    if (!(sm.income.planned > 0)) return 'Add your income to see how the month looks.';
+    if (actualEntered && sm.income.actual > 0 && L.actual < 0) return `So far you've spent ${money(-L.actual)} more than came in.`;
+    if (L.planned < 0) return `Your plan is ${money(-L.planned)} short. See the ideas below.`;
+    if (L.planned === 0) return 'Every dollar has a job this month.';
+    return 'Your plan balances, with money to spare.';
+  }
+  // Bills and spending items for this month with their best-known amount (actual or tracked, else planned).
+  function monthItems() {
+    const m = M();
+    return [...m.bills.map((b) => ({ name: b.name, amount: has(b.actual) ? num(b.actual) : num(b.planned), kind: 'Bill', usedActual: has(b.actual) })),
+      ...m.spending.map((x) => { const sp = spentOf(x); return { name: x.name, amount: sp || num(x.planned), kind: 'Spending', usedActual: !!sp }; })];
+  }
+  function overviewExtras(sm, anyActual) {
+    // Use actual amounts only once some income has come in; before that, actuals make the month look short.
+    const actualEntered = anyActual && sm.income.actual > 0;
+    const L = sm.left, cards = [];
+    const left = actualEntered ? L.actual : L.planned;
+    // 1. Left over suggestions, or a warning when short
+    if (left > 0 && sm.income.planned > 0) {
+      const amt = r2(left);
+      const sugg = [];
+      if (S.debts.some((d) => num(d.balance) > 0)) {
+        const m = S.settings.method || 'avalanche';
+        const a = Calc.simulate(S.debts, S.settings.extraDebt, m, S.current), b = Calc.simulate(S.debts, num(S.settings.extraDebt) + amt, m, S.current);
+        const sooner = typeof a.months === 'number' && typeof b.months === 'number' ? a.months - b.months : null;
+        const saved = r2(Math.max(0, a.totalInterest - b.totalInterest));
+        sugg.push(`<div class="sugg"><div><b>Put it toward debt.</b> Adding ${money(amt)} a month to your extra payment ${sooner ? `makes you debt-free <b>${sooner} month${sooner > 1 ? 's' : ''} sooner</b> and` : ''} saves about <b>${money(saved)}</b> in interest.</div><button class="btn sm" data-act="edit-extra" data-amount="${r2(num(S.settings.extraDebt) + amt)}">Try it</button></div>`);
+      }
+      const goals = S.goals.filter((g) => has(g.name) && num(g.saved) < num(g.target));
+      if (goals.length) {
+        const behind = goals.map((g) => ({ g, c: Calc.goal(g, S.current) })).filter((o) => o.c.needed !== null && o.c.needed > num(o.g.monthly)).sort((x, y) => (y.c.needed - num(y.g.monthly)) - (x.c.needed - num(x.g.monthly)));
+        const g = behind.length ? behind[0].g : goals.find((x) => /emergency/i.test(x.name)) || goals[0];
+        sugg.push(`<div class="sugg"><div><b>Top up a savings goal.</b> ${esc(goalIcon(g))} ${esc(g.name)} ${behind.length && behind[0].g === g ? 'is behind its target date' : `has ${money(r2(num(g.target) - num(g.saved)))} to go`}.</div><button class="btn sm" data-act="edit" data-c="goals" data-id="${g.id}">Open goal</button></div>`);
+      }
+      sugg.push(`<div class="sugg"><div><b>Keep it as a cash buffer.</b> A little extra in your account covers a bill that's higher than usual, so you don't need a credit card.</div></div>`);
+      cards.push(`<div class="card leftover-card"><strong style="font-size:1.05rem">You have ${money(amt)} left over</strong> <span class="muted small">${actualEntered ? 'so far (actual)' : '(planned)'}</span>${sugg.slice(0, 3).join('')}</div>`);
+    } else if (left < 0) {
+      const top = Calc.topItems(monthItems(), 3);
+      cards.push(`<div class="card short-card"><strong class="bad-t" style="font-size:1.05rem">${icon('warn')} You're ${money(-left)} short ${actualEntered ? 'so far' : 'in your plan'}</strong>
+        <p class="small" style="margin:6px 0">The biggest amounts to look at:</p>${top.map((x) => `<div class="row between small" style="padding:4px 0"><span>${esc(x.name)} <span class="muted">· ${x.kind}</span></span><span class="num">${money(x.amount)}</span></div>`).join('')}</div>`);
+    }
+    // 2. Debt share
+    const ds = Calc.debtShare(sm.income.planned, sm.debt.planned);
+    if (ds && sm.debt.planned > 0) {
+      const dsa = actualEntered ? Calc.debtShare(sm.income.actual, sm.debt.actual) : null;
+      const cls = { good: 'good', watch: 'warn', high: 'bad' }[ds.level];
+      cards.push(`<div class="card"><div class="row between"><strong>Debt share</strong><span class="chip ${cls}">${ds.label}</span></div>
+        <div style="font-size:1.4rem;font-weight:800;margin-top:4px">${Math.round(ds.pct * 100)}% <span class="muted small" style="font-weight:500">of income</span></div>
+        <div class="small">${money(sm.debt.planned)} planned to debt (minimums + extra)${dsa && sm.debt.actual ? ` · ${money(sm.debt.actual)} paid so far (${Math.round(dsa.pct * 100)}%)` : ''}</div>
+        <p class="muted small" style="margin:6px 0 0">General guideline only: under 15% is healthy, 15 to 36% is worth watching, over 36% is high.</p></div>`);
+    }
+    // 3. Top 3 this month
+    const top = Calc.topItems(monthItems(), 3);
+    if (top.length) cards.push(`<div class="card"><strong>Top 3 this month</strong>${top.map((x, i) => `<div class="row between small" style="padding:6px 0;${i ? 'border-top:1px solid var(--line)' : ''}"><span>${i + 1}. ${esc(x.name)} <span class="muted">· ${x.kind}${x.usedActual ? '' : ', planned'}</span></span><span class="num" style="font-weight:700">${money(x.amount)}</span></div>`).join('')}</div>`);
+    // 4. This month vs last month
+    const prevYm = Calc.addMonths(S.current, -1);
+    if (S.months[prevYm]) {
+      const pm = monthSummary(prevYm);
+      const both = actualEntered && pm.income.actual > 0;
+      const val = (o) => (both ? o.actual : o.planned);
+      const line = (l, a, b, goodUp) => { const d = r2(val(a) - val(b)); const cls = d === 0 ? 'gray-t' : (d > 0) === goodUp ? 'good-t' : 'bad-t'; return `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${l}</span><span class="num ${cls}" style="font-weight:700">${d === 0 ? 'same' : `${d > 0 ? '▲' : '▼'} ${money(Math.abs(d))}`}</span></div>`; };
+      cards.push(`<div class="card"><div class="row between"><strong>vs ${ymLabel(prevYm)}</strong><span class="muted small">${both ? 'actual' : 'planned'}</span></div>
+        ${line('Income', sm.income, pm.income, true)}${line('Bills', sm.bills, pm.bills, false)}${line('Spending', sm.spending, pm.spending, false)}${line('Debt payments', sm.debt, pm.debt, true)}${line('Savings', sm.savings, pm.savings, true)}</div>`);
+    }
+    // 5. Health snapshot
+    const tiles = Calc.health(sm, !!(actualEntered && sm.income.actual));
+    if (tiles[0].ratio !== null) {
+      const word = { good: 'Good', watch: 'Watch', high: 'High', none: '—' };
+      cards.push(`<div class="card"><div class="row between"><strong>Health snapshot</strong><span class="muted small">${actualEntered && sm.income.actual ? 'actual' : 'planned'}</span></div>
+        <div class="health">${tiles.map((t) => `<div class="htile ${t.level}"><div class="k">${t.label}</div><div class="v">${t.ratio === null ? '—' : Math.round(t.ratio * 100) + '%'}</div><div class="w">${t.key === 'savings' && t.level === 'high' ? 'Low' : word[t.level]}</div></div>`).join('')}</div>
+        <details class="small" style="margin-top:8px"><summary>How is this worked out?</summary><ul style="padding-left:18px;margin:6px 0">
+          <li><b>Income used</b>: everything going out ÷ income. Up to 90% good, up to 100% watch, over 100% high.</li>
+          <li><b>Bills</b>: fixed bills ÷ income. Up to 35% good, up to 50% watch.</li>
+          <li><b>Debt share</b>: debt payments ÷ income. Under 15% good, up to 36% watch.</li>
+          <li><b>Savings rate</b>: savings ÷ income. 10% or more good, 5% or more watch, under 5% low.</li></ul>
+          <span class="muted">Rough general guidelines, not advice. Every household is different.</span></details></div>`);
+    }
+    return cards.length ? `<h2>More about ${ymLabel(S.current)}</h2><div class="ov-cards">${cards.join('')}</div>` : '';
+  }
+
   function vOverview() {
     if (!M()) return head('Overview', ymLabel(S.current)) + needMonth();
     const sm = monthSummary();
@@ -1165,7 +1296,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     // donut of planned outflows
     const parts = [
       ['Bills', sm.bills.planned, 'var(--c1)'], ['Spending', sm.spending.planned, 'var(--c2)'],
-      ['Debt', sm.debt.planned, 'var(--c3)'], ['Savings', sm.savings.planned, 'var(--c4)'], ['Yearly costs', sm.setaside.planned, 'var(--c2)'], ['Left over', Math.max(0, L.planned), 'var(--c5)'],
+      ['Debt', sm.debt.planned, 'var(--c3)'], ['Savings', sm.savings.planned, 'var(--c4)'], ['Yearly costs', sm.setaside.planned, 'var(--warn)'], ['Left over', Math.max(0, L.planned), 'var(--c5)'],
     ].filter((p) => p[1] > 0);
     const tot = parts.reduce((a, p) => a + p[1], 0);
     let acc = 0; const R = 15.9155;
@@ -1189,6 +1320,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <div class="card hero">
         <div class="label">Left over this month</div>
         <div class="big num ${L.planned >= 0 ? 'good-t' : 'bad-t'}">${money(L.planned)}</div>
+        <div style="font-weight:650;margin-bottom:4px">${statusLine(sm, actualEntered)}</div>
         <div class="muted">Planned: income minus bills, spending, debt and savings.${actualEntered ? ` <br>So far (actual): <strong class="${L.actual >= 0 ? 'good-t' : 'bad-t'}">${money(L.actual)}</strong>` : ''}</div>
       </div>
       ${welcome ? '' : `<div class="quick">
@@ -1235,6 +1367,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
           ${upcomingCard()}
         </div>
       </div>
+      ${overviewExtras(sm, actualEntered)}
       <button class="btn block" data-act="next-month" style="margin-top:6px">${icon('calendar')} Go to next month (${ymLabel(Calc.addMonths(S.current, 1))})</button>`;
   }
 
