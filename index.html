@@ -140,6 +140,25 @@ body.glance-mode .bottomnav, body.glance-mode .sidenav, body.glance-mode .fab { 
 .glance .gsub { font-size: 1.3rem; font-weight: 700; }
 .glance .gmeta { color: var(--muted); margin-top: 6px; }
 .glance .gbill { margin: 22px auto 0; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-size: 1.05rem; }
+.imp-steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.imp-steps span { font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--gray-soft); color: var(--muted); }
+.imp-steps span.on { background: var(--primary); color: var(--primary-ink); } .imp-steps span.done { background: var(--good-soft); color: var(--good); }
+.imp-prev { max-height: 50vh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; padding: 4px 10px; margin-bottom: 8px; }
+.imp-row { padding: 8px 0; border-top: 1px solid var(--line); font-size: .86rem; overflow-wrap: anywhere; } .imp-row:first-child { border-top: 0; }
+.imp-row .a { margin-top: 3px; }
+mark.del { background: var(--bad-soft); color: var(--bad); text-decoration: line-through; border-radius: 3px; }
+mark.tag { background: var(--good-soft); color: var(--good); border-radius: 3px; padding: 0 2px; font-weight: 700; }
+.wordbtn { border: 0; background: none; padding: 2px 1px; border-radius: 4px; font: inherit; color: inherit; text-decoration: underline dotted var(--muted); }
+.wordbtn:hover { background: var(--warn-soft); }
+.imp-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 12px; }
+.imp-map .field span { display: block; font-weight: 650; font-size: .9rem; margin-bottom: 6px; }
+.imp-group h3 { font-size: .95rem; margin: 16px 0 6px; }
+.imp-tx { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.imp-tx.off .title, .imp-tx.off .meta { opacity: .55; }
+.imp-tx .main { flex: 1; min-width: 0; }
+.imp-tx select { width: 100%; min-height: 44px; margin-top: 6px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface); color: var(--text); padding: 0 8px; }
+.imp-chk input, .imp-rem input { width: 22px; height: 22px; accent-color: var(--primary); }
+.imp-rem { display: flex; gap: 6px; align-items: center; margin-top: 6px; color: var(--muted); }
 .ins-card { border-left: 5px solid var(--c3); }
 .ins-card strong svg { width: 18px; height: 18px; vertical-align: -3px; color: var(--c3); }
 .chart { width: 100%; height: auto; display: block; margin-top: 8px; }
@@ -942,6 +961,172 @@ const Insights = (() => {
 })();
 if (typeof module !== 'undefined') module.exports = Insights;
 
+/* ---------- Statement import: Scrub module (pure, no DOM; runs only on this device) ---------- */
+const Scrub = (() => {
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Each rule: [type, regex, replacement(match, ...groups) ]. Order matters (most specific first).
+  const RULES = [
+    ['e-transfer name', /\b(INTERAC\s*E-?\s*TRF|INTERAC\s+E-?TRANSFER|E-?TRANSFER|E-?TFR|ETRF|SEND\s+E-?TFR|RECEIVE\s+E-?TFR)(\s*(?:TO|FROM|SENT|RECEIVED|AUTODEPOSIT)?\s*[:#-]?\s*)([A-Za-z][A-Za-z.'’-]*(?:\s+[A-Za-z][A-Za-z.'’-]*){0,3})/gi, (m, a, b) => `${a}${b}[person]`],
+    ['email', /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, () => '[email]'],
+    ['ID number', /\b\d{3}[- ]\d{3}[- ]\d{3}\b/g, () => '[id]'],
+    ['phone number', /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\b\d{3})[\s.-]?\d{3}[\s.-]\d{4}\b/g, () => '[phone]'],
+    ['transit number', /\b\d{5}[- ]\d{3}\b/g, () => '[transit]'],
+    ['card or account number', /(?<![\d*])(?:\d[ -]?){7,}\d(?!\d)/g, (m) => { const d = m.replace(/\D/g, ''); return d.length >= 8 ? '****' + d.slice(-4) : m; }],
+    ['postal code', /\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b/gi, () => '[postal code]'],
+    ['street address', /\b\d{1,6}[A-Za-z]?\s+(?:[A-Za-z0-9.'-]+\s+){0,4}(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Cres|Crescent|Way|Lane|Ln|Ct|Court|Pl|Place|Trail|Trl|Close|Gate|Hwy|Highway|Sq|Square|Terrace|Pkwy|Parkway|Circle|Cir|Mews|Grove|Heights|Hts)\b\.?(?:\s+(?:NW|NE|SW|SE|N|S|E|W)\b)?/gi, () => '[address]'],
+    ['reference number', /\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{8,}\b|(?<![\d*$.,])\b\d{6,7}\b(?![.,]\d)/g, () => '[ref]'],
+  ];
+  // Removes sensitive details from one piece of text. words: extra words to always remove (e.g. my name).
+  function text(str, words = []) {
+    let out = String(str ?? '');
+    const hits = [];
+    const ws = words.map((w) => String(w).trim()).filter((w) => w.length >= 2);
+    if (ws.length) {
+      const re = new RegExp(`\\b(?:${ws.map(esc).join('|')})\\b`, 'gi');
+      out = out.replace(re, (m) => { hits.push({ type: 'your words', original: m }); return '[removed]'; });
+    }
+    for (const [type, re, fn] of RULES) {
+      out = out.replace(re, (...a) => { const m = a[0]; const r = fn(...a); if (r !== m) hits.push({ type, original: m }); return r; });
+    }
+    return { text: out, hits };
+  }
+  const count = (hits) => hits.reduce((o, h) => ((o[h.type] = (o[h.type] || 0) + 1), o), {});
+  return { text, count, RULES };
+})();
+if (typeof module !== 'undefined') module.exports = Scrub;
+
+/* ---------- Statement import: reading CSV / OFX and sorting transactions (pure) ---------- */
+const Stmt = (() => {
+  // CSV with quotes, commas or semicolons, CRLF/LF.
+  function parseCsv(text) {
+    text = String(text).replace(/^﻿/, '');
+    const first = text.split(/\r?\n/, 1)[0] || '';
+    const sep = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',';
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; continue; }
+      if (c === '"') q = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.map((r) => r.map((x) => x.trim())).filter((r) => r.some((x) => x !== ''));
+  }
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+  const iso = (y, m, d) => { y = +y; if (y < 100) y += 2000; m = +m; d = +d; if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y > 1990 && y < 2100)) return null; return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; };
+  // fmt: 'ymd' | 'mdy' | 'dmy'. Text months ("Dec 5, 2026", "05-Dec-2026") always work.
+  function parseDate(s, fmt = 'mdy') {
+    s = String(s || '').trim(); let m;
+    if ((m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) return iso(m[1], m[2], m[3]);
+    if ((m = s.match(/^(\d{4})(\d{2})(\d{2})/))) return iso(m[1], m[2], m[3]);
+    if ((m = s.match(/^(\d{1,2})[-/. ]([A-Za-z]{3,4})[a-z]*[-/. ,]+(\d{2,4})/))) return MON[m[2].toLowerCase()] ? iso(m[3], MON[m[2].toLowerCase()], m[1]) : null;
+    if ((m = s.match(/^([A-Za-z]{3,4})[a-z]*[ .-]+(\d{1,2}),?[ -]+(\d{2,4})/))) return MON[m[1].toLowerCase()] ? iso(m[3], MON[m[1].toLowerCase()], m[2]) : null;
+    if ((m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/))) return fmt === 'dmy' ? iso(m[3], m[2], m[1]) : iso(m[3], m[1], m[2]);
+    return null;
+  }
+  // "$1,234.56", "(12.00)", "-12.00", "12.00 CR", "1 234,56" -> number, or null.
+  function parseAmount(s) {
+    s = String(s ?? '').trim(); if (!s) return null;
+    let neg = /^\(.*\)$/.test(s) || /^-/.test(s) || /-$/.test(s) || /\bDR\b/i.test(s);
+    if (/\bCR\b/i.test(s)) neg = false;
+    let t = s.replace(/[()$\s]|CR|DR|CAD/gi, '').replace(/-/g, '');
+    if (/^\d{1,3}(\.\d{3})*,\d{2}$/.test(t) || /^\d+,\d{2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+    else t = t.replace(/,/g, '');
+    if (!/^\d*\.?\d+$/.test(t)) return null;
+    const n = Math.round(+t * 100) / 100;
+    return neg ? -n : n;
+  }
+  // Works out which column is which. Returns { hasHeader, date, desc, amount, debit, credit, fmt }.
+  function detect(rows) {
+    if (!rows.length) return null;
+    const head = rows[0].map((x) => x.toLowerCase());
+    const hasHeader = rows[0].every((x) => parseAmount(x) === null || x === '') && !rows[0].some((x) => parseDate(x)) && rows.length > 1;
+    const body = (hasHeader ? rows.slice(1) : rows).slice(0, 50);
+    const n = Math.max(...rows.map((r) => r.length));
+    const score = (fn) => Array.from({ length: n }, (_, c) => body.filter((r) => fn(r[c] ?? '')).length / Math.max(1, body.length));
+    const dateS = score((x) => !!parseDate(x)), amtS = score((x) => parseAmount(x) !== null), filled = score((x) => x !== '');
+    const textS = score((x) => /[A-Za-z]{3}/.test(x) && !parseDate(x));
+    const find = (re) => (hasHeader ? head.findIndex((h) => re.test(h)) : -1);
+    let date = find(/date|posted|transaction date/); if (date < 0) date = dateS.indexOf(Math.max(...dateS));
+    let desc = find(/desc|payee|name|merchant|details|memo|transaction$/);
+    if (desc < 0 || desc === date) { let best = -1, b = 0; textS.forEach((v, i) => { if (i !== date && v > b) { b = v; best = i; } }); desc = best; }
+    let debit = find(/debit|withdraw|money out|paid out|purchases?/), credit = find(/credit|deposit|money in|paid in|payments?$/), amount = find(/^amount|cad\$|amount \(cad\)|^cad/);
+    if (amount < 0 && (debit < 0 || credit < 0)) {
+      const nums = amtS.map((v, i) => [v, i]).filter(([v, i]) => i !== date && i !== desc && v > 0);
+      // No header: two sparse number columns (each filled about half the time) = debit / credit; else first number column = amount.
+      const sparse = nums.filter(([v, i]) => filled[i] < 0.95 && filled[i] > 0);
+      if (!hasHeader && sparse.length >= 2) { debit = sparse[0][1]; credit = sparse[1][1]; }
+      else if (nums.length) amount = nums.sort((a, b) => b[0] - a[0] || a[1] - b[1])[0][1];
+    }
+    if (amount >= 0) { debit = -1; credit = -1; }
+    // Date format: a first part over 12 means day first.
+    const ds = body.map((r) => String(r[date] || '').match(/^(\d{1,2})[-/.](\d{1,2})[-/.]\d{2,4}/)).filter(Boolean);
+    const fmt = ds.some((m) => +m[1] > 12) && !ds.some((m) => +m[2] > 12) ? 'dmy' : 'mdy';
+    const desc2 = hasHeader ? head.findIndex((h, i) => i !== desc && /desc.*2|description 2|memo/.test(h)) : -1;
+    return { hasHeader, date, desc, desc2, amount, debit, credit, fmt, flip: false };
+  }
+  // Rows -> transactions { date, payee, amount (positive), dir: 'in' | 'out', row }.
+  function transactions(rows, map) {
+    const out = [];
+    (map.hasHeader ? rows.slice(1) : rows).forEach((r, i) => {
+      const date = parseDate(r[map.date], map.fmt); if (!date) return;
+      let v;
+      if (map.amount >= 0) { v = parseAmount(r[map.amount]); if (v === null) return; if (map.flip) v = -v; }
+      else { const d = parseAmount(r[map.debit]), c = parseAmount(r[map.credit]); if (d === null && c === null) return; v = (c ? Math.abs(c) : 0) - (d ? Math.abs(d) : 0); if (map.flip) v = -v; }
+      if (!v) return;
+      const payee = [r[map.desc], map.desc2 >= 0 ? r[map.desc2] : ''].filter(Boolean).join(' ');
+      out.push({ date, payee: String(payee).replace(/\s+/g, ' ').trim(), amount: Math.abs(v), dir: v < 0 ? 'out' : 'in', row: i });
+    });
+    return out;
+  }
+  // OFX / QFX (SGML or XML style). Returns transactions with payee from NAME + MEMO.
+  function parseOfx(text) {
+    const out = [];
+    const blocks = String(text).split(/<STMTTRN>/i).slice(1);
+    const tag = (b, t) => { const m = b.match(new RegExp(`<${t}>([^<\\r\\n]*)`, 'i')); return m ? m[1].trim() : ''; };
+    blocks.forEach((b, i) => {
+      const d = tag(b, 'DTPOSTED'), a = parseAmount(tag(b, 'TRNAMT'));
+      const date = d ? parseDate(d.slice(0, 8)) : null; if (!date || !a) return;
+      const name = tag(b, 'NAME'), memo = tag(b, 'MEMO');
+      out.push({ date, payee: [name, memo && memo !== name ? memo : ''].filter(Boolean).join(' '), amount: Math.abs(a), dir: a < 0 ? 'out' : 'in', row: i });
+    });
+    return out;
+  }
+  // Card payments and transfers between my own accounts (skipped by default so nothing counts twice).
+  const isTransfer = (p) => /payment\s*(-\s*)?thank\s*you|paiement merci|credit card payment|card payment|pymt.*(visa|mc|mastercard|amex)|(visa|mastercard|amex).*payment|transfer (to|from)|\btfr\b|online transfer|internet transfer|between accounts|to savings|from savings|to chequing|from chequing/i.test(p);
+  const KEYWORDS = [
+    [/grocer|food|superstore|safeway|sobeys|no ?frills|save-?on|co-?op(?! gas)|walmart|costco|t&t|freshco|real canadian|iga|loblaw|metro|food basics|fresh market/i, /grocer|food/i],
+    [/restaurant|tim hortons|tims|mcdonald|starbucks|a&w|wendy|subway|pizza|domino|skip ?the|doordash|uber ?eats|cafe|coffee|burger|sushi|pho|kfc|dairy queen|boston pizza|earls|keg|chipotle/i, /eat|restaurant|dining|takeout|coffee|food/i],
+    [/shell|petro|esso|husky|chevron|mobil|fas gas|centex|fuel|gas bar|co-op gas|7-eleven|circle k|ultramar/i, /gas|fuel|car/i],
+    [/netflix|spotify|disney|crave|prime video|apple\.com|youtube|google \*|subscription/i, /subscri|stream|entertain|netflix|spotify/i],
+    [/pharm|shoppers|rexall|london drugs|dental|clinic|optom/i, /health|pharm|medical|drug/i],
+    [/amazon|amzn|best buy|canadian tire|home depot|rona|ikea|winners|dollarama|staples/i, /shop|household|home|misc|other|stuff/i],
+    [/uber(?! ?eats)|lyft|transit|calgary transit|ets|parking|park ?plus|impark/i, /transit|transport|parking|car/i],
+    [/cineplex|movie|ticketmaster|steam|playstation|xbox|nintendo/i, /fun|entertain|hobb|movie/i],
+  ];
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // Finds where a transaction goes. items: [{ kind: 'income'|'bills'|'spending', name }]; rules: [{ contains, kind, name }].
+  // Returns { kind, name, how: 'rule'|'name'|'guess' } or null (needs a home).
+  function match(tx, items, rules = []) {
+    const p = norm(tx.payee);
+    const pool = items.filter((it) => (tx.dir === 'in' ? it.kind === 'income' : it.kind !== 'income'));
+    for (const r of rules) if (r.contains && p.includes(norm(r.contains))) { const it = items.find((x) => x.kind === r.kind && norm(x.name) === norm(r.name)); if (it) return { kind: it.kind, name: it.name, how: 'rule' }; }
+    // Name similarity: an item's name (or its first word, 4+ letters) appears in the payee.
+    for (const it of pool) { const n = norm(it.name); if (!n) continue; const w = n.split(' ').filter((x) => x.length >= 4); if (p.includes(n) || w.some((x) => p.split(' ').includes(x))) return { kind: it.kind, name: it.name, how: 'name' }; }
+    if (tx.dir === 'in') { const inc = items.filter((x) => x.kind === 'income'); return inc.length ? { kind: 'income', name: inc[0].name, how: 'guess' } : null; }
+    for (const [payRe, catRe] of KEYWORDS) if (payRe.test(tx.payee)) { const it = pool.find((x) => x.kind === 'spending' && catRe.test(x.name)); if (it) return { kind: it.kind, name: it.name, how: 'guess' }; }
+    return null;
+  }
+  // Short fingerprint so the same transaction isn't imported twice.
+  function hash(tx) { const s = `${tx.date}|${tx.amount.toFixed(2)}|${tx.dir}|${norm(tx.payee)}`; let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+  // A sensible "payee contains" text for a remembered rule: the first two words without numbers.
+  const ruleText = (payee) => norm(payee).split(' ').filter((w) => !/\d/.test(w) && w.length > 1).slice(0, 2).join(' ');
+  return { parseCsv, parseDate, parseAmount, detect, transactions, parseOfx, isTransfer, match, hash, ruleText, norm };
+})();
+if (typeof module !== 'undefined') module.exports = Stmt;
+
 /* ---------- Bill types and Alberta comparisons ----------
    Offline reference table. Only figures from a solid public source are included; types without one show tips only.
    Sources:
@@ -1066,7 +1251,7 @@ const GOAL_IDEAS = [
 ];
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.17.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -1122,6 +1307,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (!Array.isArray(S.otherDebts)) S.otherDebts = [];
     if (typeof S.ui.showInsights !== 'boolean') S.ui.showInsights = true;
     S.settings.badge = !!S.settings.badge;
+    if (!Array.isArray(S.settings.scrubWords)) S.settings.scrubWords = [];
+    if (!Array.isArray(S.importRules)) S.importRules = [];
+    if (!S.importMaps || typeof S.importMaps !== 'object') S.importMaps = {};
+    if (!S.imported || typeof S.imported !== 'object') S.imported = {};
     if (![3, 6, 12].includes(S.ui.insRange)) S.ui.insRange = 6;
     if (!S.netWorth || typeof S.netWorth !== 'object' || Array.isArray(S.netWorth)) S.netWorth = {};
     if (!S.recapSeen || typeof S.recapSeen !== 'object' || Array.isArray(S.recapSeen)) S.recapSeen = {};
@@ -1721,6 +1910,153 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     save(); render(); updateBadge();
   }
 
+  /* ---------- Import a statement (scrub on this device, then fill in the budget) ----------
+     The original file is only ever held in memory (imp) and is dropped when the sheet closes. Nothing is uploaded. */
+  let imp = null;
+  const IMP_TAG = /\[(?:person|email|id|phone|transit|postal code|address|ref|removed)\]|\*{4}\d{4}/g;
+  function openImport() {
+    let f = document.getElementById('stmtFile');
+    if (!f) { f = document.createElement('input'); f.type = 'file'; f.id = 'stmtFile'; f.accept = '.csv,.ofx,.qfx,text/csv'; f.className = 'visually-hidden'; f.tabIndex = -1; document.body.appendChild(f); }
+    f.value = '';
+    f.onchange = () => { const file = f.files[0]; if (!file) return; const rd = new FileReader(); rd.onload = () => startImport(file.name, String(rd.result)); rd.readAsText(file); };
+    openSheet(`${sheetHead('Import a statement')}<div class="imp">
+      <p>Pick a statement file you downloaded from your bank or credit card website. The app removes card numbers, names, addresses and other private details <b>on this device</b>, shows you what it removed, then sorts the transactions into your budget.</p>
+      <ul class="help" style="padding-left:20px"><li><b>CSV</b> (most Canadian banks: "Download transactions" &gt; CSV / spreadsheet)</li><li><b>OFX / QFX</b> (Quicken or Money format)</li><li>PDF statements aren't supported: reading them reliably needs a large extra library, and scanned PDFs can't be read at all. Use CSV instead.</li></ul>
+      <button class="btn primary big block" data-act="imp-pick">${icon('upload')} Choose a statement file</button>
+      <p class="muted small">Nothing is uploaded or sent anywhere. The original file is never saved; only the cleaned-up amounts you import go into your budget.</p></div>`, true);
+  }
+  function startImport(name, text) {
+    const isOfx = /<OFX>|<STMTTRN>/i.test(text) || /\.(ofx|qfx)$/i.test(name);
+    imp = { name, isOfx, step: 1, words: [], rows: null, txs: null };
+    if (isOfx) imp.ofx = Stmt.parseOfx(text);
+    else { imp.rows = Stmt.parseCsv(text); const sig = importSig(imp.rows); imp.map = (S.importMaps && S.importMaps[sig]) || Stmt.detect(imp.rows); imp.sig = sig; }
+    if ((isOfx && !imp.ofx.length) || (!isOfx && (!imp.rows.length || !imp.map))) { imp = null; toast("Couldn't read any transactions in that file."); return; }
+    impScrub(); impDraw();
+  }
+  const importSig = (rows) => { const r = rows[0] || []; return r.every((x) => Stmt.parseAmount(x) === null) ? 'h:' + r.join('|').toLowerCase() : 'n:' + r.length; };
+  // Scrubs every text cell (dates and amounts are kept as they are).
+  function impScrub() {
+    const words = [...(S.settings.scrubWords || []), ...imp.words];
+    imp.hits = [];
+    if (imp.isOfx) {
+      imp.clean = imp.ofx.map((t) => { const r = Scrub.text(t.payee, words); imp.hits.push(...r.hits); return { ...t, payee: r.text, before: t.payee, rh: r.hits }; });
+    } else {
+      const keep = new Set([imp.map.date, imp.map.amount, imp.map.debit, imp.map.credit].filter((x) => x >= 0));
+      imp.cleanRows = imp.rows.map((row, ri) => row.map((c, ci) => { if (keep.has(ci) || (imp.map.hasHeader && ri === 0) || Stmt.parseAmount(c) !== null || Stmt.parseDate(c, imp.map.fmt)) return { t: c, h: [] }; const r = Scrub.text(c, words); imp.hits.push(...r.hits); return { t: r.text, h: r.hits, o: c }; }));
+    }
+  }
+  const markBefore = (o, hits) => { let h = esc(o); for (const x of hits) h = h.split(esc(x.original)).join(`<mark class="del">${esc(x.original)}</mark>`); return h; };
+  const markAfter = (t) => esc(t).replace(/\[(?:person|email|id|phone|transit|postal code|address|ref|removed)\]|\*{4}\d{4}/g, (m) => `<mark class="tag">${m}</mark>`);
+  const clickable = (t) => esc(t).split(/(\s+)/).map((w) => (/^\s+$/.test(w) || !w ? w : IMP_TAG.test(w) ? (IMP_TAG.lastIndex = 0, `<mark class="tag">${w}</mark>`) : `<button type="button" class="wordbtn" data-act="imp-word" data-w="${w}">${w}</button>`)).join('');
+  function impTxs() {
+    if (imp.isOfx) return imp.clean.map((t) => ({ date: t.date, payee: t.payee, amount: t.amount, dir: t.dir }));
+    return Stmt.transactions(imp.cleanRows.map((r) => r.map((c) => c.t)), imp.map);
+  }
+  function impItems(ym) {
+    const m = S.months[ym] || S.months[latestBefore(ym)] || { income: [], bills: [], spending: [] };
+    return [...m.income.map((x) => ({ kind: 'income', name: x.name })), ...m.bills.map((x) => ({ kind: 'bills', name: x.name })), ...m.spending.map((x) => ({ kind: 'spending', name: x.name }))].filter((x) => has(x.name));
+  }
+  function impMatch() {
+    const done = S.imported || {};
+    imp.txs = impTxs().map((t, i) => {
+      const ym = t.date.slice(0, 7), h = Stmt.hash(t), dup = (done[ym] || []).includes(h);
+      let target = '';
+      if (Stmt.isTransfer(t.payee)) target = 'skip';
+      else { const mt = Stmt.match(t, impItems(ym), S.importRules || []); if (mt) target = `${mt.kind}|${mt.name}`; }
+      return { ...t, i, ym, h, dup, target, on: !dup && !!target && target !== 'skip', remember: false };
+    });
+  }
+  const KLBL = { income: 'Income', bills: 'Bill', spending: 'Spending' };
+  function impDraw() {
+    if (!imp) return;
+    const sh = sheetOpen && sheetOpen.querySelector('.sheet'); if (!sh) return;
+    const steps = ['Scrub', imp.isOfx ? null : 'Columns', 'Review'].filter(Boolean);
+    const cur = imp.step === 1 ? 0 : imp.step === 2 ? 1 : steps.length - 1;
+    let body = `<div class="imp-steps">${steps.map((s, i) => `<span class="${i === cur ? 'on' : i < cur ? 'done' : ''}">${i + 1}. ${s}</span>`).join('')}</div><p class="muted small" style="margin:0 0 8px">${esc(imp.name)}</p>`;
+    if (imp.step === 1) {
+      const cnt = Scrub.count(imp.hits);
+      const list = imp.isOfx ? imp.clean.map((t) => ({ o: t.before, h: t.rh, t: t.payee })) : imp.cleanRows.slice(imp.map.hasHeader ? 1 : 0).map((r) => { const cells = r.filter((c) => c.o !== undefined); return { o: cells.map((c) => c.o).join(' · '), h: cells.flatMap((c) => c.h), t: cells.map((c) => c.t).join(' · ') }; });
+      body += `<div class="card"><strong>Removed on this device</strong><div class="badges" style="margin-top:6px">${Object.keys(cnt).length ? Object.entries(cnt).map(([k, v]) => `<span class="chip warn">${v} ${esc(k)}${v > 1 && !/s$/.test(k) ? 's' : ''}</span>`).join('') : '<span class="chip">Nothing sensitive found</span>'}</div>
+        <p class="small" style="margin:8px 0 0">Check the "After" text below. <b>Tap any word</b> to remove it too.</p></div>
+        <div class="imp-prev">${list.slice(0, 60).map((x) => `<div class="imp-row"><div class="b"><span class="muted small">Before</span> ${markBefore(x.o, x.h)}</div><div class="a"><span class="muted small">After</span> ${clickable(x.t)}</div></div>`).join('')}${list.length > 60 ? `<p class="muted small">…and ${list.length - 60} more rows, scrubbed the same way.</p>` : ''}</div>
+        <div class="field"><label for="scrubWords">Always remove these words (like your name), on this device only</label><input type="text" id="scrubWords" value="${esc((S.settings.scrubWords || []).join(', '))}" placeholder="e.g. Dana, Smith" autocomplete="off"><div class="hint">Separate with commas. Saved only in this app on this device.</div></div>
+        ${imp.words.length ? `<p class="small">Also removing for this file: ${imp.words.map((w) => `<span class="chip">${esc(w)}</span>`).join(' ')}</p>` : ''}
+        <div class="sheet-actions"><button class="btn" data-act="imp-save-clean">${icon('download')} Save scrubbed copy</button><button class="btn primary" data-act="imp-next">Next</button></div>`;
+    } else if (imp.step === 2) {
+      const r0 = imp.rows[0], m = imp.map, n = Math.max(...imp.rows.map((r) => r.length));
+      const opts = (sel, none) => `${none ? `<option value="-1" ${sel < 0 ? 'selected' : ''}>${none}</option>` : ''}${Array.from({ length: n }, (_, i) => `<option value="${i}" ${sel === i ? 'selected' : ''}>${esc(m.hasHeader ? r0[i] || `Column ${i + 1}` : `Column ${i + 1} (e.g. ${String(r0[i] ?? '').slice(0, 18)})`)}</option>`).join('')}`;
+      const tx = impTxs();
+      body += `<p class="small">The app guessed which column is which. Fix anything that looks wrong; it remembers this for files from the same bank.</p>
+        <div class="imp-map">
+          <label class="field"><span>Date</span><select data-imp="date">${opts(m.date)}</select></label>
+          <label class="field"><span>Description</span><select data-imp="desc">${opts(m.desc)}</select></label>
+          <label class="field"><span>Amount (one column)</span><select data-imp="amount">${opts(m.amount, 'Not used (separate columns)')}</select></label>
+          ${m.amount < 0 ? `<label class="field"><span>Money out (debit)</span><select data-imp="debit">${opts(m.debit, 'None')}</select></label><label class="field"><span>Money in (credit)</span><select data-imp="credit">${opts(m.credit, 'None')}</select></label>` : ''}
+          <label class="field"><span>Date format</span><select data-imp="fmt"><option value="mdy" ${m.fmt === 'mdy' ? 'selected' : ''}>Month/Day/Year</option><option value="dmy" ${m.fmt === 'dmy' ? 'selected' : ''}>Day/Month/Year</option></select></label>
+          <label class="field"><span>First row is headings</span><select data-imp="hasHeader"><option value="1" ${m.hasHeader ? 'selected' : ''}>Yes</option><option value="0" ${m.hasHeader ? '' : 'selected'}>No</option></select></label>
+        </div>
+        <div class="field"><div class="toggle-field"><label for="impFlip" style="margin:0">Purchases show as positive numbers (flip)</label><span class="switch"><input type="checkbox" id="impFlip" data-imp="flip" ${m.flip ? 'checked' : ''}><span></span></span></div><div class="hint">Some credit card files list purchases as positive. Turn this on if money out shows as money in below.</div></div>
+        <div class="card paylist"><strong>First few (${tx.length} found)</strong>${tx.slice(0, 6).map((t) => `<div class="item"><div class="main"><div class="title small">${esc(t.payee)}</div><div class="meta">${dateLabel(t.date)}</div></div><div class="amt num ${t.dir === 'in' ? 'good-t' : ''}">${t.dir === 'in' ? '+' : '−'}${money(t.amount)}</div></div>`).join('') || '<p class="muted small">No transactions with these settings.</p>'}</div>
+        <div class="sheet-actions"><button class="btn" data-act="imp-back">Back</button><button class="btn primary" data-act="imp-next" ${tx.length ? '' : 'disabled'}>Next</button></div>`;
+    } else {
+      const groups = {};
+      for (const t of imp.txs) { const g = t.dup ? 'dup' : t.target || 'none'; (groups[g] = groups[g] || []).push(t); }
+      const order = Object.keys(groups).sort((a, b) => (a === 'none' ? -1 : b === 'none' ? 1 : a === 'dup' ? 1 : b === 'dup' ? -1 : a === 'skip' ? 1 : b === 'skip' ? -1 : a.localeCompare(b)));
+      const gl = (g) => (g === 'none' ? '⚠️ Needs a home' : g === 'skip' ? 'Skipped (card payments and transfers)' : g === 'dup' ? 'Already imported before' : `${KLBL[g.split('|')[0]]}: ${esc(g.split('|').slice(1).join('|'))}`);
+      const sel = (t) => { const its = impItems(t.ym); return `<select data-impt="${t.i}" aria-label="Where it goes"><option value="" ${!t.target ? 'selected' : ''}>Needs a home</option><option value="skip" ${t.target === 'skip' ? 'selected' : ''}>Skip (transfer or not budget)</option>${['income', 'bills', 'spending'].map((k) => `<optgroup label="${KLBL[k]}">${its.filter((x) => x.kind === k).map((x) => `<option value="${k}|${esc(x.name)}" ${t.target === `${k}|${x.name}` ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>`; };
+      const on = imp.txs.filter((t) => t.on && t.target && t.target !== 'skip');
+      const months = [...new Set(on.map((t) => t.ym))].sort();
+      body += `<p class="small">Check where each one goes. Amounts are <b>added</b> to that item's Actual for the month of the transaction.</p>
+        ${order.map((g) => `<div class="imp-group"><h3>${gl(g)} <span class="muted small">(${groups[g].length})</span></h3>${groups[g].map((t) => `<div class="imp-tx ${t.on ? '' : 'off'}"><label class="imp-chk"><input type="checkbox" data-impon="${t.i}" ${t.on ? 'checked' : ''} aria-label="Import this"></label>
+          <div class="main"><div class="title small">${esc(t.payee) || '(no description)'}</div><div class="meta">${dateLabel(t.date)} · <span class="num ${t.dir === 'in' ? 'good-t' : ''}">${t.dir === 'in' ? '+' : '−'}${money(t.amount)}</span></div>${sel(t)}
+          ${t.target && t.target !== 'skip' ? `<label class="small imp-rem"><input type="checkbox" data-imprem="${t.i}" ${t.remember ? 'checked' : ''}> Remember: "${esc(Stmt.ruleText(t.payee))}" goes here</label>` : ''}</div></div>`).join('')}</div>`).join('')}
+        <div class="totals"><div class="row between"><span class="label">Ready to import</span><strong>${on.length} of ${imp.txs.length}</strong></div><div class="row between"><span class="label">Months</span><span>${months.map((m) => ymLabel(m, true)).join(', ') || '—'}</span></div></div>
+        ${months.some((m) => !S.months[m]) ? `<div class="notice info">${icon('info')}<div>${months.filter((m) => !S.months[m]).map((m) => ymLabel(m)).join(', ')} isn't started yet. Importing will start it (copying your plan from the month before).</div></div>` : ''}
+        <div class="sheet-actions"><button class="btn" data-act="imp-back">Back</button><button class="btn primary" data-act="imp-do" ${on.length ? '' : 'disabled'}>Import ${on.length}</button></div>`;
+    }
+    sh.innerHTML = `<div class="grab"></div>${sheetHead('Import a statement')}${body}`;
+  }
+  function impNext() {
+    if (imp.step === 1) {
+      const w = document.getElementById('scrubWords');
+      if (w) { const list = w.value.split(',').map((x) => x.trim()).filter(Boolean); if (list.join('|') !== (S.settings.scrubWords || []).join('|')) { S.settings.scrubWords = list; save(); impScrub(); impDraw(); toast('Scrubbed again with your words. Check, then tap Next.'); return; } }
+      if (imp.isOfx) { impMatch(); imp.step = 3; } else imp.step = 2;
+    } else if (imp.step === 2) {
+      S.importMaps = S.importMaps || {}; S.importMaps[imp.sig] = { ...imp.map }; save();
+      impMatch(); imp.step = 3;
+    }
+    impDraw(); const sh = sheetOpen && sheetOpen.querySelector('.sheet'); if (sh) sh.scrollTop = 0;
+  }
+  function impSaveClean() {
+    const q = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    const rows = imp.isOfx ? [['Date', 'Description', 'Amount'], ...imp.clean.map((t) => [t.date, t.payee, (t.dir === 'in' ? '' : '-') + t.amount.toFixed(2)])] : imp.cleanRows.map((r) => r.map((c) => c.t));
+    download(`scrubbed-${imp.name.replace(/\.[^.]+$/, '')}.csv`, '﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n'), 'text/csv');
+  }
+  function impDo() {
+    const list = imp.txs.filter((t) => t.on && t.target && t.target !== 'skip');
+    if (!list.length) return;
+    let count = 0; const months = new Set();
+    withUndo('Import', () => {
+      S.imported = S.imported || {}; S.importRules = S.importRules || [];
+      for (const t of list) {
+        if (!S.months[t.ym]) startMonth(t.ym, latestBefore(t.ym));
+        if ((S.imported[t.ym] || []).includes(t.h)) continue;
+        const [kind, ...rest] = t.target.split('|'); const name = rest.join('|');
+        const m = S.months[t.ym];
+        let it = m[kind].find((x) => Stmt.norm(x.name) === Stmt.norm(name));
+        if (!it) { it = { id: uid(kind[0]), name, planned: null, actual: null, ...(kind === 'bills' ? { due: null, paid: false } : {}) }; m[kind].push(it); }
+        it.actual = r2(num(it.actual) + t.amount);
+        if (kind === 'bills' && !it.paid) { it.paid = true; irregOnPaid(it, true); }
+        (S.imported[t.ym] = S.imported[t.ym] || []).push(t.h);
+        if (t.remember) { const c = Stmt.ruleText(t.payee); if (c && !S.importRules.some((r) => r.contains === c)) S.importRules.push({ contains: c, kind, name }); }
+        count++; months.add(t.ym);
+      }
+      if (!count) return false;
+    });
+    imp = null; closeSheet(); save(); render();
+    toast(count ? `Imported ${count} transaction${count > 1 ? 's' : ''} into ${[...months].sort().map((m) => ymLabel(m, true)).join(', ')}` : 'Nothing new to import', { undo: !!count });
+  }
+
   function vOverview() {
     if (!M()) return head('Overview', ymLabel(S.current)) + needMonth();
     const sm = monthSummary();
@@ -1834,7 +2170,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       const rec = list.filter((x) => x.recurring && x.recurring.on);
       if (rec.length) catSum += `<button class="btn block" data-act="recurring-list" style="margin-bottom:12px;justify-content:space-between"><span>Recurring: <b class="num">${money(r2(rec.reduce((a, x) => a + num(has(x.recurring.amount) ? x.recurring.amount : x.planned), 0)))}</b> a month</span><span class="muted small">${rec.length} item${rec.length > 1 ? 's' : ''} ›</span></button>`;
     }
-    if (coll === 'spending') catSum = `<button class="btn block" data-act="quick-spend" style="margin-bottom:12px">${icon('today')} + Quick spend</button>` + catSum;
+    if (coll === 'spending') catSum = `<div class="row" style="gap:8px;margin-bottom:12px"><button class="btn grow" data-act="quick-spend">${icon('today')} + Quick spend</button><button class="btn grow" data-act="import-stmt">${icon('upload')} Import statement</button></div>` + catSum;
     if (coll === 'spending' && list.length) {
       const st = list.map((x) => catState(x).state);
       const nw = st.filter((x) => x === 'warn').length, no = st.filter((x) => x === 'over').length;
@@ -2260,7 +2596,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <div class="card">
         <button class="btn primary block" data-act="export-json">${icon('download')} Save a backup file</button><div style="height:10px"></div>
         <button class="btn block" data-act="import-json">${icon('upload')} Restore from a backup file</button><div style="height:10px"></div>
-        <button class="btn block" data-act="export-csv">${icon('table')} Export ${ymLabel(S.current)} to Excel (CSV)</button>
+        <button class="btn block" data-act="export-csv">${icon('table')} Export ${ymLabel(S.current)} to Excel (CSV)</button><div style="height:10px"></div>
+        <button class="btn block" data-act="import-stmt">${icon('upload')} Import a bank statement</button>
         <input type="file" id="importFile" accept=".json,application/json" class="visually-hidden" aria-hidden="true" tabindex="-1">
         <p class="muted small" style="margin-bottom:0">Your data is stored only on this device. To move it to another device, save a backup file here and restore it there.</p>
       </div>
@@ -2480,7 +2817,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (f && window.matchMedia('(pointer:fine)').matches) f.focus();
     return scrim;
   }
-  function closeSheet() { if (sheetOpen) { sheetOpen.remove(); sheetOpen = null; document.body.style.overflow = ''; document.body.classList.remove('sheet-open'); } }
+  function closeSheet() { imp = null; if (sheetOpen) { sheetOpen.remove(); sheetOpen = null; document.body.style.overflow = ''; document.body.classList.remove('sheet-open'); } }
   const sheetHead = (t) => `<div class="sheet-head"><h2>${t}</h2><button class="close" data-act="close" aria-label="Close">${icon('x')}</button></div>`;
 
   function confirmBox(title, msg, yesLabel, onYes, danger = true) {
@@ -2964,6 +3301,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'ics': showIcsSheet(); break;
       case 'goal-ideas': showIdeas(); break;
       case 'badge-toggle': toggleBadge(); break;
+      case 'import-stmt': openImport(); break;
+      case 'imp-pick': document.getElementById('stmtFile').click(); break;
+      case 'imp-next': if (imp) impNext(); break;
+      case 'imp-back': if (imp) { imp.step = imp.step === 3 && !imp.isOfx ? 2 : 1; impDraw(); } break;
+      case 'imp-word': if (imp) { const w = t.dataset.w.replace(/^[^\w]+|[^\w]+$/g, ''); if (w && !imp.words.includes(w)) { imp.words.push(w); impScrub(); impDraw(); } } break;
+      case 'imp-save-clean': if (imp) impSaveClean(); break;
+      case 'imp-do': if (imp) impDo(); break;
       case 'insrange': S.ui.insRange = [3, 6, 12].includes(+t.dataset.n) ? +t.dataset.n : 6; save(); render(); break;
       case 'ins-toggle': S.ui.showInsights = !S.ui.showInsights; save(); render(); break;
       case 'recap': showRecap(t.dataset.ym); break;
@@ -3067,6 +3411,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       else { const v = parseMoney(el.value); f.amtVal = Number.isNaN(v) ? null : v; }
       save(); updateSearchResults();
     }, 200);
+  });
+  // Statement import controls (inside the import sheet).
+  document.addEventListener('change', (e) => {
+    const d = e.target.dataset || {}; if (!imp) return;
+    if (d.imp) { const k = d.imp; imp.map[k] = k === 'fmt' ? e.target.value : k === 'flip' ? e.target.checked : k === 'hasHeader' ? e.target.value === '1' : +e.target.value; if (k === 'amount' && imp.map.amount >= 0) { imp.map.debit = -1; imp.map.credit = -1; } impScrub(); impDraw(); }
+    else if (d.impt !== undefined) { const t = imp.txs[+d.impt]; t.target = e.target.value; t.on = !!t.target && t.target !== 'skip'; impDraw(); }
+    else if (d.impon !== undefined) { imp.txs[+d.impon].on = e.target.checked; impDraw(); }
+    else if (d.imprem !== undefined) { imp.txs[+d.imprem].remember = e.target.checked; }
   });
   document.addEventListener('change', (e) => {
     const k = e.target.dataset && e.target.dataset.sf; if (!k) return;
