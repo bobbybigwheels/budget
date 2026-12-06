@@ -134,6 +134,9 @@ h2 { font-size: 1.05rem; margin: 22px 0 10px; }
 .chip.bad { background: var(--bad-soft); color: var(--bad); }
 .chip.warn { background: var(--warn-soft); color: var(--warn); }
 .chip.blue { background: var(--primary-soft); color: var(--primary); }
+.chip.pay-debit { background: var(--good-soft); color: var(--good); border: 1px solid currentColor; }
+.chip.pay-credit { background: var(--surface-2); color: var(--c3); border: 1px solid currentColor; }
+.bench-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; width: 100%; margin-top: 10px; padding: 8px 10px; border: 0; border-radius: 10px; background: var(--surface-2); color: var(--text); font-size: .85rem; text-align: left; }
 .good-t { color: var(--good); } .bad-t { color: var(--bad); } .gray-t { color: var(--muted); } .warn-t { color: var(--warn); }
 
 .paid-toggle { border: 2px solid var(--line); background: var(--surface); border-radius: 12px; min-height: 44px; padding: 0 12px; font-weight: 700; font-size: .88rem; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
@@ -692,8 +695,65 @@ const Calc = (() => {
 })();
 if (typeof module !== 'undefined') module.exports = Calc;
 
+/* ---------- Bill types and Alberta comparisons ----------
+   Offline reference table. Only figures from a solid public source are included; types without one show tips only.
+   Sources:
+   - Rent: CMHC, Rental Market Report (published December 2025, October 2025 survey), purpose-built 2-bedroom
+     average rent: Edmonton CMA $1,603, Calgary CMA $1,914.
+     https://www.cmhc-schl.gc.ca/professionals/housing-markets-data-and-research/market-reports/rental-market-reports-major-centres
+   Looked for but no solid Alberta dollar figure found (left out on purpose, not guessed): electricity and natural gas
+   (UCA / AUC publish rates, not a typical total bill; the Canada Energy Regulator's 2026 snapshot gives Alberta only in a chart),
+   water/sewer/waste, internet and mobile (CRTC), and insurance (Statistics Canada Survey of Household Spending provincial
+   tables could not be reached). Refresh this table about once a year. */
+const BENCH_AS_OF = '2025-12';
+const BILL_TYPES = [
+  ['rent', 'Rent'], ['mortgage', 'Mortgage'], ['electricity', 'Electricity'], ['gas', 'Natural gas'], ['water', 'Water, sewer, waste'],
+  ['internet', 'Internet'], ['mobile', 'Mobile phone'], ['homeins', 'Home insurance'], ['tenantins', 'Tenant insurance'],
+  ['carins', 'Car insurance'], ['streaming', 'Streaming'], ['other', 'Other'],
+];
+const ALBERTA_BENCHMARKS = {
+  rent: { low: 1603, high: 1914, unit: 'month', label: 'Average 2-bedroom apartment rent: Edmonton $1,603, Calgary $1,914', source: 'CMHC Rental Market Report (October 2025 survey, purpose-built apartments)', url: 'https://www.cmhc-schl.gc.ca/professionals/housing-markets-data-and-research/market-reports/rental-market-reports-major-centres', asOf: '2025-10', note: 'Rents vary a lot with size, age and area. A 1-bedroom is usually less; houses and newer buildings more.' },
+};
+const BILL_TIPS = {
+  rent: ['Check rents for similar units nearby before renewing your lease.', 'Ask about a longer lease in exchange for keeping the same rent.'],
+  mortgage: ['Start shopping rates about 4 months before renewal; lenders can hold a rate for you.', 'Small extra payments within your prepayment limit cut interest.'],
+  electricity: ['Compare plans with the Utilities Consumer Advocate (UCA) cost comparison tool at ucahelps.alberta.ca.', 'Fixed-rate contracts protect you from price spikes but can cost more than the regulated rate; read the term and cancellation fee.'],
+  gas: ['Compare natural gas plans with the UCA cost comparison tool at ucahelps.alberta.ca.', 'A programmable thermostat and furnace filter change help most in winter.'],
+  water: ['Look for leaks: a running toilet can waste a lot of water each month.', 'Check if your city offers a low-flow fixture rebate.'],
+  internet: ['Call your provider and ask for a loyalty or retention rate, especially when a promo ends.', 'Check if you pay for more speed than you use.'],
+  mobile: ['Compare with the smaller brands (Koodo, Fido, Public Mobile and others) on the same networks.', 'Ask for a better plan when your contract or promo ends.'],
+  homeins: ['Get quotes from 2 or 3 insurers or a broker every year or two.', 'Bundling home and car, or a higher deductible, can lower the price.'],
+  tenantins: ['Tenant insurance is usually cheap; bundling with car insurance often saves more.', 'Check your coverage amount matches what you own.'],
+  carins: ['Get quotes from a broker at renewal; prices differ a lot between insurers.', 'Ask about discounts for winter tires, bundling or low mileage.'],
+  streaming: ['Rotate subscriptions: keep one or two at a time and switch when you finish a show.', 'Check for ad-supported plans or bundles with your phone or internet.'],
+};
+// Guess a bill type from its name (null if no idea).
+function guessBillType(name) {
+  const n = String(name || '').toLowerCase();
+  const t = (re) => re.test(n);
+  if (t(/mortgage/)) return 'mortgage';
+  if (t(/\brent\b|landlord|apartment/)) return 'rent';
+  if (t(/tenant/)) return 'tenantins';
+  if (t(/insur|intact|aviva|wawanesa|td ins|belair|ama ins|cooperators|co-operators/)) return t(/car|auto|vehicle/) ? 'carins' : t(/home|house|condo/) ? 'homeins' : 'carins';
+  if (t(/netflix|disney|crave|spotify|prime video|amazon prime|youtube|apple tv|paramount|hulu|streaming/)) return 'streaming';
+  if (t(/koodo|fido|freedom|public mobile|virgin|chatr|lucky|mobile|mobility|wireless|cell|phone/)) return 'mobile';
+  if (t(/internet|wifi|wi-fi|shaw|rogers|telus|bell|novus|starlink/)) return 'internet';
+  if (t(/atco|natural gas|gas bill|apex|\bgas\b.*(co|utility)|utility gas/)) return 'gas';
+  if (t(/water|sewer|waste|garbage|recycl/)) return 'water';
+  if (t(/enmax|epcor|direct energy|electric|power|hydro|just energy|utilities/)) return 'electricity';
+  return null;
+}
+// 'fair' | 'high' | 'low' | null compared with a benchmark range (15% leeway on each side).
+function benchCompare(amount, b) {
+  if (!b || !(+amount > 0)) return null;
+  if (amount > b.high * 1.15) return 'high';
+  if (amount < b.low * 0.85) return 'low';
+  return 'fair';
+}
+if (typeof module !== 'undefined') module.exports = { guessBillType, benchCompare, ALBERTA_BENCHMARKS };
+
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 function seedState() {
   const d = new Date();
   const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -881,7 +941,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const m = M(); if (!m) return [];
     const da = m.debtActual || {};
     return [
-      ...m.bills.map((b) => ({ kind: 'bill', id: b.id, name: b.name, due: b.due, amount: b.planned, paid: !!b.paid })),
+      ...m.bills.map((b) => ({ kind: 'bill', id: b.id, name: b.name, due: b.due, amount: b.planned, paid: !!b.paid, pay: b.pay, payCard: b.payCard })),
       ...S.debts.filter((d) => has(d.name)).map((d) => ({ kind: 'debt', id: d.id, name: `${d.name} (min payment)`, due: d.due, amount: d.minimum, paid: !!(da[d.id] && da[d.id].paid) })),
     ];
   }
@@ -1077,6 +1137,36 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     return head(title, sub, reorderBtn(coll, list.length)) + reorderNote(coll) + addBtn(coll, addLabel) + catSum + (list.length || everyday ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta, isIncome) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div></div>` + cards + everyday + trkNote : empty(coll === 'income' ? 'income' : 'spending', emptyText));
   }
 
+  const billTypeOf = (b) => (b.btype === 'none' ? null : b.btype || guessBillType(b.name));
+  const typeLabel = (k) => (BILL_TYPES.find((x) => x[0] === k) || [, ''])[1];
+  function payChip(b) {
+    if (b.pay === 'debit') return '<span class="chip pay-debit">Debit</span>';
+    if (b.pay === 'credit') { const d = b.payCard && S.debts.find((x) => x.id === b.payCard); return `<span class="chip pay-credit">Credit${d ? ` · ${esc(d.name)}` : ''}</span>`; }
+    return '';
+  }
+  function benchLine(b) {
+    const k = billTypeOf(b); if (!k) return '';
+    const bm = ALBERTA_BENCHMARKS[k];
+    if (!bm) return BILL_TIPS[k] ? `<button class="bench-line" data-act="bench" data-t="${k}">${typeLabel(k)} · tips to save ›</button>` : '';
+    const c = benchCompare(num(has(b.actual) ? b.actual : b.planned), bm);
+    const chip = c === 'high' ? '<span class="chip warn">Higher than typical, worth shopping around</span>' : c === 'low' ? '<span class="chip good">Lower than typical</span>' : c === 'fair' ? '<span class="chip good">Looks fair</span>' : '';
+    return `<button class="bench-line" data-act="bench" data-t="${k}"><span>Typical in Alberta: ${money(bm.low)} to ${money(bm.high)} a ${bm.unit} ›</span>${chip}</button>`;
+  }
+  function showBench(k) {
+    const bm = ALBERTA_BENCHMARKS[k], tips = BILL_TIPS[k] || [];
+    openSheet(`${sheetHead(typeLabel(k))}
+      ${bm ? `<div class="card"><strong>Typical in Alberta</strong><div class="num" style="font-size:1.3rem;font-weight:800;margin:4px 0">${money(bm.low)} to ${money(bm.high)} a ${bm.unit}</div><div class="small">${esc(bm.label)}</div>${bm.note ? `<p class="muted small" style="margin-bottom:0">${esc(bm.note)}</p>` : ''}</div>
+        <p class="small"><b>Source:</b> ${esc(bm.source)}, figures from ${ymLabel(bm.asOf)}.<br><span class="muted" style="overflow-wrap:anywhere">${esc(bm.url)}</span></p>` : `<div class="notice info">${icon('info')}<div>No solid public figure for a typical ${typeLabel(k).toLowerCase()} bill in Alberta was found, so the app doesn't compare this one rather than guess.</div></div>`}
+      ${tips.length ? `<h2>Ideas to save</h2><ul class="help" style="padding-left:20px">${tips.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <p class="muted small">These are rough averages. Every household is different, so treat this as a starting point, not advice.</p>`);
+  }
+
+  function paySplit(list) {
+    const amt = (b) => num(has(b.actual) ? b.actual : b.planned);
+    const deb = r2(list.filter((b) => b.pay === 'debit').reduce((a, b) => a + amt(b), 0)), cre = r2(list.filter((b) => b.pay === 'credit').reduce((a, b) => a + amt(b), 0));
+    if (!deb && !cre) return '';
+    return `<div class="row between small" style="margin-top:6px"><span class="label">Paid with</span><span class="num">${money(deb)} by debit, ${money(cre)} by credit</span></div>`;
+  }
   function vBills() {
     if (!M()) return head('Bills', ymLabel(S.current)) + needMonth();
     const list = M().bills;
@@ -1085,12 +1175,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const sorted = mine ? list : [...list].sort((a, b) => (has(a.due) ? a.due : 99) - (has(b.due) ? b.due : 99));
     const cards = orderedCards('bills', sorted, (b, acts) => {
       const od = isOverdue(b.due, b.paid);
-      return `<div class="card"><div class="item"><div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div></div>
-        <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${acts}</div>`;
+      const pc = payChip(b);
+      return `<div class="card"><div class="item"><div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div>${pc ? `<div class="badges">${pc}</div>` : ''}</div>
+        <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${reorderOn === 'bills' ? '' : benchLine(b)}${acts}</div>`;
     });
     const sortSeg = list.length > 1 ? `<div class="seg" role="group" aria-label="Sort bills"><button data-act="billsort" data-m="due" aria-pressed="${!mine}">By due date</button><button data-act="billsort" data-m="mine" aria-pressed="${mine}">My order</button></div>` : '';
     return head('Bills', 'Fixed bills that are about the same every month', `<div class="reorder-tools">${sortSeg}${reorderBtn('bills', list.length)}</div>`) + reorderNote('bills', ' Bills now show in <b>My order</b>.') + addBtn('bills', 'Add a bill') +
-      (list.length ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div></div>` + cards : empty('bills', 'No bills yet. Tap <b>+ Add a bill</b> to start.')) +
+      (list.length ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div>${paySplit(list)}</div>` + cards : empty('bills', 'No bills yet. Tap <b>+ Add a bill</b> to start.')) +
       `<p class="muted small">Debt minimum payments are listed on the Debts tab and appear on the Bill Calendar automatically.</p>`;
   }
 
@@ -1171,7 +1262,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const rowHtml = (x) => {
       const od = isOverdue(x.due, x.paid);
       const chipCls = x.from === 'Payday 1' ? 'blue' : x.from === 'Payday 2' ? 'good' : x.from ? 'warn' : '';
-      return `<div class="item"><div class="dueday">${has(x.due) ? x.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(x.name)}</div><div class="meta"><span class="num">${money(x.amount)}</span> ${x.from ? `<span class="chip ${chipCls}">${x.from === 'Before Payday 1' ? "Last month's pay" : x.from}</span>` : ''}</div></div>
+      return `<div class="item"><div class="dueday">${has(x.due) ? x.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(x.name)}</div><div class="meta"><span class="num">${money(x.amount)}</span> ${payChip(x)} ${x.from ? `<span class="chip ${chipCls}">${x.from === 'Before Payday 1' ? "Last month's pay" : x.from}</span>` : ''}</div></div>
         <button class="paid-toggle ${x.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="${x.kind}" data-id="${x.id}" aria-pressed="${x.paid}">${icon(od && !x.paid ? 'warn' : 'check')} ${x.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>`;
     };
     let body;
@@ -1214,6 +1305,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <div class="setting stack"><div class="grow"><div class="k">Warn me when a category reaches</div><div class="v">Spending bars turn yellow at this point, and red when over the limit</div></div>
           <div class="seg" role="group" aria-label="Warning level">${[0.7, 0.8, 0.9].map((w) => `<button data-act="warnat" data-w="${w}" aria-pressed="${S.settings.warnAt === w}">${w * 100}%</button>`).join('')}</div></div>
       </div></div>
+      <h2>Bill comparisons</h2>
+      <div class="settings-list"><div class="card"><div class="setting"><div class="grow"><div class="k">Alberta typical costs</div><div class="v">Figures last updated ${ymLabel(BENCH_AS_OF)}. Only rent has a solid public figure so far; other bill types show saving tips. Kept inside the app, nothing is looked up online.</div></div></div></div></div>
       <h2>Daily tracker</h2>
       <div class="settings-list"><div class="card">
         <div class="setting"><div class="grow"><div class="k">Count daily spending toward Spending</div><div class="v">Entries with a category add to that category; others show as "Everyday". What you type on Spending isn't changed.</div></div>
@@ -1512,7 +1605,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function fieldHtml(f, v, values = {}) {
     const html = fieldHtml_(f, v);
     if (!f.showIf) return html;
-    return html.replace('<div class="field"', `<div class="field" data-showif="${f.showIf}" ${values[f.showIf] ? '' : 'hidden'}`);
+    const [sk, sv] = f.showIf.split('=');
+    const on = sv === undefined ? !!values[sk] : values[sk] === sv;
+    return html.replace('<div class="field"', `<div class="field" data-showif="${f.showIf}" ${on ? '' : 'hidden'}`);
   }
   function fieldHtml_(f, v) {
     const id = `f_${f.k}`;
@@ -1534,8 +1629,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const form = s.querySelector('#theForm');
     if (onDelete) s.querySelector('#delBtn').onclick = onDelete;
     // Fields with showIf appear only while that toggle is on.
-    const syncShow = () => form.querySelectorAll('[data-showif]').forEach((el) => { const tg = form.elements[el.dataset.showif]; el.hidden = !(tg && tg.checked); });
-    form.addEventListener('change', (e) => { if (e.target.type === 'checkbox') syncShow(); });
+    // showIf: 'key' = shown while that toggle is on; 'key=value' = shown while that select has this value.
+    const shownBy = (cond) => { const [k, v] = cond.split('='); const el = form.elements[k]; if (!el) return false; return v === undefined ? !!el.checked : el.value === v; };
+    const syncShow = () => form.querySelectorAll('[data-showif]').forEach((el) => { el.hidden = !shownBy(el.dataset.showif); });
+    form.addEventListener('change', (e) => { if (e.target.type === 'checkbox' || e.target.tagName === 'SELECT') syncShow(); });
     let added = 0;
     const inputs = () => [...form.querySelectorAll('input[type=text], select')];
     const resetForm = () => {
@@ -1573,7 +1670,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         if (f.section) continue;
         const el = form.elements[f.k];
         let v;
-        if (f.showIf && !(form.elements[f.showIf] && form.elements[f.showIf].checked)) { out[f.k] = null; continue; }
+        if (f.showIf && !shownBy(f.showIf)) { out[f.k] = null; continue; }
         if (f.type === 'toggle') v = el.checked;
         else if (f.type === 'select') v = el.value;
         else if (f.type === 'text') v = el.value.trim();
@@ -1597,7 +1694,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
 
   const F = {
     income: [{ k: 'name', label: 'Income source', type: 'text', req: true, ph: 'e.g. Paycheque – main job' }, { k: 'planned', label: 'Planned amount', type: 'money', req: true }, { k: 'actual', label: 'Actual amount received', type: 'money', hint: 'Optional. Fill in once it arrives.' }],
-    bills: [{ k: 'name', label: 'Bill name', type: 'text', req: true, ph: 'e.g. Rent' }, { k: 'due', label: 'Due day of the month (1–31)', type: 'day', ph: 'e.g. 1' }, { k: 'planned', label: 'Planned amount', type: 'money', req: true }, { k: 'actual', label: 'Actual amount paid', type: 'money', hint: 'Optional.' }, { k: 'paid', label: 'Paid this month', type: 'toggle' }],
+    bills: [{ k: 'name', label: 'Bill name', type: 'text', req: true, ph: 'e.g. Rent' }, { k: 'due', label: 'Due day of the month (1–31)', type: 'day', ph: 'e.g. 1' }, { k: 'planned', label: 'Planned amount', type: 'money', req: true }, { k: 'actual', label: 'Actual amount paid', type: 'money', hint: 'Optional.' }, { k: 'paid', label: 'Paid this month', type: 'toggle' },
+      { k: 'pay', label: 'Paid with', type: 'select', options: [['', 'Not set'], ['debit', 'Debit (from bank account)'], ['credit', 'Credit card']] },
+      { k: 'btype', label: 'Bill type', type: 'select', options: [['', 'Guess from the name'], ...BILL_TYPES, ['none', "Don't compare"]], hint: 'Used to compare with typical costs in Alberta.' }],
     spending: [{ k: 'name', label: 'Category', type: 'text', req: true, ph: 'e.g. Groceries' }, { k: 'planned', label: 'Planned (your limit)', type: 'money', req: true }, { k: 'actual', label: 'Actual spent so far', type: 'money', hint: 'Optional. Update it as the month goes.' }],
     debts: [{ k: 'name', label: 'Debt name', type: 'text', req: true, ph: 'e.g. Credit card' }, { k: 'balance', label: 'Balance owed', type: 'money', hint: 'Leave blank to keep it out of the payoff plan.' }, { k: 'apr', label: 'Interest rate (APR)', type: 'percent', ph: 'e.g. 19.99' }, { k: 'minimum', label: 'Minimum monthly payment', type: 'money', req: true }, { k: 'due', label: 'Due day of the month (1–31)', type: 'day' }],
     goals: [{ k: 'name', label: 'Goal name', type: 'text', req: true, ph: 'e.g. Emergency fund' }, { k: 'target', label: 'Target amount', type: 'money', req: true }, { k: 'saved', label: 'Saved so far', type: 'money' }, { k: 'monthly', label: 'Monthly contribution', type: 'money' }, { k: 'rate', label: 'Yearly interest rate (optional)', type: 'percent', hint: 'Leave blank or 0 to ignore interest.' }, { k: 'wantMonths', label: 'I want it in (months), optional', type: 'int', hint: 'Shows how much to save each month to hit this deadline.' }],
@@ -1624,6 +1723,15 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         { k: '_rDay', label: 'Usually charged on day (optional)', type: 'day', showIf: '_rOn', hint: 'This month, it fills in once this day has passed.' });
       values._rOn = !!r.on; values._rAmt = r.amount; values._rDay = r.day;
     }
+    if (coll === 'bills') {
+      values.pay = values.pay || ''; values.btype = values.btype || '';
+      const cards = S.debts.filter((d) => has(d.name));
+      if (cards.length) {
+        const i = fields.findIndex((f) => f.k === 'pay');
+        fields.splice(i + 1, 0, { k: 'payCard', label: 'Which card? (optional)', type: 'select', showIf: 'pay=credit', options: [['', 'Not set'], ...cards.map((d) => [d.id, esc(d.name)])] });
+        values.payCard = values.payCard || '';
+      }
+    }
     if (coll === 'goals' && M()) {
       fields.push({ section: ymLabel(S.current) }, { k: '_added', label: 'Added this month (actual)', type: 'money' });
       values._added = (M().saveActual || {})[id];
@@ -1640,6 +1748,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         else { target = { id: uid(coll[0]), ...out }; if (coll === 'bills' && target.paid === undefined) target.paid = false; list.push(target); }
         if (coll === 'debts' && M()) { M().debtActual = M().debtActual || {}; M().debtActual[target.id] = { paid: !!extra._paid, amount: extra._amount }; }
         if (coll === 'goals' && M()) { M().saveActual = M().saveActual || {}; M().saveActual[target.id] = extra._added; }
+        if (coll === 'bills') { target.pay = target.pay || null; target.btype = target.btype || null; target.payCard = target.pay === 'credit' ? target.payCard || null : null; }
         if (coll === 'spending') {
           const was = target.recurring;
           if (extra._rOn) {
@@ -1816,7 +1925,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       add('OVERVIEW', 'Planned', 'Actual');
       [['Total income', sm.income], ['Fixed bills', sm.bills], ['Variable spending', sm.spending], ['Debt payments', sm.debt], ['Savings', sm.savings], ['Left over', sm.left]].forEach(([l, v]) => add(l, n(v.planned), n(v.actual)));
       add(''); add('INCOME', 'Planned', 'Actual'); m.income.forEach((x) => add(x.name, n(x.planned), n(x.actual)));
-      add(''); add('BILLS', 'Due day', 'Planned', 'Actual', 'Paid?'); m.bills.forEach((x) => add(x.name, x.due ?? '', n(x.planned), n(x.actual), x.paid ? 'Yes' : 'No'));
+      add(''); add('BILLS', 'Due day', 'Planned', 'Actual', 'Paid?', 'Paid with'); m.bills.forEach((x) => { const d = x.payCard && S.debts.find((y) => y.id === x.payCard); add(x.name, x.due ?? '', n(x.planned), n(x.actual), x.paid ? 'Yes' : 'No', x.pay === 'debit' ? 'Debit' : x.pay === 'credit' ? `Credit${d ? ` (${d.name})` : ''}` : ''); });
       const tk = tracked();
       add(''); add('SPENDING', 'Planned', 'Actual (typed)', 'Tracked (daily)', 'Total spent'); m.spending.forEach((x) => add(x.name, n(x.planned), n(x.actual), n(trackedOf(x)), n(spentOf(x))));
       if (tk.other) add('Everyday (daily tracker)', '', '', n(tk.other), n(tk.other));
@@ -1868,6 +1977,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'move': moveAndSave(t.dataset.c, t.dataset.id, t.dataset.dir); break;
       case 'schedule': showSchedule(); break;
       case 'recurring-list': showRecurring(); break;
+      case 'bench': showBench(t.dataset.t); break;
       case 'pad': padPress(t.dataset.k); break;
       case 'padcat': { padCat = padCat === t.dataset.cat ? '' : t.dataset.cat; const r = padRoot(); if (r) r.querySelectorAll('[data-act=padcat]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === padCat))); break; }
       case 'pad-add': padAdd(t.dataset.day); break;
