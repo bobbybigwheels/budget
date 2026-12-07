@@ -36,7 +36,7 @@
   --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 2px 8px rgba(20, 30, 50, .05);
   --nav-h: 68px;
   --field-bg: #fffbea; --field-ink: #1a2a6c;
-  font-size: 17px;
+  font-size: 16px; /* 1.32.0: a bit smaller (was 17px) */
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -102,7 +102,7 @@ main { flex: 1; min-width: 0; padding: 16px 16px calc(var(--nav-h) + 28px + env(
 
 /* ---------- Page bits ---------- */
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 4px 0 14px; flex-wrap: wrap; }
-.page-head h1 { font-size: 1.55rem; margin: 0; letter-spacing: -.01em; }
+.page-head h1 { font-size: 1.4rem; margin: 0; letter-spacing: -.01em; }
 .page-head p { margin: 2px 0 0; color: var(--muted); font-size: .92rem; }
 h2 { font-size: 1.05rem; margin: 22px 0 10px; }
 .muted { color: var(--muted); }
@@ -281,7 +281,7 @@ table.myears tr.tap { cursor: pointer; }
 /* ---------- Overview ---------- */
 .hero { padding: 20px; }
 .hero .label { font-weight: 650; color: var(--muted); font-size: .9rem; text-transform: uppercase; letter-spacing: .04em; }
-.hero .big:not(.btn) { font-size: 2.5rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; margin: 4px 0; }
+.hero .big:not(.btn) { font-size: 2.2rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; margin: 4px 0; }
 .sumtable { width: 100%; border-collapse: collapse; }
 .sumtable th { text-align: right; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; padding: 0 0 8px; }
 .sumtable th:first-child { text-align: left; }
@@ -494,8 +494,8 @@ details.upd li { margin: 4px 0; line-height: 1.4; }
 .brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Text size (Settings > Display) ---------- */
-:root.ts-l { font-size: 19px; }
-:root.ts-xl { font-size: 21px; }
+:root.ts-l { font-size: 18px; }
+:root.ts-xl { font-size: 20px; }
 .dueday { width: 2.6rem; height: 2.6rem; min-width: 44px; min-height: 44px; }
 .calday .n { line-height: 1.6; min-width: 1.1rem; }
 .navbtn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -886,6 +886,51 @@ body.fab-tucked .fab { transform: translateY(140%); opacity: 0; pointer-events: 
 .more-grid .btn svg { width: 24px; height: 24px; }
 :root.ts-xl .more-grid { grid-template-columns: 1fr 1fr; }
 .search-box .clear[hidden] { display: none; }
+/* 1.32.0 Money left over projection */
+.left-proj { margin-top: 6px; }
+.left-proj .row { padding: 6px 0; border-top: 1px solid var(--line); }
+.left-proj .row:first-child { border-top: 0; }
+/* 1.32.0 Quick adjust */
+.adj-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.adj-row .range { flex: 1; min-width: 0; min-height: 44px; accent-color: var(--primary); }
+.adj-val { min-width: 5.5em; text-align: right; font-weight: 700; }
+.adj-bar > div { white-space: nowrap; }
+.adj-bar { position: sticky; top: calc(env(safe-area-inset-top) + 66px); z-index: 5; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; margin: 0 0 6px; border-radius: 12px; background: var(--primary-soft); border: 1px solid var(--line); }
+.adj-bar .k { color: var(--muted); font-size: .85rem; }
+.card.off .dueday, .card.off .title, .card.off .amt { opacity: .55; }
+/* 1.32.0 Simple: Home "Where your money goes" */
+.mg-bar { display: flex; height: 22px; border-radius: 11px; overflow: hidden; margin: 12px 0 6px; background: var(--gray-soft); }
+.mg-bar span { height: 100%; }
+.mg-rows { display: grid; }
+.mg-row { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; font-size: .95rem; text-align: left; cursor: pointer; width: 100%; }
+.mg-row:first-child { border-top: 0; }
+.mg-row .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; margin: 0; }
+.mg-row .grow { flex: 1; }
+/* 1.32.0 Simple: Home flags, spending bars, Mortgage tools */
+.home-hero .bar { margin-top: 12px; }
+.home-left { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.flags { display: grid; gap: 8px; margin: 0 0 12px; }
+.flag { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--primary); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: .95rem; text-align: left; cursor: pointer; }
+.flag svg { width: 20px; height: 20px; flex: none; color: var(--primary); }
+.flag > span:first-of-type { flex: 1; }
+.flag .go { color: var(--muted); font-weight: 700; }
+.flag.bad { border-left-color: var(--bad); } .flag.bad svg { color: var(--bad); }
+.flag.warn { border-left-color: var(--warn); } .flag.warn svg { color: var(--warn); }
+.flag.good { border-left-color: var(--good); cursor: default; } .flag.good svg { color: var(--good); }
+.hbars { margin-top: 6px; }
+.hbar { margin: 10px 0 0; }
+.hbar-track { position: relative; height: 12px; border-radius: 6px; background: var(--gray-soft, #e6eaf0); margin-top: 4px; }
+.hbar-track .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--good); }
+.hbar-track .fill.warn { background: var(--warn); } .hbar-track .fill.over { background: var(--bad); }
+.hbar-track .lim { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); opacity: .55; }
+.item.recent { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mgrid.m3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 420px) { .mgrid.m3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mort-budget { padding: 10px 0 0 !important; border-top: 1px solid var(--line); margin-top: 12px; }
+.mtools .tool { padding: 12px 0; border-top: 1px solid var(--line); margin-top: 12px; }
+.mtools summary .muted { font-weight: 400; }
+.sm-select { min-height: 44px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .9rem; }
+.slide-card .mdetails { margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -1038,20 +1083,23 @@ const Calc = (() => {
     const income = { planned: s(month.income, 'planned'), actual: s(month.income, 'actual') };
     const offIrreg = opts.offIrreg || [];
     const offMort = opts.offMort || [];
-    const billList = (month.bills || []).filter((b) => !(b.mortId && offMort.includes(b.mortId)) && (opts.skipIrreg ? !b.irregId : !(b.irregId && offIrreg.includes(b.irregId))));
+    // 1.32.0: the mortgage is its own line, never a bill. Old bills linked to a mortgage (b.mortId) are counted in opts.mort by the app.
+    const billList = (month.bills || []).filter((b) => !b.mortId && !b.off && (opts.skipIrreg ? !b.irregId : !(b.irregId && offIrreg.includes(b.irregId))));
     const bills = { planned: s(billList, 'planned'), actual: s(billList, 'actual') };
     const setaside = { planned: r2(num(opts.setAside && opts.setAside.planned)), actual: r2(num(opts.setAside && opts.setAside.actual)) };
-    const spending = { planned: s(month.spending, 'planned'), actual: r2(s(month.spending, 'actual') + num(extraSpend)) };
+    const spList = (month.spending || []).filter((x) => !x.off); // 1.32.0: unticked categories are left out
+    const spending = { planned: s(spList, 'planned'), actual: r2(s(spList, 'actual') + num(extraSpend)) };
     const debt = {
       planned: r2(s(debts, 'minimum') + num(extra)),
       actual: r2((opts.paidDebts || debts).reduce((a, d) => a + num(da[d.id] && da[d.id].amount), 0) + num(month.extraActual)),
     };
     const savings = { planned: s(goals, 'monthly'), actual: r2(goals.reduce((a, g) => a + num(sa[g.id]), 0)) };
+    const mort = { planned: r2(num(opts.mort && opts.mort.planned)), actual: r2(num(opts.mort && opts.mort.actual)) };
     const left = {
-      planned: r2(income.planned - bills.planned - spending.planned - debt.planned - savings.planned - setaside.planned),
-      actual: r2(income.actual - bills.actual - spending.actual - debt.actual - savings.actual - setaside.actual),
+      planned: r2(income.planned - bills.planned - mort.planned - spending.planned - debt.planned - savings.planned - setaside.planned),
+      actual: r2(income.actual - bills.actual - mort.actual - spending.actual - debt.actual - savings.actual - setaside.actual),
     };
-    return { income, bills, spending, debt, savings, setaside, left };
+    return { income, bills, mort, spending, debt, savings, setaside, left };
   }
 
   /* ---------- List order ---------- */
@@ -1199,7 +1247,7 @@ const Calc = (() => {
   function health(sm, useActual) {
     const v = (x) => num(useActual ? x.actual : x.planned);
     const inc = v(sm.income);
-    const out = v(sm.bills) + v(sm.spending) + v(sm.debt) + v(sm.savings) + v(sm.setaside || {});
+    const out = v(sm.bills) + v(sm.mort || {}) + v(sm.spending) + v(sm.debt) + v(sm.savings) + v(sm.setaside || {});
     const tile = (key, label, ratio, good, watch, higherIsBetter) => {
       if (ratio === null) return { key, label, ratio: null, level: 'none' };
       const level = higherIsBetter ? (ratio >= good ? 'good' : ratio >= watch ? 'watch' : 'high') : (ratio <= good ? 'good' : ratio <= watch ? 'watch' : 'high');
@@ -1274,8 +1322,9 @@ const Calc = (() => {
   // Planned spending total minus spent so far (typed actual + tracked). daysLeft optional, for a per-day amount.
   function leftToSpend(month, spentFn, otherTracked = 0, daysLeft = null) {
     if (!month) return null;
-    const planned = r2((month.spending || []).reduce((a, x) => a + num(x.planned), 0));
-    const spent = r2((month.spending || []).reduce((a, x) => a + num(spentFn(x)), 0) + num(otherTracked));
+    const on = (month.spending || []).filter((x) => !x.off);
+    const planned = r2(on.reduce((a, x) => a + num(x.planned), 0));
+    const spent = r2(on.reduce((a, x) => a + num(spentFn(x)), 0) + num(otherTracked));
     const left = r2(planned - spent);
     return { planned, spent, left, perDay: daysLeft && daysLeft > 0 && left > 0 ? r2(left / daysLeft) : null };
   }
@@ -1283,7 +1332,7 @@ const Calc = (() => {
   // Checkmarks: a debt or yearly cost with off: true is left out of the budget maths (kept in the list and in net worth).
   const inBudget = (x) => !(x && x.off);
   // Bottom tab bar: keeps only pickable keys, no repeats, at most 5; falls back to the default when fewer than 2 are left.
-  const NAV_DEFAULT = ['overview', 'today', 'bills', 'debts'];
+  const NAV_DEFAULT = ['overview', 'spending', 'bills', 'mortgage'];
   function cleanNavTabs(list, pickable) {
     if (!Array.isArray(list)) return [...NAV_DEFAULT];
     const out = [];
@@ -2017,7 +2066,7 @@ const Vault = (() => {
 const Sync = (() => {
   const SHARED = ['debts', 'goals', 'irregular', 'assets', 'otherDebts', 'mortgages'];
   const MONTHLY = ['income', 'bills', 'spending'];
-  const META = ['debtActual', 'saveActual', 'extraActual', 'setAsideActual', 'setAsideBy', 'irregAdded'];
+  const META = ['mortPaid', 'debtActual', 'saveActual', 'extraActual', 'setAsideActual', 'setAsideBy', 'irregAdded'];
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const strip = (x) => { const { updatedAt, by, ...rest } = x; return rest; };
   const same = (a, b) => JSON.stringify(strip(a)) === JSON.stringify(strip(b));
@@ -2119,12 +2168,23 @@ const Sync = (() => {
 if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.31.0';
+const APP_VERSION = '1.32.0';
 /* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
    the top of UPDATES for the new version (plain words, 2-4 items,
    no dates). The app shows the newest 5. Keep at most 10 entries;
    delete the oldest when adding past that. */
 const UPDATES = [
+  { v: '1.32.0', title: 'Simple', items: [
+    'Home is now your insights: what\'s left to spend this month, up to 3 things worth knowing, spending by category, recent spending and what\'s coming up.',
+    'One way to add spending: the round + on every page. Amount, category, done.',
+    'Mortgage has its own tab and is no longer a bill. Its payment still counts in your budget, with Mark paid, and it shows on Home and the Bill calendar.',
+    'Mortgage tab is shorter: balance, payment, payoff date and rate up top; one Pay it off sooner card (every month, once a year or one time); the rest is under More tools.',
+    'Bottom bar: Home, Spending, Bills, Mortgage, More. Debts, Savings, Insights, Daily log and Settings are under More.',
+    'Side buttons and the Overview add buttons are gone.',
+    'No more pop-up after an update. What\'s new is always here in Latest updates.',
+    'Bills and Spending: a round checkmark on the left of each one. Untick it to leave it out of your budget and every total. Tap Adjust for sliders that change planned amounts and show your left over as you slide.',
+    'Text is a little smaller everywhere. Spending categories open with a tap (Edit and Delete are inside).',
+  ] },
   { v: '1.31.0', title: 'Clean and clear', items: [
     'One spending total: Log spending (it replaces Quick spend), the Today keypad and the side buttons all count in Spending, so every page shows the same "left to spend".',
     'Overview is shorter: Left over, add buttons, bills still to pay with Mark paid, the month table, Coming up, and Goals and debts. The rest moved to Insights.',
@@ -2342,6 +2402,17 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (mo.amortEnd === undefined) mo.amortEnd = null;
       if (!Array.isArray(mo.stmtChecks)) mo.stmtChecks = [];
     }
+    // 1.32.0 "Simple": the mortgage stops being a bill. Linked bills from this month on are removed (the mortgage
+    // itself counts from now); earlier months keep theirs, counted under Mortgage. Runs once.
+    if (S.settings.mortOwn !== true) {
+      const d0 = new Date(), t = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}`;
+      for (const mo of S.mortgages) if (!/^\d{4}-\d{2}$/.test(mo.budgetFrom || '')) mo.budgetFrom = t;
+      for (const [ym, m] of Object.entries(S.months)) if (ym >= t && m && Array.isArray(m.bills)) m.bills = m.bills.filter((b) => !b.mortId);
+      S.settings.mortOwn = true;
+    }
+    // 1.32.0: Home, Spending, Bills, Mortgage, then More. Side buttons are retired (the round + is the one way to add spending).
+    if (S.ui.simpleNav !== true) { S.ui.navTabs = [...Calc.NAV_DEFAULT]; S.ui.sideBtns.on = false; S.ui.simpleNav = true; }
+    S.ui.leftLong = S.ui.leftLong === true;
     if (typeof S.ui.showInsights !== 'boolean') S.ui.showInsights = true;
     { // Insights parts on/off (1.24.0). The old single switch turned off the four page cards; carry that over once.
       const o = S.ui.insShow && typeof S.ui.insShow === 'object' && !Array.isArray(S.ui.insShow) ? S.ui.insShow : null, ins = {};
@@ -2352,9 +2423,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     }
     // Latest updates: last version this device has seen (per device, never merged or backed up).
     if (!Updates.valid(S.ui.seenVersion)) S.ui.seenVersion = freshInstall ? APP_VERSION : '1.22.0';
-    if (typeof S.ui.whatsNewPopup !== 'boolean') S.ui.whatsNewPopup = true;
+    S.ui.whatsNewPopup = false; // 1.32.0: no pop-up after updates
     { const o = S.ui.mortSlide && typeof S.ui.mortSlide === 'object' ? S.ui.mortSlide : {};
-      S.ui.mortSlide = { mode: o.mode === 'yearly' ? 'yearly' : 'monthly', amount: Number.isFinite(o.amount) && o.amount > 0 ? o.amount : null,
+      S.ui.mortSlide = { mode: ['yearly', 'once'].includes(o.mode) ? o.mode : 'monthly', date: /^\d{4}-\d{2}-\d{2}$/.test(o.date || '') ? o.date : null, amount: Number.isFinite(o.amount) && o.amount > 0 ? o.amount : null,
         month: Number.isInteger(o.month) && o.month >= 1 && o.month <= 12 ? o.month : 4, years: [5, 10, 15, 20, 25].includes(o.years) ? o.years : 'payoff',
         rate: Number.isFinite(o.rate) && o.rate >= 0 && o.rate <= 0.15 ? o.rate : 0.06 }; }
     S.settings.badge = !!S.settings.badge;
@@ -2434,13 +2505,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     palette: '<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
     mortgage: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M12 11v7M14 12.5c-.3-.6-1-1-2-1-1.1 0-1.8.6-1.8 1.3 0 1.9 3.8 1 3.8 2.9 0 .8-.8 1.4-2 1.4-1 0-1.7-.4-2-1.1"/>',
     spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m12 8 1.4 2.6L16 12l-2.6 1.4L12 16l-1.4-2.6L8 12l2.6-1.4z"/>',
+    sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
     sort: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m13 16 4 4 4-4"/>',
   };
   const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
   /* ================= Navigation ================= */
   const VIEWS = [
-    ['overview', 'Overview', 'home'], ['today', 'Today', 'today'], ['income', 'Income', 'income'], ['bills', 'Bills', 'bills'],
+    ['overview', 'Home', 'home'], ['today', 'Daily log', 'today'], ['income', 'Income', 'income'], ['bills', 'Bills', 'bills'],
     ['spending', 'Spending', 'spending'], ['debts', 'Debts', 'debts'], ['mortgage', 'Mortgage', 'mortgage'], ['savings', 'Savings', 'savings'],
     ['calendar', 'Bill calendar', 'calendar'], ['networth', 'Net worth', 'networth'], ['insights', 'Insights', 'insights'], ['glance', 'Left to spend', 'today'], ['search', 'Search', 'search'], ['settings', 'Settings', 'settings'],
   ];
@@ -2450,12 +2522,12 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   let reorderOn = null; // which list is in reorder mode (not saved)
   if (!VIEWS.some((v) => v[0] === view)) view = 'overview';
 
-  function go(v) { if (v !== view) { dayView = null; padVal = ''; padCat = ''; debtEdit = null; debtAddCount = 0; debtRun = []; if (v !== 'debts') pendingExtra = null; } view = v; reorderOn = null; try { history.replaceState(null, '', '#' + v); } catch (e) {} closeSheet(); render(); window.scrollTo(0, 0); }
+  function go(v) { if (v !== view) { dayView = null; padVal = ''; padCat = ''; debtEdit = null; debtAddCount = 0; debtRun = []; if (v !== 'debts') pendingExtra = null; } view = v; reorderOn = null; adjOn = null; try { history.replaceState(null, '', '#' + v); } catch (e) {} closeSheet(); render(); window.scrollTo(0, 0); }
 
   // The round + tucks away while scrolling down and comes back on the way up (1.31.0).
   let fabY = 0;
   // Near the top of a page that has its own Add button, that button does the job, so the + stays out of the way.
-  const nearOwnAdd = (y) => y < 220 && !!document.querySelector('#view .add-btn');
+  const nearOwnAdd = () => false; // 1.32.0: the + is always the way to add spending
   function fabTuck(on) { document.body.classList.toggle('fab-tucked', !!on || nearOwnAdd(window.scrollY || 0)); }
   window.addEventListener('scroll', () => {
     const y = window.scrollY || 0, d = y - fabY;
@@ -2475,7 +2547,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const sb = document.getElementById('searchBtn');
     if (view === 'search') sb.setAttribute('aria-current', 'page'); else sb.removeAttribute('aria-current');
     // Round +: not on pages with their own add buttons (1.31.0).
-    document.getElementById('fab').hidden = ['settings', 'overview', 'today', 'search', 'glance'].includes(view);
+    // 1.32.0: the round + is the one way to add spending, on every page but Settings and Search.
+    document.getElementById('fab').hidden = ['settings', 'search', 'glance'].includes(view) || !!adjOn;
     // Month switcher only where the month changes what you see.
     document.querySelector('.month-switch').hidden = ['settings', 'mortgage', 'networth', 'search'].includes(view);
     setTimeout(() => fabTuck(false), 0);
@@ -2492,7 +2565,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function renderSideBtns() {
     const box = document.getElementById('sideBtns'); if (!box) return;
     const sb = S.ui.sideBtns, shown = sb.on ? sb.items.map((it, i) => [it, i]).filter(([it]) => it.type === 'page' || sideCat(it.name)) : [];
-    const show = shown.length > 0 && view !== 'settings';
+    const show = false; // 1.32.0: side buttons retired; the round + is the one way to add spending
     box.hidden = !show;
     document.body.classList.toggle('has-side', show);
     if (!show) { box.innerHTML = ''; return; }
@@ -2643,6 +2716,26 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   // Mortgages switched off: their linked bill (mortId) is left out of every budget sum, like an unticked debt.
   const offMortIds = () => S.mortgages.filter((x) => !Calc.inBudget(x)).map((x) => x.id);
   const mortBillOff = (b) => !!(b && b.mortId && offMortIds().includes(b.mortId));
+  // 1.32.0: the mortgage is its own thing, not a bill. What it costs in month ym:
+  // older months keep the bill it was linked to (b.mortId); from mo.budgetFrom on, the mortgage itself counts.
+  function mortMonth(ym = S.current) {
+    const m = S.months[ym], out = { planned: 0, actual: 0, items: [] };
+    if (!m) return out;
+    for (const mo of S.mortgages) {
+      if (!Calc.inBudget(mo)) continue;
+      const old = (m.bills || []).filter((b) => b.mortId === mo.id);
+      if (old.length) { for (const b of old) { out.planned += num(b.planned); out.actual += num(b.actual); out.items.push({ mo, bill: b, planned: num(b.planned), paid: !!b.paid }); } continue; }
+      if (ym < (mo.budgetFrom || '0000-00')) continue;
+      let c = 0; try { c = num(Mortgage.monthlyTotal(mo)); } catch (e) { c = 0; }
+      if (!(c > 0)) continue;
+      const mp = (m.mortPaid || {})[mo.id];
+      out.planned += c; if (mp) out.actual += has(mp.amount) ? num(mp.amount) : c;
+      out.items.push({ mo, planned: r2(c), paid: !!mp });
+    }
+    out.planned = r2(out.planned); out.actual = r2(out.actual);
+    return out;
+  }
+  const mortDueDay = (mo) => (mo.nextPayDate ? +String(mo.nextPayDate).slice(8, 10) : null);
   function sims() {
     const ds = budgetDebts();
     return {
@@ -2655,7 +2748,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const m = M(); if (!m) return [];
     const da = m.debtActual || {};
     return [
-      ...m.bills.filter((b) => !mortBillOff(b)).map((b) => ({ kind: 'bill', id: b.id, name: b.name, due: b.due, amount: b.planned, paid: !!b.paid, pay: b.pay, payCard: b.payCard })),
+      ...m.bills.filter((b) => !b.mortId && !b.off).map((b) => ({ kind: 'bill', id: b.id, name: b.name, due: b.due, amount: b.planned, paid: !!b.paid, pay: b.pay, payCard: b.payCard })),
+      ...mortMonth().items.map((x) => (x.bill ? { kind: 'bill', id: x.bill.id, name: x.bill.name, due: x.bill.due, amount: x.planned, paid: x.paid, mort: true } : { kind: 'mort', id: x.mo.id, name: x.mo.name || 'Mortgage', due: mortDueDay(x.mo), amount: x.planned, paid: x.paid, mort: true })),
       ...budgetDebts().filter((d) => has(d.name)).map((d) => ({ kind: 'debt', id: d.id, name: `${d.name} (min payment)`, due: d.due, amount: d.minimum, paid: !!(da[d.id] && da[d.id].paid) })),
     ];
   }
@@ -2682,26 +2776,39 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const setAsideTotal = (ym = S.current) => { const by = ((S.months[ym] || {}).setAsideBy) || {}; return budgetIrreg().reduce((a, it) => a + Calc.setAsidePerMonth({ ...it, set: num(it.set) - num(by[it.id]) }, ym), 0); };
   const monthSummary = (ym = S.current) => {
     const m = S.months[ym], on = S.settings.irregInBudget && S.irregular.length > 0;
-    return Calc.summary(m, budgetDebts(), S.goals, S.settings.extraDebt, tracked(ym).total, { paidDebts: S.debts, offMort: offMortIds(), ...(on ? { setAside: { planned: setAsideTotal(ym), actual: m.setAsideActual }, skipIrreg: true } : { offIrreg: offIrregIds() }) });
+    const offTrk = r2((m.spending || []).filter((x) => x.off).reduce((a, x) => a + trackedOf(x, ym), 0));
+    return Calc.summary(m, budgetDebts(), S.goals, S.settings.extraDebt, r2(tracked(ym).total - offTrk), { paidDebts: S.debts, mort: mortMonth(ym), ...(on ? { setAside: { planned: setAsideTotal(ym), actual: m.setAsideActual }, skipIrreg: true } : { offIrreg: offIrregIds() }) });
   };
-  const catState = (x, ym = S.current) => Calc.catProgress(x.planned, spentOf(x, ym), S.settings.warnAt, daysLeftIn(ym));
+  const catState = (x, ym = S.current) => x.off ? { state: 'none', pct: 0, left: 0 } : Calc.catProgress(x.planned, spentOf(x, ym), S.settings.warnAt, daysLeftIn(ym));
   const STATE_LABEL = { ok: 'On track', warn: 'Close to limit', over: 'Over limit' };
   function catBar(x) {
     const c = catState(x);
     if (c.state === 'none') return `<div class="catline muted" style="margin-top:8px"><span>No limit set</span></div>`;
     return `<div class="bar ${c.state}" role="img" aria-label="${c.pct}% of limit used, ${STATE_LABEL[c.state]}"><span style="width:${Math.min(100, Math.max(0, c.pct))}%"></span></div>
       <div class="catline"><span class="pctl ${c.state === 'over' ? 'bad-t' : c.state === 'warn' ? 'warn-t' : 'good-t'}">${c.pct}% used · ${STATE_LABEL[c.state]}</span><span>${c.left >= 0 ? `${money(c.left)} left` : `<b class="bad-t">${money(-c.left)} over</b>`}</span></div>
-      ${c.perDay ? `<div class="muted small">${money(c.perDay)} per day for the rest of the month</div>` : ''}`;
+`;
   }
 
   /* ================= Views ================= */
+  /* Quick adjust (1.32.0, script 50): one slider per counted bill / spending category for its planned amount.
+     Sliding updates the numbers live; letting go saves (with Undo). Only shown after tapping Adjust. */
+  let adjOn = null; const adjOrig = {};
+  const adjMax = (x) => Math.max(100, Math.ceil((num(x.planned) * 2) / 50) * 50);
+  const adjBtn = (coll, n) => (n ? (adjOn === coll ? `<button class="btn sm primary" data-act="adjust" data-c="${coll}">${icon('check')} Done</button>` : `<button class="btn sm" data-act="adjust" data-c="${coll}">${icon('sliders')} Adjust</button>`) : '');
+  const adjSlider = (coll, x) => (adjOn === coll && !x.off ? `<div class="adj-row"><input type="range" class="range" data-adj="${coll}" data-id="${esc(x.id)}" min="0" max="${adjMax(x)}" step="${num(x.planned) >= 500 ? 10 : 5}" value="${num(x.planned)}" aria-label="Planned amount for ${esc(x.name)}"><span class="num adj-val" data-adj-val="${esc(x.id)}">${money(num(x.planned))}</span></div>` : '');
+  function adjBarInner(coll) {
+    const sm = monthSummary(), lt = coll === 'spending' ? lts(S.current) : null;
+    return `<div><span class="k">Left over this month</span> <b class="num ${sm.left.planned >= 0 ? 'good-t' : 'bad-t'}">${money(sm.left.planned)}</b></div>` +
+      (lt ? `<div><span class="k">Left to spend</span> <b class="num ${lt.left >= 0 ? '' : 'bad-t'}">${money(lt.left)}</b></div>` : `<div><span class="k">Bills</span> <b class="num">${money(sm.bills.planned)}</b></div>`);
+  }
+  const adjBar = (coll) => (adjOn === coll ? `<div class="adj-bar" id="adjBar" aria-live="polite">${adjBarInner(coll)}</div><p class="muted small" style="margin:0 0 10px">Slide to change this month's plan. It saves when you let go.</p>` : '');
   function head(title, sub, extra = '') {
     return `<div class="page-head"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra}</div>`;
   }
   const addBtn = (coll, label) => `<button class="btn primary add-btn" data-act="add" data-c="${coll}">${icon('plus')} ${label}</button>`;
   const itemActions = (coll, id) => `<div class="item-actions"><button class="icon-btn" data-act="edit" data-c="${coll}" data-id="${id}">${icon('edit')} Edit</button><button class="icon-btn del" data-act="del" data-c="${coll}" data-id="${id}">${icon('trash')} Delete</button></div>`;
   // Reorder mode, shared by Income, Spending, Bills, Debts and Savings.
-  const reorderBtn = (coll, n) => (n > 1 ? (reorderOn === coll
+  const reorderBtn = (coll, n) => (n > 1 && !adjOn ? (reorderOn === coll
     ? `<button class="btn sm primary" data-act="reorder" data-c="${coll}">${icon('check')} Done</button>`
     : `<button class="btn sm" data-act="reorder" data-c="${coll}">${icon('sort')} Reorder</button>`) : '');
   const reorderActions = (coll, id, i, n) => `<div class="item-actions reorder">
@@ -2967,7 +3074,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Income and outgoing by month"><line x1="8" x2="${W - 8}" y1="${H - P}" y2="${H - P}" stroke="var(--line)"/>${bars}</svg>
       <div class="legend row wrap" style="gap:14px"><span class="small"><span class="dot" style="background:var(--c4)"></span>Income</span><span class="small"><span class="dot" style="background:var(--c2)"></span>Outgoing</span></div>`;
   }
-  const outOf = (sm, act) => { const v = (o) => num(act ? o.actual : o.planned); return r2(v(sm.bills) + v(sm.spending) + v(sm.debt) + v(sm.savings) + v(sm.setaside || {})); };
+  const outOf = (sm, act) => { const v = (o) => num(act ? o.actual : o.planned); return r2(v(sm.bills) + v(sm.mort || {}) + v(sm.spending) + v(sm.debt) + v(sm.savings) + v(sm.setaside || {})); };
   const insOn = (k) => S.ui.insShow[k] !== false;
   function vInsights() {
     const n = S.ui.insRange, on = insOn;
@@ -2996,12 +3103,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <div class="row between wrap"><h2>Spending habits</h2>${seg}</div>
       <div class="card">${rk.length ? rk.map((x) => `<div style="margin:8px 0"><div class="row between small"><span>${esc(x.name)} <span class="muted">· ${x.kind}</span></span><span class="num" style="font-weight:700">${money(x.total)}${x.usedPlanned ? '*' : ''}</span></div><div class="bar blue"><span style="width:${(x.total / maxT) * 100}%"></span></div></div>`).join('') : '<p class="muted small">No amounts yet.</p>'}
         <p class="muted small" style="margin-bottom:0">Totals over the last ${Math.min(n, hist.length)} month${hist.length === 1 ? '' : 's'} with data.${rk.some((x) => x.usedPlanned) ? ' * includes planned amounts where no actual was entered.' : ''}</p></div>` : '';
-    const trendsHtml = !on('trends') ? '' : tr.length ? `<div class="card"><strong>Growing and shrinking</strong><p class="muted small" style="margin:2px 0 6px">Last 3 months compared with the 3 before (monthly average).</p>${tr.slice(0, 6).map((t) => `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${esc(t.name)}</span><span class="${t.change > 0 ? 'bad-t' : 'good-t'}" style="font-weight:700">${t.change > 0 ? '▲' : '▼'} ${Math.round(Math.abs(t.change) * 100)}% <span class="muted" style="font-weight:500">(${money(t.before)} → ${money(t.recent)})</span></span></div>`).join('')}</div>` : (all.length < 4 ? '<p class="muted small">Growing and shrinking categories show once you have 4 or more months.</p>' : '');
+    const trendsHtml = !on('trends') ? '' : tr.length ? `<div class="card"><strong>Growing and shrinking</strong><p class="muted small" style="margin:2px 0 6px">Last 3 months compared with the 3 before (monthly average).</p>${tr.slice(0, 6).sort((a, b) => b.change - a.change).map((t) => `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${esc(t.name)}</span><span class="${t.change > 0 ? 'bad-t' : 'good-t'}" style="font-weight:700">${t.change > 0 ? '▲' : '▼'} ${Math.round(Math.abs(t.change) * 100)}% <span class="muted" style="font-weight:500">(${money(t.before)} → ${money(t.recent)})</span></span></div>`).join('')}</div>` : (all.length < 4 ? '<p class="muted small">Growing and shrinking categories show once you have 4 or more months.</p>' : '');
     const proj = [
       on('debtFree') ? `<div class="card tap" data-act="go" data-v="debts"><strong>Debt-free</strong><div style="font-size:1.4rem;font-weight:800;margin-top:4px">${sim.months === 0 ? 'No debt balances' : sim.months === 'over' ? 'Over 10 years' : ymLabel(sim.date)}</div>${typeof sim.months === 'number' && sim.months > 0 ? `<div class="muted small">${sim.months} months · ${money(sim.totalInterest)} interest still to pay (${METHOD_NAME[S.settings.method || 'avalanche']} plan)</div>` : ''}${debtLine}</div>` : '',
-      on('leftOver') ? `<div class="card"><strong>Money left over</strong><div class="muted small">Average per month: <b class="${lt.avg >= 0 ? 'good-t' : 'bad-t'}">${money(lt.avg)}</b></div>
-          <div class="row between small" style="margin-top:8px"><span>If it carries on, in 6 months</span><b class="num">${money(lt.in6)}</b></div><div class="row between small"><span>In 12 months</span><b class="num">${money(lt.in12)}</b></div>
-          <p class="muted small" style="margin-bottom:0">A straight-line average of past months (actual where income was entered).</p></div>` : '',
+      on('leftOver') ? leftOverCard(lt) : '',
       on('goals') ? `<div class="card tap" data-act="go" data-v="savings"><strong>Savings goals</strong>${S.goals.length ? S.goals.map((g) => { const c = Calc.goal(g, S.current); return `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${esc(goalIcon(g))} ${esc(g.name)}</span><span>${c.status === 'reached' ? '<span class="good-t">Reached</span>' : c.status === 'add-monthly' ? '<span class="warn-t">No monthly amount</span>' : c.date ? ymLabel(c.date, true) : '—'}</span></div>`; }).join('') : '<p class="muted small">No goals yet.</p>'}</div>` : '',
       on('incomeVsOut') && all.length ? `<div class="card"><strong>Income vs outgoing</strong>${barChart(allMonths.slice(-Math.max(n, 3)).map((h) => { const act = h.sm.income.actual > 0; return { label: ymLabel(h.ym, true).slice(0, 3), a: act ? h.sm.income.actual : h.sm.income.planned, b: outOf(h.sm, act) }; }))}<p class="muted small" style="margin-bottom:0">Actual where income was entered, otherwise planned.</p></div>` : '',
     ].filter(Boolean);
@@ -3011,9 +3116,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const patHtml = on('patterns') ? `
       <h2>Patterns</h2>
       <div class="card">${!pt.overMonths.length && !pt.spikes.length && !pt.billsUp.length ? '<p class="muted small" style="margin:0">Nothing stands out yet.</p>' : ''}
-        ${pt.overMonths.length ? `<div class="small"><b>Overspent months:</b> ${pt.overMonths.map((o) => `${ymLabel(o.ym, true)} (+${money(o.over)})`).join(', ')}</div>` : ''}
-        ${pt.spikes.length ? `<div class="small" style="margin-top:6px"><b>Spikes:</b> ${pt.spikes.map((x) => `${esc(x.name)} in ${ymLabel(x.ym, true)} (${money(x.amount)} vs ${money(x.avg)} average)`).join('; ')}</div>` : ''}
-        ${pt.billsUp.length ? `<div class="small" style="margin-top:6px"><b>Bills that went up:</b> ${pt.billsUp.map((x) => `${esc(x.name)} in ${ymLabel(x.ym, true)} (${money(x.from)} → ${money(x.to)})`).join('; ')}</div>` : ''}</div>` : '';
+        ${pt.overMonths.length ? `<div class="small"><b>Overspent months:</b> ${[...pt.overMonths].sort((a, b) => b.over - a.over).map((o) => `${ymLabel(o.ym, true)} (+${money(o.over)})`).join(', ')}</div>` : ''}
+        ${pt.spikes.length ? `<div class="small" style="margin-top:6px"><b>Spikes:</b> ${[...pt.spikes].sort((a, b) => b.amount - a.amount).map((x) => `${esc(x.name)} in ${ymLabel(x.ym, true)} (${money(x.amount)} vs ${money(x.avg)} average)`).join('; ')}</div>` : ''}
+        ${pt.billsUp.length ? `<div class="small" style="margin-top:6px"><b>Bills that went up:</b> ${[...pt.billsUp].sort((a, b) => (b.to - b.from) - (a.to - a.from)).map((x) => `${esc(x.name)} in ${ymLabel(x.ym, true)} (${money(x.from)} → ${money(x.to)})`).join('; ')}</div>` : ''}</div>` : '';
     const tipsHtml = on('tips') ? `
       <h2>Ideas</h2>
       <div class="card">${tp.length ? `<ul style="padding-left:20px;margin:0">${tp.map((t) => `<li style="margin:6px 0">${esc(t)}</li>`).join('')}</ul>` : '<p class="muted small" style="margin:0">No ideas yet. Check back after a month or two.</p>'}
@@ -3022,6 +3127,15 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     return head('Insights', 'The big picture across all your months', choose) + `
       ${monthHtml}${few ? `<div class="notice info">${icon('info')}<div>Trends appear after a few finished months. For now, here's what can be worked out.</div></div>` : ''}${habitsHtml}
       ${trendsHtml}${projHtml}${patHtml}${tipsHtml}`;
+  }
+  // Money left over (1.32.0, D): 3 months, 6 months, 1 year; "Longer look" adds 2 to 30 years. Per device: S.ui.leftLong.
+  function leftOverCard(lt) {
+    const fromPlan = !lt.pts.length, avg = fromPlan ? (M() ? monthSummary().left.planned : 0) : lt.avg;
+    const spans = [[3, '3 months'], [6, '6 months'], [12, '1 year'], ...(S.ui.leftLong ? [2, 3, 5, 7, 10, 15, 20, 25, 30].map((y) => [y * 12, `${y} years`]) : [])];
+    return `<div class="card"><div class="row between"><strong>Money left over</strong><label class="row small" style="gap:8px;cursor:pointer"><span class="muted">Longer look</span><span class="switch"><input type="checkbox" data-act="left-long" ${S.ui.leftLong ? 'checked' : ''} aria-label="Show up to 30 years"><span></span></span></label></div>
+      <div class="muted small">Average per month: <b class="${avg >= 0 ? 'good-t' : 'bad-t'}">${money(avg)}</b></div>
+      <div class="left-proj">${spans.map(([m, l]) => `<div class="row between small"><span>In ${l}</span><b class="num ${avg >= 0 ? '' : 'bad-t'}">${money(r2(avg * m))}</b></div>`).join('')}</div>
+      <p class="muted small" style="margin-bottom:0">If it carries on at this rate, without interest. ${fromPlan ? 'Based on this month\'s plan until a month is finished.' : 'From the average of your finished months (actual where income was entered).'}</p></div>`;
   }
   // One insight line on a section page, linking to the Insights page (1.31.0: was a card). Finished months only.
   function sectionInsights(sec) {
@@ -3062,7 +3176,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function calItemsFor(ym) {
     const m = S.months[ym]; if (!m) return [];
     const da = m.debtActual || {};
-    return [...m.bills.map((b) => ({ name: b.name, due: b.due, amount: b.planned, paid: !!b.paid })),
+    const mm = mortMonth(ym);
+    return [...m.bills.filter((b) => !b.mortId && !b.off).map((b) => ({ name: b.name, due: b.due, amount: b.planned, paid: !!b.paid })),
+      ...mm.items.map((x) => ({ name: x.mo.name || 'Mortgage', due: x.bill ? x.bill.due : mortDueDay(x.mo), amount: x.planned, paid: x.paid })),
       ...budgetDebts().filter((d) => has(d.name)).map((d) => ({ name: `${d.name} (min payment)`, due: d.due, amount: d.minimum, paid: !!(da[d.id] && da[d.id].paid) }))];
   }
   function vGlance() {
@@ -3471,9 +3587,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function moneyGoesCard(sm) {
     const L = sm.left;
     const parts = [
-      ['Bills', sm.bills.planned, 'var(--c1)'], ['Spending', sm.spending.planned, 'var(--c2)'],
+      ['Bills', sm.bills.planned, 'var(--c1)'], ['Mortgage', (sm.mort || {}).planned || 0, 'var(--muted)'], ['Spending', sm.spending.planned, 'var(--c2)'],
       ['Debt', sm.debt.planned, 'var(--c3)'], ['Savings', sm.savings.planned, 'var(--c4)'], ['Yearly costs', sm.setaside.planned, 'var(--warn)'], ['Left over', Math.max(0, L.planned), 'var(--c5)'],
-    ].filter((p) => p[1] > 0);
+    ].filter((p) => p[1] > 0).sort((a, b) => b[1] - a[1]);
     const tot = parts.reduce((a, p) => a + p[1], 0);
     if (!(tot > 0)) return '';
     let acc = 0; const R = 15.9155;
@@ -3512,71 +3628,109 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (!parts.length) return '';
     return `<div class="card gd-card"><strong>Goals and debts</strong>${parts.join('')}</div>`;
   }
+  /* ---------- Home (1.32.0 "Simple"): Insights first. Left to spend, a few flags, a spending chart, recent spending, what's due. ---------- */
+  function homeFlags(sm) {
+    const out = [], m = M(), t = todayYm();
+    const flag = (cls, ic, html, v) => out.push(`<button class="flag ${cls}" ${v ? `data-act="go" data-v="${v}"` : 'type="button"'}>${icon(ic)}<span>${html}</span>${v ? '<span class="go" aria-hidden="true">›</span>' : ''}</button>`);
+    if (sm.income.planned > 0 && sm.left.planned < 0) flag('bad', 'warn', `Your plan is <b>${money(-sm.left.planned)} short</b> this month.`, 'insights');
+    const hot = m.spending.map((x) => ({ x, c: catState(x) })).filter((o) => o.c.state === 'over' || o.c.state === 'warn').sort((a, b) => b.c.pct - a.c.pct);
+    const over = hot.filter((o) => o.c.state === 'over');
+    if (over.length) flag('bad', 'spending', over.length === 1 ? `<b>${esc(over[0].x.name)}</b> is ${money(-over[0].c.left)} over its limit.` : `Over the limit: <b>${over.slice(0, 3).map((o) => esc(o.x.name)).join(', ')}</b>.`, 'spending');
+    else if (hot.length) flag('warn', 'spending', `<b>${esc(hot[0].x.name)}</b> is at ${hot[0].c.pct}% with ${money(hot[0].c.left)} left.`, 'spending');
+    if (S.current === t) {
+      const day = new Date().getDate(), open = calItems().filter((x) => !x.paid && has(x.due));
+      const late = open.filter((x) => num(x.due) < day), soon = open.filter((x) => num(x.due) >= day && num(x.due) - day <= 3).sort((a, b) => a.due - b.due);
+      if (late.length) flag('bad', 'warn', `<b>${esc(late[0].name)}</b>${late.length > 1 ? ` and ${late.length - 1} more` : ''} ${late.length > 1 ? 'are' : 'is'} past due.`, 'calendar');
+      else if (soon.length) flag('', 'bills', `<b>${esc(soon[0].name)}</b> (${money(soon[0].amount)}) is due ${num(soon[0].due) === day ? 'today' : num(soon[0].due) - day === 1 ? 'tomorrow' : `in ${num(soon[0].due) - day} days`}.`, 'calendar');
+    }
+    try { const tr = Insights.trends(doneHist(insHist(120))).filter((x) => x.change > 0.15)[0]; if (tr) flag('warn', 'insights', `<b>${esc(tr.name)}</b> is up ${Math.round(tr.change * 100)}% lately (${money(tr.before)} → ${money(tr.recent)} a month).`, 'insights'); } catch (e) {}
+    for (const mo of S.mortgages) { const r = Mortgage.renewal(mo.termEnd, ymd()); if (r && (r.level === 'red' || r.level === 'amber' || r.level === 'past')) { flag(r.level === 'amber' ? 'warn' : 'bad', 'mortgage', r.level === 'past' ? `<b>${esc(mo.name)}</b>: the renewal date has passed.` : `<b>${esc(mo.name)}</b> renews in ${r.months ? durLabel(r.months) : `${r.days} days`}. Time to compare rates.`, 'mortgage'); break; } }
+    return out.slice(0, 3);
+  }
+  // Home: where this month's money goes, as one bar of the income plus a row per part (1.32.0, D's ask).
+  function homeMoneyGoes(sm) {
+    const inc = sm.income.planned; if (!(inc > 0)) return '';
+    const lt = lts(S.current), spent = lt ? Math.min(lt.spent, sm.spending.planned) : 0, spLeft = r2(Math.max(0, sm.spending.planned - spent));
+    const parts = [
+      ['Bills', sm.bills.planned, 'var(--c1)', 'bills'], ['Mortgage', sm.mort.planned, 'var(--c4)', 'mortgage'],
+      ['Debt payments', sm.debt.planned, 'var(--c3)', 'debts'], ['Savings', sm.savings.planned, 'var(--good)', 'savings'],
+      ['Yearly costs (set aside)', sm.setaside.planned, 'var(--c5)', 'bills'],
+      ['Spending: spent so far', spent, 'var(--c2)', 'spending', true], ['Spending: still to spend', spLeft, 'var(--c2)', 'spending', false, true],
+      ['Left over', Math.max(0, sm.left.planned), 'var(--primary-soft)', 'insights'],
+    ].filter((p) => p[1] > 0).sort((a, b) => b[1] - a[1]); // D: highest at the top
+    const tot = Math.max(inc, parts.reduce((a, p) => a + p[1], 0));
+    const seg = (p) => `<span style="width:${(p[1] / tot) * 100}%;background:${p[2]};${p[5] ? 'opacity:.4;' : ''}" title="${esc(p[0])} ${money(p[1])}"></span>`;
+    return `<div class="card money-goes"><div class="row between"><strong>Where your money goes</strong><span class="muted small">${money(inc)} coming in</span></div>
+      <div class="mg-bar" role="img" aria-label="${esc(parts.map((p) => `${p[0]} ${money(p[1])}`).join(', '))}">${parts.map(seg).join('')}</div>
+      <div class="mg-rows">${parts.map((p) => `<button class="mg-row" data-act="go" data-v="${p[3]}"><span class="dot" style="background:${p[2]};${p[5] ? 'opacity:.4' : ''}"></span><span class="grow">${p[0]}</span><span class="num"><b>${money(p[1])}</b> <span class="muted">${Math.round((p[1] / inc) * 100)}%</span></span></button>`).join('')}
+      ${sm.left.planned < 0 ? `<div class="mg-row bad-t" style="font-weight:700"><span class="dot" style="background:var(--bad)"></span><span class="grow">Short</span><span class="num">${money(-sm.left.planned)}</span></div>` : ''}</div></div>`;
+  }
+  function homeChart() {
+    const m = M(), rows = m.spending.filter((x) => has(x.name) && !x.off).map((x) => ({ x, spent: spentOf(x), c: catState(x) })).filter((o) => o.spent > 0 || num(o.x.planned) > 0)
+      .sort((a, b) => b.spent - a.spent).slice(0, 6);
+    if (!rows.length) return '';
+    const big = Math.max(...rows.map((o) => Math.max(o.spent, num(o.x.planned))), 1);
+    return `<div class="card tap" data-act="go" data-v="spending"><div class="row between"><strong>Spending by category</strong><span class="muted small">spent of limit</span></div>
+      <div class="hbars">${rows.map(({ x, spent, c }) => `<div class="hbar"><div class="row between small"><span>${esc(x.name)}</span><span class="num"><b class="${c.state === 'over' ? 'bad-t' : ''}">${money(spent)}</b>${num(x.planned) ? ` <span class="muted">of ${money(x.planned)}</span>` : ''}</span></div>
+        <div class="hbar-track" role="img" aria-label="${esc(x.name)}: ${money(spent)} spent${num(x.planned) ? ` of ${money(x.planned)}` : ''}"><span class="fill ${c.state === 'none' ? 'ok' : c.state}" style="width:${Math.min(100, (spent / big) * 100)}%"></span>${num(x.planned) ? `<span class="lim" style="left:${Math.min(100, (num(x.planned) / big) * 100)}%"></span>` : ''}</div></div>`).join('')}</div></div>`;
+  }
+  function homeRecent() {
+    const all = [];
+    for (const [k, list] of Object.entries(S.daily || {})) for (const e of list || []) all.push({ k, e });
+    all.sort((a, b) => (a.k === b.k ? num(b.e.t) - num(a.e.t) : a.k < b.k ? 1 : -1));
+    const top = all.slice(0, 5);
+    return `<div class="card"><div class="row between"><strong>Recent spending</strong>${all.length ? '<button class="icon-btn" data-act="go" data-v="today">See all</button>' : ''}</div>
+      ${top.length ? `<div class="paylist">${top.map(({ k, e }) => `<button class="item recent tap" data-act="entry-edit" data-day="${k}" data-id="${esc(e.id)}" aria-label="Edit ${money(e.amount)} ${esc(e.label || e.cat || '')}"><div class="main"><div class="title">${esc(e.label || e.cat) || 'Spending'}</div><div class="meta">${dayLabel(k).split(',')[0]}${e.cat && e.label ? ` · ${esc(e.cat)}` : ''}</div></div><div class="amt num">${money(e.amount)}</div></button>`).join('')}</div>`
+        : `<p class="muted small" style="margin:6px 0 0">Tap the round <b>+</b> to add what you spend. It takes two taps.</p>`}</div>`;
+  }
+  function homeDue() {
+    const day = S.current === todayYm() ? new Date().getDate() : 1;
+    const open = calItems().filter((x) => !x.paid).sort((a, b) => (has(a.due) ? a.due : 99) - (has(b.due) ? b.due : 99));
+    const all = calItems(); if (!all.length) return '';
+    const next = [...open.filter((x) => !has(x.due) || num(x.due) >= day), ...open.filter((x) => has(x.due) && num(x.due) < day)].slice(0, 3);
+    const paid = all.filter((x) => x.paid).length;
+    return `<div class="card"><div class="row between"><strong>Coming up</strong><span class="muted small">${paid} of ${all.length} paid</span></div>
+      ${next.length ? `<div class="next-due">${next.map((x) => { const od = isOverdue(x.due, x.paid); return `<div class="item"><div class="dueday">${has(x.due) ? x.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(x.name)}${x.mort ? ' <span class="chip blue">Mortgage</span>' : ''}</div><div class="meta num">${money(x.amount)}</div></div>
+        <button class="paid-toggle ${od ? 'overdue' : ''}" data-act="paid" data-k="${x.kind}" data-id="${esc(x.id)}" aria-pressed="false">${icon(od ? 'warn' : 'check')} ${od ? 'Overdue' : 'Mark paid'}</button></div>`; }).join('')}</div>` : '<p class="good-t small" style="margin:8px 0 0;font-weight:650">Everything is paid this month.</p>'}
+      <button class="btn block sm" data-act="go" data-v="calendar" style="margin-top:10px">${icon('calendar')} Bill calendar</button></div>`;
+  }
   function vOverview() {
-    if (!M()) return head('Overview', ymLabel(S.current)) + needMonth();
-    const sm = monthSummary();
-    const L = sm.left;
-    const rows = [
-      ['Total income', sm.income, 'income', true], ['Fixed bills', sm.bills, 'bills'], ['Variable spending', sm.spending, 'spending'],
-      ['Debt payments', sm.debt, 'debts'], ['Savings', sm.savings, 'savings'],
-      ...(sm.setaside.planned || sm.setaside.actual ? [['Set aside for yearly costs', sm.setaside, 'bills']] : []),
-    ];
-    const actualEntered = sm.income.actual || sm.bills.actual || sm.spending.actual || sm.debt.actual || sm.savings.actual || sm.setaside.actual;
-    const cal = Calc.calendar(calItems(), S.settings.payday1, S.settings.payday2);
-    const sim = sims()[S.settings.method || 'avalanche'];
-    const missing = budgetDebts().filter((d) => has(d.name) && !(num(d.balance) > 0));
-    const daNow = M().debtActual || {}, offPaid = r2(S.debts.filter((d) => !Calc.inBudget(d)).reduce((a, d) => a + num(daNow[d.id] && daNow[d.id].amount), 0));
-    const debtText = sim.months === 0 ? 'No debt balances entered' : sim.months === 'over' ? 'Over 10 years' : `${ymLabel(sim.date)}`;
+    if (!M()) return head('Home', ymLabel(S.current)) + needMonth();
+    const sm = monthSummary(), L = sm.left;
     const steps = [
       [M().income.length > 0, 'add', 'income', 'income', 'Add income'],
-      [M().bills.length > 0, 'add', 'bills', 'bills', 'Add bills'],
-      [has(S.settings.payday1), 'edit-paydays', '', 'calendar', 'Set paydays'],
-      [S.debts.length > 0 || S.goals.length > 0, 'add', 'debts', 'debts', 'Add debts or goals'],
+      [M().bills.length > 0 || S.mortgages.length > 0, 'add', 'bills', 'bills', 'Add bills'],
+      [M().spending.length > 0, 'add', 'spending', 'spending', 'Add spending categories'],
     ];
-    const setupDone = steps.slice(0, 3).every((x) => x[0]) || S.ui.hideWelcome;
+    const setupDone = steps.every((x) => x[0]) || S.ui.hideWelcome;
     const welcome = setupDone ? '' : `<div class="card hero"><div class="label">Welcome</div><h2 style="margin:6px 0 4px;font-size:1.3rem">Let's set up your budget</h2>
-      <p class="muted" style="margin-top:0">Start with these steps. It takes about 10 minutes.</p>
+      <p class="muted" style="margin-top:0">Three steps, about 10 minutes.</p>
       <div class="quick" style="margin-bottom:0">${steps.map(([done, act, c, ic, label], i) => `<button class="btn" data-act="${act}" ${c ? `data-c="${c}"` : ''}>${icon(done ? 'check' : ic)}<span class="${done ? 'good-t' : ''}">${i + 1}. ${label}${done ? ' ✓' : ''}</span></button>`).join('')}</div>
-      <div class="row between wrap" style="margin-top:10px"><span class="muted small">Spending categories can be added any time.</span><button class="icon-btn" data-act="hide-welcome">Hide</button></div></div>`;
+      <div class="row between wrap" style="margin-top:10px"><span class="muted small">Have a mortgage? Add it on the Mortgage tab.</span><button class="icon-btn" data-act="hide-welcome">Hide</button></div></div>`;
     const pastRecap = S.current < todayYm() && monthHasData(S.current) ? `<button class="btn block" data-act="recap" data-ym="${S.current}" style="margin-bottom:12px">📋 View ${ymLabel(S.current)} recap</button>` : '';
-    return head('Overview', ymLabel(S.current), `<button class="top-icon theme-btn" data-act="theme-pick" aria-label="Change theme" title="Theme">${icon('palette')}</button>`) + pastRecap + welcome + `
-      <div class="card hero leftover">
-        <div class="label">Left over this month</div>
-        <div class="big num ${L.planned >= 0 ? 'good-t' : 'bad-t'}">${money(L.planned)}</div>
-        <div style="font-weight:650;margin-bottom:4px">${statusLine(sm, actualEntered)}</div>
-        <div class="muted">Planned: income minus bills, spending, debt and savings.${actualEntered ? ` <br>So far (actual): <strong class="${L.actual >= 0 ? 'good-t' : 'bad-t'}">${money(L.actual)}</strong>` : ''}</div>
-      </div>
-      ${welcome ? '' : `<div class="quick ov-add">
-        <button class="btn primary wide" data-act="quick-spend">${icon('spending')}Log spending</button>
-        <button class="btn" data-act="add" data-c="bills">${icon('bills')}+ Bill</button>
-        <button class="btn" data-act="add" data-c="income">${icon('income')}+ Income</button>
-      </div>`}
-      ${catWatchCard()}
-      ${nextDueCard(cal)}
-      ${shortCard(sm, actualEntered)}
-      ${!rows.some(([, v]) => v.planned || v.actual) ? '' : `<div class="card">
-        <table class="sumtable">
-          <thead><tr><th>This month</th><th>Planned</th><th>Actual</th></tr></thead>
-          <tbody>
-            ${rows.map(([l, v, to, inc]) => `<tr class="link" data-act="go" data-v="${to}"><td>${l}</td><td>${money(v.planned)}</td><td class="${v.actual ? varianceClass(v.planned, v.actual, inc) : 'gray-t'}">${v.actual ? money(v.actual) : '—'}</td></tr>`).join('')}
-            <tr class="total"><td>Left over</td><td class="${L.planned >= 0 ? 'good-t' : 'bad-t'}">${money(L.planned)}</td><td class="${actualEntered ? (L.actual >= 0 ? 'good-t' : 'bad-t') : 'gray-t'}">${actualEntered ? money(L.actual) : '—'}</td></tr>
-          </tbody>
-        </table>
-        <p class="muted small" style="margin:10px 0 0">Tap a row for details. Planned is what you intend; actual is what really happened.</p>
-        ${offPaid ? `<p class="muted small" style="margin:6px 0 0">Debt payments (actual) include ${money(offPaid)} you paid on debts left out of the budget.</p>` : ''}
-      </div>`}
-      ${upcomingCard()}
-      ${goalsDebtsCard(sim, debtText, missing)}
-      ${sm.income.planned > 0 ? `<button class="btn block ins-link" data-act="go" data-v="insights">${icon('insights')}<span>More about ${ymLabel(S.current)} on Insights</span><span aria-hidden="true">›</span></button>` : ''}
-      <button class="btn block" data-act="next-month" style="margin-top:6px">${icon('calendar')} Go to next month (${ymLabel(Calc.addMonths(S.current, 1))})</button>`;
+    const lt = lts(S.current), c = lt && lt.planned > 0 ? Calc.catProgress(lt.planned, lt.spent, S.settings.warnAt, daysLeftIn(S.current)) : null;
+    const hero = lt && lt.planned > 0 ? `<div class="card hero home-hero">
+        <div class="label">Left to spend in ${MONTHS[+S.current.slice(5) - 1]}</div>
+        <div class="big num ${lt.left >= 0 ? 'good-t' : 'bad-t'}">${lt.left >= 0 ? money(lt.left) : `${money(-lt.left)} over`}</div>
+        ${lt.perDay ? `<div style="font-weight:650">${money(lt.perDay)} a day for the next ${daysLeftIn(S.current)} day${daysLeftIn(S.current) === 1 ? '' : 's'}</div>` : ''}
+        <div class="bar ${c.state}" role="img" aria-label="${c.pct}% of planned spending used"><span style="width:${Math.min(100, Math.max(0, c.pct))}%"></span></div>
+        <div class="row between small"><span>Spent ${money(lt.spent)}</span><span class="muted">of ${money(lt.planned)}</span></div>
+        ${sm.income.planned > 0 ? `<div class="home-left small">After bills, mortgage, debts and savings your plan leaves <b class="${L.planned >= 0 ? 'good-t' : 'bad-t'}">${money(L.planned)}</b>.</div>` : ''}</div>`
+      : `<div class="card hero leftover"><div class="label">Left over this month</div><div class="big num ${L.planned >= 0 ? 'good-t' : 'bad-t'}">${money(L.planned)}</div><div class="muted small">Add spending categories with a limit to see what's left to spend each day.</div></div>`;
+    const flags = homeFlags(sm);
+    return head('Home', ymLabel(S.current), `<button class="top-icon theme-btn" data-act="theme-pick" aria-label="Change theme" title="Theme">${icon('palette')}</button>`) + pastRecap + welcome + hero +
+      homeMoneyGoes(sm) + (flags.length ? `<div class="flags">${flags.join('')}</div>` : (sm.income.planned > 0 ? `<div class="flags"><div class="flag good">${icon('check')}<span>All on track. Nothing needs you right now.</span></div></div>` : '')) +
+      `<div class="grid-2"><div>${homeChart()}${homeRecent()}</div><div>${homeDue()}${upcomingCard()}</div></div>
+      <button class="btn block ins-link" data-act="go" data-v="insights">${icon('insights')}<span>All insights: trends, debt-free date, savings</span><span aria-hidden="true">›</span></button>`;
   }
 
   function moneyListView(coll, title, sub, nameLabel, addLabel, emptyText, isIncome) {
     if (!M()) return head(title, ymLabel(S.current)) + needMonth();
     const list = M()[coll];
-    const tp = r2(list.reduce((a, x) => a + num(x.planned), 0));
+    const onList = list.filter((x) => !x.off); // 1.32.0: unticked items are left out of the totals
+    const tp = r2(onList.reduce((a, x) => a + num(x.planned), 0));
     const trkAll = coll === 'spending' ? tracked() : { total: 0, other: 0 };
-    const ta = r2(list.reduce((a, x) => a + num(x.actual), 0) + trkAll.total);
+    const ta = r2(onList.reduce((a, x) => a + num(x.actual), 0) + (coll === 'spending' ? r2(onList.reduce((a, x) => a + trackedOf(x), 0) + trkAll.other) : 0));
     const cards = orderedCards(coll, list, (x, acts) => {
       const act = coll === 'spending' && trackedOf(x) ? spentOf(x) : x.actual;
       const diff = has(act) ? r2(num(act) - num(x.planned)) : null;
@@ -3587,19 +3741,23 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (coll === 'spending' && x.recurring && x.recurring.on) chip += `<span class="chip blue">Repeats monthly${has(x.recurring.day) ? ` · ${ordinal(x.recurring.day)}` : ''}</span>`;
       const trk = coll === 'spending' ? trackedOf(x) : 0;
       const shown = trk ? spentOf(x) : x.actual;
-      return `<div class="card"><div class="item"><div class="main"><div class="title">${esc(x.name)}${byChip(x)}</div><div class="meta">Planned ${money(x.planned)}${trk ? ` · Typed ${money(x.actual, { blank: '$0.00' })} + Tracked ${money(trk)}` : ''}</div>${chip ? `<div class="badges">${chip}</div>` : ''}</div>
-        <div class="amt num ${varianceClass(x.planned, shown, isIncome)}">${has(shown) ? money(shown) : '—'}<span class="sub">${trk ? 'spent' : 'actual'}</span></div></div>${coll === 'spending' ? catBar(x) : ''}${acts}</div>`;
+      const chk = coll === 'spending' && reorderOn !== coll ? inbCheck('spending', x) : '';
+      if (x.off) chip += '<span class="chip offchip">Not in budget</span>';
+      const tapSp = coll === 'spending' && !reorderOn && !adjOn ? ` tap" data-act="edit" data-c="spending" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.name)}` : '';
+      if (coll === 'spending' && !reorderOn) acts = '';
+      return `<div class="card${x.off ? ' off' : ''}${tapSp}"><div class="item">${chk}<div class="main"><div class="title">${esc(x.name)}${byChip(x)}</div><div class="meta">${coll === 'spending' ? `Limit ${money(x.planned)}${trk && num(x.actual) ? ` · typed ${money(x.actual)}` : ''}` : `Planned ${money(x.planned)}`}</div>${chip ? `<div class="badges">${chip}</div>` : ''}</div>
+        <div class="amt num ${varianceClass(x.planned, shown, isIncome)}">${has(shown) ? money(shown) : '—'}<span class="sub">${trk ? 'spent' : 'actual'}</span></div></div>${coll === 'spending' && !x.off && adjOn !== coll ? catBar(x) : ''}${coll === 'spending' ? adjSlider('spending', x) : ''}${adjOn === coll ? '' : acts}</div>`;
     });
     let catSum = '';
     if (coll === 'spending') {
       const rec = list.filter((x) => x.recurring && x.recurring.on);
       if (rec.length) catSum += `<button class="btn block" data-act="recurring-list" style="margin-bottom:12px;justify-content:space-between"><span>Recurring: <b class="num">${money(r2(rec.reduce((a, x) => a + num(has(x.recurring.amount) ? x.recurring.amount : x.planned), 0)))}</b> a month</span><span class="muted small">${rec.length} item${rec.length > 1 ? 's' : ''} ›</span></button>`;
     }
-    if (coll === 'spending') catSum = `<div class="row" style="gap:8px;margin-bottom:12px"><button class="btn grow primary" data-act="quick-spend">${icon('spending')} Log spending</button><button class="btn grow" data-act="import-stmt">${icon('upload')} Import statement</button></div>` + catSum;
+    if (coll === 'spending') catSum = `<div class="row" style="gap:8px;margin-bottom:12px"><button class="btn grow" data-act="import-stmt">${icon('upload')} Import statement</button></div>` + catSum;
     if (coll === 'spending' && list.length) {
-      const st = list.map((x) => catState(x).state);
+      const st = onList.map((x) => catState(x).state);
       const nw = st.filter((x) => x === 'warn').length, no = st.filter((x) => x === 'over').length;
-      const spent = r2(list.reduce((a, x) => a + spentOf(x), 0) + trkAll.other);
+      const spent = r2(onList.reduce((a, x) => a + spentOf(x), 0) + trkAll.other);
       const c = Calc.catProgress(tp, spent, S.settings.warnAt, daysLeftIn(S.current));
       const parts = [nw ? `${nw} categor${nw > 1 ? 'ies' : 'y'} close to the limit` : '', no ? `${no} over` : ''].filter(Boolean);
       catSum += `<div class="card"><div class="row between"><strong>Spent so far</strong><span class="num"><b>${money(spent)}</b> <span class="muted">of ${money(tp)}</span></span></div>
@@ -3607,8 +3765,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <div class="small ${no ? 'bad-t' : nw ? 'warn-t' : 'good-t'}" style="margin-top:6px;font-weight:650">${parts.length ? parts.join(', ') : 'All categories on track'}</div></div>`;
     }
     const everyday = coll === 'spending' && trkAll.other ? `<div class="card tap" data-act="go" data-v="today"><div class="item"><div class="main"><div class="title">Everyday (daily tracker)</div><div class="meta">Daily entries with no category</div></div><div class="amt num">${money(trkAll.other)}<span class="sub">tracked</span></div></div></div>` : '';
-    const trkNote = coll === 'spending' && dailyCounts() ? `<p class="muted small">Everything you add with Log spending or on the <b>Today</b> page is added to its category. Entries with no category show as "Everyday".</p>` : '';
-    return head(title, sub, reorderBtn(coll, list.length)) + reorderNote(coll) + addBtn(coll, addLabel) + catSum + (coll === 'spending' ? sectionInsights('spending') : '') + (list.length || everyday ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta, isIncome) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div></div>` + cards + everyday + trkNote : empty(coll === 'income' ? 'income' : 'spending', emptyText));
+    const trkNote = coll === 'spending' ? '<p class="muted small">Tap a category to edit or delete it.</p>' : '';
+    if (adjOn === coll) catSum = '';
+    return head(title, sub, `<div class="reorder-tools">${coll === 'spending' ? adjBtn(coll, list.length) : ''}${reorderBtn(coll, list.length)}</div>`) + reorderNote(coll) + adjBar(coll) + (adjOn === coll ? '' : addBtn(coll, addLabel)) + catSum + (coll === 'spending' && !adjOn ? sectionInsights('spending') : '') + (adjOn === coll ? cards : '') + (adjOn !== coll && (list.length || everyday) ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta, isIncome) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div></div>` + cards + everyday + trkNote : adjOn === coll ? '' : empty(coll === 'income' ? 'income' : 'spending', emptyText));
   }
 
   const billTypeOf = (b) => (b.btype === 'none' ? null : b.btype || guessBillType(b.name));
@@ -3649,7 +3808,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const at = (d) => `${ym}-${String(Math.min(d, dim)).padStart(2, '0')}`;
     for (const b of (m ? m.bills : [])) {
       if (onlyId && b.id !== onlyId) continue;
-      if (b.irregId || (mortBillOff(b) && !onlyId)) continue;
+      if (b.irregId || b.mortId) continue;
       if (!has(b.due)) { skipped.push(b.name); continue; }
       ev.push({ uid: `${b.id}@money-planner`, date: at(num(b.due)), summary: `Bill: ${b.name} (${money(b.planned)})`, description: `Planned amount: ${money(b.planned)}\nFrom Money Planner`, rrule: Ics.monthlyRule(num(b.due)), label: b.name, when: `Every month on the ${ordinal(b.due)}` });
     }
@@ -3720,9 +3879,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
 
   function vBills() {
     if (!M()) return head('Bills', ymLabel(S.current)) + needMonth();
-    const list = M().bills;
+    const list = M().bills.filter((b) => !b.mortId); // 1.32.0: the mortgage lives on its own tab
     // A yearly-cost bill that is unticked (left out) isn't counted when set-aside money isn't in the budget.
-    const offIds = S.settings.irregInBudget ? [] : offIrregIds(), billOff = (b) => !!(b.irregId && offIds.includes(b.irregId)) || mortBillOff(b);
+    const offIds = S.settings.irregInBudget ? [] : offIrregIds(), billOff = (b) => !!(b.irregId && offIds.includes(b.irregId)) || mortBillOff(b) || !!b.off;
     const tp = r2(list.filter((x) => !billOff(x)).reduce((a, x) => a + num(x.planned), 0)), ta = r2(list.filter((x) => !billOff(x)).reduce((a, x) => a + num(x.actual), 0));
     const mine = S.ui.billSort === 'mine' || reorderOn === 'bills';
     const sorted = mine ? list : [...list].sort((a, b) => (has(a.due) ? a.due : 99) - (has(b.due) ? b.due : 99));
@@ -3731,15 +3890,20 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       const pc = payChip(b) + (b.irregId ? `<span class="chip blue">${(() => { const it = S.irregular.find((x) => x.id === b.irregId); return it ? (+it.every === 12 ? 'Yearly' : EVERY(it.every)) : 'Yearly'; })()}</span>` : '') + (b.mortId && mortOf(b.mortId) ? '<span class="chip blue">Mortgage</span>' : '') + (billOff(b) ? '<span class="chip offchip">Not in budget</span>' : '');
       const bmo = b.mortId && mortOf(b.mortId), split = bmo && Mortgage.taxPart(bmo) ? `<div class="meta">Mortgage ${money(Mortgage.monthlyCost(bmo))} + property tax ${money(Mortgage.monthlyTax(bmo))} a month</div>` : '';
       const dupB = taxViaMort() && isTaxBill(b) ? taxDupNote(b, 'bill') : '';
-      const tapEdit = reorderOn === 'bills' ? '' : ` tap" data-act="edit" data-c="bills" data-id="${b.id}" aria-label="Edit ${esc(b.name)}`;
-      return `<div class="card${tapEdit}"><div class="item"><div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}${byChip(b)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div>${split}${pc ? `<div class="badges">${pc}</div>` : ''}</div>
-        <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${reorderOn === 'bills' ? acts : dupB}</div>`;
+      const tapEdit = reorderOn === 'bills' || adjOn === 'bills' ? '' : ` tap" data-act="edit" data-c="bills" data-id="${b.id}" aria-label="Edit ${esc(b.name)}`;
+      return `<div class="card${b.off ? ' off' : ''}${tapEdit}"><div class="item">${reorderOn === 'bills' ? '' : inbCheck('bills', b)}<div class="dueday">${has(b.due) ? b.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(b.name)}${byChip(b)}</div><div class="meta">${dueText(b.due)} · Planned ${money(b.planned)}${has(b.actual) ? ` · Actual <span class="${varianceClass(b.planned, b.actual)}">${money(b.actual)}</span>` : ''}</div>${split}${pc ? `<div class="badges">${pc}</div>` : ''}</div>
+        <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${adjSlider('bills', b)}${reorderOn === 'bills' ? acts : dupB}</div>`;
     });
     const sortSeg = list.length > 1 ? `<div class="seg" role="group" aria-label="Sort bills"><button data-act="billsort" data-m="due" aria-pressed="${!mine}">By due date</button><button data-act="billsort" data-m="mine" aria-pressed="${mine}">My order</button></div>` : '';
-    return head('Bills', 'Fixed bills that are about the same every month', `<div class="reorder-tools">${sortSeg}${reorderBtn('bills', list.length)}</div>`) + reorderNote('bills', ' Bills now show in <b>My order</b>.') + addBtn('bills', 'Add a bill') +
-      (list.length ? `<button class="btn block" data-act="ics" style="margin-bottom:12px">${icon('calplus')} Add all bills to my calendar</button>` : '') +
-      (list.length ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div>${paySplit(list)}</div>` + cards : empty('bills', 'No bills yet. Tap <b>+ Add a bill</b> to start.')) +
-      `<p class="muted small">Debt minimum payments are listed on the Debts tab and appear on the Bill calendar automatically.</p>` + sectionInsights('bills') + irregSection();
+    return head('Bills', 'Fixed bills that are about the same every month', `<div class="reorder-tools">${sortSeg}${adjBtn('bills', list.length)}${reorderBtn('bills', list.length)}</div>`) + reorderNote('bills', ' Bills now show in <b>My order</b>.') + adjBar('bills') + (adjOn === 'bills' ? '' : addBtn('bills', 'Add a bill')) +
+      (list.length && !adjOn ? `<button class="btn block" data-act="ics" style="margin-bottom:12px">${icon('calplus')} Add all bills to my calendar</button>` : '') +
+      (list.length && !adjOn ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div>${paySplit(list)}</div>` + cards : list.length ? cards : empty('bills', 'No bills yet. Tap <b>+ Add a bill</b> to start.')) +
+      (adjOn ? '' : mortPointer() + `<p class="muted small">Debt minimum payments are listed on the Debts tab and appear on the Bill calendar automatically.</p>` + sectionInsights('bills') + irregSection());
+  }
+  // Bills page: one line that says where the mortgage went (1.32.0).
+  function mortPointer() {
+    const mm = mortMonth(); if (!mm.items.length) return '';
+    return `<button class="ins-line" data-act="go" data-v="mortgage">${icon('mortgage')}<span>Mortgage <b>${money(mm.planned)}</b> a month is counted on its own, not as a bill. ${mm.items.every((x) => x.paid) ? 'Paid this month.' : ''}</span><span class="go" aria-hidden="true">›</span></button>`;
   }
   const EVERY = (n) => (+n === 12 ? 'Once a year' : +n === 1 ? 'Every month' : `Every ${n} months`);
   const dateLabel = (d) => { if (!d) return '—'; const x = Calc.parseDay(d); return `${MONTHS[x.getMonth()].slice(0, 3)} ${x.getDate()}, ${x.getFullYear()}`; };
@@ -3756,7 +3920,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <div class="row wrap" style="gap:8px;margin-bottom:10px"><button class="btn primary grow" data-act="add" data-c="irregular">${icon('plus')} Add a yearly cost</button>${reorderBtn('irregular', list.length)}</div>${reorderNote('irregular')}
       ${list.length ? `<div class="totals"><div class="row between"><span class="label">Set aside each month for these</span><strong class="num">${money(tot)}</strong></div>${offList.length ? `<div class="row between muted small"><span>Not counted: ${money(r2(offList.reduce((a, it) => a + num(it.amount), 0)))} in ${offList.length} yearly cost${offList.length > 1 ? 's' : ''}</span></div>` : ''}
         ${M() ? `<div class="row between"><span class="label">Set aside in ${ymLabel(S.current)}</span><span class="num">${money(M().setAsideActual, { blank: '—' })}</span></div><button class="btn sm block" data-act="setaside" style="margin-top:10px">${icon('check')} Mark set aside this month</button>` : ''}</div>` + cards : empty('calendar', 'Nothing yet. Add things like car insurance or a yearly membership.')}
-      ${list.length && S.settings.irregInBudget ? `<p class="muted small">The monthly set-aside amount counts as "Set aside for yearly costs" on the Overview. When a yearly cost comes due, its bill is paid from that money, so it isn't counted a second time in Bills there. Change this in Settings.</p>` : ''}`;
+      ${list.length && S.settings.irregInBudget ? `<p class="muted small">The monthly set-aside amount counts as "Set aside for yearly costs" in your budget. When a yearly cost comes due, its bill is paid from that money, so it isn't counted a second time in Bills there. Change this in Settings.</p>` : ''}`;
   }
   function markSetAside() {
     const its = budgetIrreg();
@@ -3985,30 +4149,25 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   const extrasOf = (c) => ({ extraPerPayment: c.extra, oneTime: has(c.oneAmt) ? { date: c.oneDate || null, amount: c.oneAmt } : null, yearly: has(c.yAmt) ? { month: +c.yMonth, amount: c.yAmt } : null });
   function mortResultsHtml(mo) {
-    const c = calcIn(mo), cmp = Mortgage.compare(mo, extrasOf(c));
+    const ex = slideExtras(mo), cmp = Mortgage.compare(mo, ex);
     if (cmp.error) return '';
     const { base: A, withExtra: B } = cmp, any = B.totals.extra > 0;
     const pay = (s) => (s.totals.payoffDate ? dateLabel(s.totals.payoffDate) : 'Over 50 years');
     const ren = cmp.balanceAtRenewal;
     const row = (k, a, b) => `<tr><th scope="row">${k}</th><td class="num">${a}</td><td class="num">${b}</td></tr>`;
     const ms = { a: Mortgage.milestones(A), b: Mortgage.milestones(B) };
-    const ren2 = mo.termEnd ? { a: Mortgage.renewalWhatIf(mo, renRate(mo)), b: Mortgage.renewalWhatIf(mo, renRate(mo), extrasOf(c)) } : null;
-    const oneOnly = has(c.oneAmt) && num(c.oneAmt) > 0 && !num(c.extra) && !num(c.yAmt);
+    const ren2 = mo.termEnd ? { a: Mortgage.renewalWhatIf(mo, renRate(mo)), b: Mortgage.renewalWhatIf(mo, renRate(mo), ex) } : null;
+    const oneOnly = slideIn().mode === 'once' && num(slideIn().amount) > 0;
     const perDollar = oneOnly && cmp.interestSaved > 0 ? r2(cmp.interestSaved / Math.max(0.01, B.totals.extra)) : null;
     const over = cmp.notes.filter((n) => n.kind !== 'per').reduce((a, n) => a + (n.asked - n.allowed), 0);
     const notes = cmp.notes.map((n) => n.kind === 'per' ? `Extra per payment is limited to ${money(n.allowed)} (your payment increase limit), so ${money(n.allowed)} was used instead of ${money(n.asked)}.` : `The ${n.kind === 'one' ? 'one-time' : 'yearly'} lump sum in ${n.year} was cut to ${money(n.allowed)} to stay inside your yearly limit of ${money(n.limit)}.`);
-    const yrs = Mortgage.byYear(A), yb = new Map(Mortgage.byYear(B).map((g) => [g.year, g.balance]));
-    const chart = any ? lineChart([
-      { name: 'Without extra', color: 'var(--c2)', values: [A.startBalance, ...yrs.map((g) => g.balance)], dash: true },
-      { name: 'With extra', color: 'var(--c1)', values: [B.startBalance, ...yrs.map((g) => (yb.has(g.year) ? yb.get(g.year) : 0))], bold: true },
-    ], ['Now', ...yrs.map((g) => g.year)], { label: 'Balance without and with extra payments' }) : '';
     return `<table class="mcompare"><thead><tr><th></th><th scope="col">Without extra</th><th scope="col">With extra</th></tr></thead><tbody>
         ${row('Paid off', pay(A), pay(B))}${row('Total interest', money(A.totals.interest), money(B.totals.interest))}${ren ? row(`Balance at renewal (${dateLabel(mo.termEnd)})`, money(ren.base), money(ren.withExtra)) : ''}${ren2 && ren2.a && ren2.b ? row(`Payment if you renew at ${pct(renRate(mo))}`, money(ren2.a.payment), money(ren2.b.payment)) : ''}
         ${any ? [25, 50, 75].map((p) => row(`${p}% paid off`, ms.a[p] ? dateLabel(ms.a[p]) : '—', ms.b[p] ? dateLabel(ms.b[p]) : '—')).join('') : ''}</tbody></table>
-      ${any ? (cmp.interestSaved > 0 ? `<div class="notice good" role="status">${icon('check')}<div><b>You save ${money(cmp.interestSaved)}</b>${cmp.timeSaved > 0 ? ` and finish ${durLabel(cmp.timeSaved)} sooner` : ''}.</div></div>` : '') : '<p class="muted small" style="margin:8px 0 0">Type an extra amount above to see the difference.</p>'}
+      ${any ? '' : '<p class="muted small" style="margin:8px 0 0">Pick an extra amount above to see the difference.</p>'}
       ${perDollar ? `<p class="small" style="margin:8px 0 0">Each extra dollar now saves about <b>${money(perDollar)}</b> in interest. That's like earning ${effPct(mo)} a year, guaranteed and tax-free.</p>` : ''}
       ${notes.length ? `<div class="notice warn">${icon('warn')}<div>${notes.map(esc).join('<br>')}${over > 0 && !mo.open ? `<br>Paying the ${money(over)} over the limit anyway usually costs a penalty, often about 3 months' interest on that part: about ${money(r2((over * num(mo.rate) * 3) / 12))}${mo.rateType === 'variable' ? '' : ' or more (fixed rates can use the interest rate differential)'}.` : ''}</div></div>` : ''}
-      ${chart ? `<div style="margin-top:8px">${chart}</div>` : ''}`;
+`;
   }
   function vMortgage() {
     const hd = head('Mortgage', 'Your home loan, worked out the Canadian way');
@@ -4019,14 +4178,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const ren = Mortgage.renewal(mo.termEnd, today);
     const renNote = !ren ? '' : ren.level === 'past' ? `<div class="notice bad">${icon('warn')}<div><b>Renewal date has passed.</b> Update the renewal date and rate from your new mortgage papers.</div></div>`
       : ren.level === 'red' ? `<div class="notice bad">${icon('warn')}<div><b>Renewal in ${ren.days} day${ren.days === 1 ? '' : 's'}.</b> Your lender must send the renewal offer at least 21 days before. Sign it or compare offers now so you don't roll into a higher rate.</div></div>`
-      : ren.level === 'amber' ? `<div class="notice warn">${icon('warn')}<div><b>Renewal coming up</b> on ${dateLabel(mo.termEnd)}. Most lenders send an offer about 120 days ahead (federally regulated lenders must send it at least 21 days before). At renewal you can pay down any amount or switch lenders with no penalty, and a straight switch needs no new stress test.</div></div>` : '';
-    const linked = mortBills(mo), cost = Mortgage.monthlyTotal(mo), tax = Mortgage.taxPart(mo);
-    const budgetText = off ? 'Left out of Overview, Bills totals, the Bill calendar and the calendar file. Still counted in Net worth.'
-      : !M() ? `Start ${ymLabel(S.current)} to link it to a bill.`
-      : linked.length ? `${money(cost)} a month is counted through the bill <b>${esc(linked[0].name)}</b>${has(linked[0].due) ? `, due on the ${ordinal(linked[0].due)}` : ''}.` : `Not linked to a bill yet, so it isn't in your monthly numbers.`;
-    const budgetRow = `<div class="setting" style="padding:10px 0 0;border-top:1px solid var(--line);margin-top:12px"><div class="grow"><div class="k">Count in my budget</div><div class="v small">${budgetText}</div></div>
+      : ''; // 1.32.0: "coming up" lives in the Renewal card
+    const mm = mortMonth(), mItem = mm.items.find((x) => x.mo.id === mo.id), cost = Mortgage.monthlyTotal(mo), tax = Mortgage.taxPart(mo);
+    // 1.32.0: one budget row. The mortgage counts on its own (not as a bill), with Mark paid for the month being viewed.
+    const budgetRow = `<div class="setting mort-budget"><div class="grow"><div class="k">Count in my budget</div><div class="v small">${off ? 'Left out of your monthly numbers. Still counted in Net worth.'
+        : `${money(cost)} a month counts as <b>Mortgage</b> in your budget${has(mortDueDay(mo)) && mo.frequency === 'monthly' ? `, due on the ${ordinal(mortDueDay(mo))}` : ''}.`}</div></div>
       <span class="switch"><input type="checkbox" data-act="mort-inbudget" data-id="${esc(mo.id)}" ${off ? '' : 'checked'} aria-label="Count ${esc(mo.name)} in my budget"><span></span></span></div>
-      ${M() && !off ? `<div class="row wrap" style="gap:8px;margin-top:8px">${linked.length ? `<button class="btn sm" data-act="mort-link">Change bill</button>` : `<button class="btn sm primary" data-act="mort-link">${icon('plus')} Link to a bill</button>`}</div>` : ''}`;
+      ${mItem && M() ? `<button class="paid-toggle ${mItem.paid ? 'on' : ''}" style="margin-top:8px" data-act="paid" data-k="${mItem.bill ? 'bill' : 'mort'}" data-id="${esc(mItem.bill ? mItem.bill.id : mo.id)}" aria-pressed="${mItem.paid}">${icon('check')} ${mItem.paid ? `Paid for ${MONTHS[+S.current.slice(5) - 1]}` : `Mark ${MONTHS[+S.current.slice(5) - 1]} paid`}</button>` : ''}`;
     const head2 = `<div class="row between"><div><div class="label">${esc(mo.name)}${mo.lender ? ` · ${esc(mo.lender)}` : ''}</div>${off ? '<span class="chip offchip">Not in budget</span>' : ''}</div><button class="icon-btn" data-act="mort-edit" data-id="${esc(mo.id)}">${icon('edit')} Edit</button></div>`;
     if (sch.error) {
       return hd + pick + `<div class="card hero ${off ? 'off' : ''}">${head2}<div class="big num">${money(mo.balance)}</div>${budgetRow}</div>
@@ -4034,69 +4192,58 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     }
     const tot = sch.totals, first = sch.rows[0];
     const left = tot.payoffDate ? Mortgage.monthsBetween(today, tot.payoffDate) : null;
+    const plan = mo.plan, planCmp = plan ? Mortgage.compare(mo, extrasOf({ extra: plan.extra, oneAmt: plan.oneAmt, oneDate: plan.oneDate, yAmt: plan.yAmt, yMonth: String(plan.yMonth || 6) })) : null;
+    const planLine = planCmp && !planCmp.error && planCmp.withExtra.totals.payoffDate && planCmp.timeSaved > 0 ? `<div class="small good-t" style="font-weight:650">With my plan: ${dateLabel(planCmp.withExtra.totals.payoffDate)}</div>` : '';
+    // Hero: the four numbers that matter. Everything else is one tap away.
     const summary = `<div class="card hero ${off ? 'off' : ''}">${head2}
-      <div class="big num">${money(mo.balance)}</div><div class="muted small">balance owing</div>
-      <div class="mgrid">
-        <div><div class="k">Rate</div><div class="v">${pct(mo.rate)}</div><div class="muted small">${rateLine(mo)}</div><div class="muted small">= ${effPct(mo)} a year effective</div>${mo.rateType === 'variable' && Mortgage.triggerRate(mo) ? `<div class="muted small">Trigger rate: about ${pct(Math.round(Mortgage.triggerRate(mo) * 1e4) / 1e4)}</div>` : ''}</div>
-        <div><div class="k">Payment</div><div class="v num">${money(r2(sch.payment + tax))}</div><div class="muted small">${tax ? `mortgage ${money(sch.payment)} + property tax ${money(tax)} · ` : ''}${Mortgage.FREQ_NAME[mo.frequency]}${has(mo.payment) ? '' : ' (worked out)'}</div></div>
-        <div><div class="k">Paid off</div><div class="v">${tot.payoffDate ? dateLabel(tot.payoffDate) : 'Over 50 years'}</div><div class="muted small">${left !== null ? `in about ${durLabel(left)}` : ''}</div></div>
-        <div><div class="k">Interest left to pay</div><div class="v num">${money(tot.interest)}</div><div class="muted small">if nothing changes</div></div>
-        <div><div class="k">Renewal</div><div class="v">${mo.termEnd ? dateLabel(mo.termEnd) : '—'}</div><div class="muted small">${ren ? (ren.days >= 0 ? `in ${ren.months ? durLabel(ren.months) : `${ren.days} days`}` : 'passed') : 'Add it with Edit'}</div></div>
-        ${tax || mo.frequency !== 'monthly' ? `<div><div class="k">Monthly cost</div><div class="v num">${money(cost)}</div><div class="muted small">${tax ? `mortgage ${money(Mortgage.monthlyCost(mo))} + tax ${money(Mortgage.monthlyTax(mo))}` : 'on average'}</div></div>` : ''}
+      <div class="big num">${money(mo.balance)}</div><div class="muted small">left to pay</div>
+      <div class="mgrid m3">
+        <div><div class="k">Payment</div><div class="v num">${money(r2(sch.payment + tax))}</div><div class="muted small">${(Mortgage.FREQ_NAME[mo.frequency] || '').replace(/ \(.*\)/, '')}${tax ? ', with property tax' : ''}</div></div>
+        <div><div class="k">Paid off</div><div class="v">${tot.payoffDate ? dateLabel(tot.payoffDate) : 'Over 50 years'}</div><div class="muted small">${left !== null ? `in about ${durLabel(left)}` : ''}</div>${planLine}</div>
+        <div><div class="k">Rate</div><div class="v">${pct(mo.rate)}</div><div class="muted small">${mo.rateType === 'variable' ? 'Variable' : 'Fixed'}${mo.termEnd ? `, renews ${dateLabel(mo.termEnd)}` : ''}</div></div>
       </div>
       ${mo.amortBy === 'date' && mo.amortEnd && has(mo.payment) && tot.payoffDate && Math.abs(Mortgage.monthsBetween(mo.amortEnd < tot.payoffDate ? mo.amortEnd : tot.payoffDate, mo.amortEnd < tot.payoffDate ? tot.payoffDate : mo.amortEnd)) > 2 ? `<p class="muted small" style="margin:8px 0 0">Your statement says ${dateLabel(mo.amortEnd)}; at this payment it works out to ${dateLabel(tot.payoffDate)}. Check the payment and rate.</p>` : ''}
       ${mo.amortBy !== 'date' && has(mo.payment) && Mortgage.amortLeft(mo) > 0 && left !== null && Math.abs(left - Mortgage.amortLeft(mo)) > 12 ? `<div class="notice warn" style="margin:10px 0 0">${icon('warn')}<div><b>Payment and amortization don't match.</b> At ${money(mo.payment)} it's paid off in about ${durLabel(left)}, but you entered ${durLabel(Mortgage.amortLeft(mo))} of amortization left. Check your statement, then fix the payment or the amortization with Edit.</div></div>` : ''}
-      <div class="row wrap" style="gap:8px;margin-top:12px"><button class="btn sm" data-act="mort-stmt" data-id="${esc(mo.id)}">${icon('check')} Compare with my statement</button><button class="btn sm" data-act="mort-rate" data-id="${esc(mo.id)}">${icon('edit')} My rate changed</button>${mo.termEnd ? `<button class="btn sm" data-act="ics-one" data-id="ren:${esc(mo.id)}">${icon('calplus')} Renewal to calendar</button>` : ''}</div>
-      <p class="muted small" style="margin:6px 0 0">${pct(mo.rate)} ${mo.compounding === 'monthly' ? 'compounded monthly' : 'compounded twice a year'} works out to ${effPct(mo)} a year. That's why Canadian and US calculators can give slightly different payments.</p>${budgetRow}</div>`;
+      ${budgetRow}</div>`;
+    // Where the next payment goes: one bar. The year-by-year table is folded.
     const whole = r2(first.payment + tax), ip = whole ? Math.round((first.interest / whole) * 100) : 0, tp = tax && whole ? Math.round((tax / whole) * 100) : 0, pp = 100 - ip - tp;
     const years = Mortgage.byYear(sch), shown = mortAllYears ? years : years.slice(0, 5);
-    const split = `<div class="card"><strong>Where each payment goes</strong>
-      <div class="muted small" style="margin-top:2px">Next payment, ${dateLabel(first.date)}: ${money(whole)}</div>
+    const split = `<div class="card"><div class="row between"><strong>Your next payment</strong><span class="muted small">${dateLabel(first.date)}</span></div>
       <div class="msplit" role="img" aria-label="${ip}% interest, ${pp}% principal${tax ? `, ${tp}% property tax` : ''}"><span class="i" style="width:${ip}%"></span><span class="p" style="width:${pp}%"></span>${tax ? `<span class="t" style="width:${tp}%"></span>` : ''}</div>
-      <div class="row between wrap small" style="gap:4px 12px"><span><span class="dot" style="background:var(--bad)"></span>Interest ${money(first.interest)} (${ip}%)</span><span><span class="dot" style="background:var(--good)"></span>Principal ${money(first.principal)} (${pp}%)</span>${tax ? `<span><span class="dot" style="background:var(--muted)"></span>Property tax ${money(tax)} (${tp}%)</span>` : ''}</div>
-      <p class="muted small">Interest is what the bank charges. Principal is what lowers your balance. Early on most of each payment is interest; it shifts over time.</p>
-      <div class="table-scroll"><table class="sched myears"><thead><tr><th>Year</th><th>Paid</th>${tax ? '<th>Property tax</th>' : ''}<th>Interest</th><th>Principal</th><th>Balance at year end</th></tr></thead><tbody>
-      ${shown.map((g) => `<tr data-act="mort-year" data-y="${g.year}" class="tap"><td>${g.year} <span class="muted small">(${g.rows.length})</span></td><td>${money(r2(g.paid + tax * g.rows.length))}</td>${tax ? `<td>${money(r2(tax * g.rows.length))}</td>` : ''}<td>${money(g.interest)}</td><td>${money(g.principal)}</td><td>${money(g.balance)}</td></tr>`).join('')}</tbody></table></div>
-      <div class="row wrap" style="gap:8px;margin-top:8px">${years.length > 5 ? `<button class="btn sm" data-act="mort-years">${mortAllYears ? 'Show first 5 years' : `Show all ${years.length} years`}</button>` : ''}<span class="muted small">Tap a year to see every payment.</span></div></div>`;
-    const c = calcIn(mo), plan = mo.plan;
-    const calc = `<div class="card"><strong>Extra payment calculator</strong><p class="muted small" style="margin:2px 0 10px">Try extra payments and see what they save. Nothing changes until you tap Save as my plan.</p>
-      <div class="field"><label for="mcExtra">Extra on every payment</label><div class="prefix"><span>$</span><input type="text" id="mcExtra" inputmode="decimal" data-mc="extra" value="${has(c.extra) ? esc(c.extra) : ''}" placeholder="0.00" autocomplete="off"></div></div>
-      <div class="grid-2 tight"><div class="field"><label for="mcOneAmt">One-time lump sum</label><div class="prefix"><span>$</span><input type="text" id="mcOneAmt" inputmode="decimal" data-mc="oneAmt" value="${has(c.oneAmt) ? esc(c.oneAmt) : ''}" placeholder="0.00" autocomplete="off"></div></div>
-        <div class="field"><label for="mcOneDate">On</label><input type="date" id="mcOneDate" data-mc="oneDate" value="${esc(c.oneDate)}"></div></div>
-      <div class="grid-2 tight"><div class="field"><label for="mcYAmt">Lump sum every year</label><div class="prefix"><span>$</span><input type="text" id="mcYAmt" inputmode="decimal" data-mc="yAmt" value="${has(c.yAmt) ? esc(c.yAmt) : ''}" placeholder="0.00" autocomplete="off"></div></div>
-        <div class="field"><label for="mcYMonth">In</label><select id="mcYMonth" data-mc="yMonth">${MONTH_OPTS.map(([v, l]) => `<option value="${v}" ${v === c.yMonth ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
-      ${tax ? '<p class="muted small" style="margin:0 0 6px">Property tax isn\'t included in these numbers.</p>' : ''}<div id="mortRes" aria-live="polite">${mortResultsHtml(mo)}</div>
-      <div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn primary" data-act="mort-plan-save">${icon('check')} Save as my plan</button>${plan ? `<button class="btn" data-act="mort-plan-clear">Clear my plan</button>` : ''}</div>
-      ${mortAccelHtml(mo)}
-      ${plan ? `<p class="muted small" style="margin-bottom:0">My plan: ${[has(plan.extra) && num(plan.extra) ? `${money(plan.extra)} extra each payment` : '', has(plan.oneAmt) && num(plan.oneAmt) ? `${money(plan.oneAmt)} once${plan.oneDate ? ` on ${dateLabel(plan.oneDate)}` : ''}` : '', has(plan.yAmt) && num(plan.yAmt) ? `${money(plan.yAmt)} every ${MONTHS[(+plan.yMonth || 1) - 1]}` : ''].filter(Boolean).join(', ') || 'no extra'}.</p>` : ''}</div>`;
+      <div class="row between wrap small" style="gap:4px 12px"><span><span class="dot" style="background:var(--good)"></span>To your balance ${money(first.principal)}</span><span><span class="dot" style="background:var(--bad)"></span>Interest ${money(first.interest)}</span>${tax ? `<span><span class="dot" style="background:var(--muted)"></span>Property tax ${money(tax)}</span>` : ''}</div>
+      <div class="row between small" style="margin-top:8px"><span>Interest still to pay if nothing changes</span><b class="num">${money(tot.interest)}</b></div>
+      <details class="mdetails"><summary>Year by year</summary><div class="table-scroll"><table class="sched myears"><thead><tr><th>Year</th><th>Paid</th><th>Interest</th><th>To balance</th><th>Balance at year end</th></tr></thead><tbody>
+      ${shown.map((g) => `<tr data-act="mort-year" data-y="${g.year}" class="tap"><td>${g.year}</td><td>${money(r2(g.paid + tax * g.rows.length))}</td><td>${money(g.interest)}</td><td>${money(g.principal)}</td><td>${money(g.balance)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="row wrap" style="gap:8px;margin-top:8px">${years.length > 5 ? `<button class="btn sm" data-act="mort-years">${mortAllYears ? 'Show first 5 years' : `Show all ${years.length} years`}</button>` : ''}<span class="muted small">Tap a year to see every payment.</span></div></details></div>`;
+    // Renewal: only when there's a date. The what-if is one field.
+    const renCard = mo.termEnd ? `<div class="card"><div class="row between"><strong>Renewal</strong><span class="muted small">${ren ? (ren.days >= 0 ? `in ${ren.months ? durLabel(ren.months) : `${ren.days} days`}` : 'passed') : ''}</span></div>
+      <div class="muted small" style="margin-top:2px">${dateLabel(mo.termEnd)}. At renewal you can pay down any amount or switch lenders with no penalty.</div>
+      ${ren && ren.level === 'amber' ? `<div class="notice warn" style="margin:8px 0 0">${icon('warn')}<div>Your lender's offer usually comes about 120 days ahead. Compare it with other lenders; a straight switch needs no new stress test.</div></div>` : ''}
+      ${mortRenewHtml(mo).replace(/^<div class="card"><strong>Renewal what-if<\/strong><p class="muted small"[^>]*>[^<]*<\/p>/, '<div style="margin-top:10px">')}
+      <div class="row wrap" style="gap:8px;margin-top:8px"><button class="btn sm" data-act="ics-one" data-id="ren:${esc(mo.id)}">${icon('calplus')} Add to my calendar</button></div></div>` : '';
+    // Everything else, folded: logging, checks and the rarer calculators.
     const room = Mortgage.roomThisYear(mo, today), lumps = (mo.lumpSums || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-    const lump = `<div class="card"><div class="row between"><strong>Lump-sum payments</strong><button class="btn sm primary" data-act="mort-lump">${icon('plus')} Log a payment</button></div>
+    const lump = `<div class="tool"><div class="row between"><strong>Lump-sum payments</strong><button class="btn sm primary" data-act="mort-lump">${icon('plus')} Log a payment</button></div>
       ${mo.open ? '<div class="muted small" style="margin-top:4px">Open mortgage: pay any amount, any time, with no penalty.</div>' : ''}${room ? `<div class="muted small" style="margin-top:4px">${mo.prepayYear === 'anniversary' && mo.termStart ? `Mortgage year ${dateLabel(room.span.from)} to ${dateLabel(room.span.to)}:` : `${room.span.from.slice(0, 4)}:`} limit ${money(room.limit)} · used ${money(room.used)} · <b>${money(room.left)} left</b></div><div class="bar blue" role="img" aria-label="${room.limit ? Math.round((room.used / room.limit) * 100) : 0}% of this year's limit used"><span style="width:${room.limit ? Math.min(100, (room.used / room.limit) * 100) : 0}%"></span></div>` : ''}
-      ${lumps.length ? lumps.slice(0, 6).map((l) => `<div class="row between small" style="margin-top:6px"><span>${dateLabel(l.date)}</span><span class="num">${money(l.amount)}</span></div>`).join('') : '<p class="muted small" style="margin:6px 0 0">When you make a lump-sum payment, log it here. It lowers your balance.</p>'}</div>`;
+      ${lumps.length ? lumps.slice(0, 4).map((l) => `<div class="row between small" style="margin-top:6px"><span>${dateLabel(l.date)}</span><span class="num">${money(l.amount)}</span></div>`).join('') : ''}</div>`;
     const home = mo.homeAssetId && S.assets.find((a) => a.id === mo.homeAssetId);
     const hv = home ? num(assetValue(home)) : 0, eq = r2(hv - num(mo.balance)), eqp = hv > 0 ? Math.round((eq / hv) * 100) : 0;
     const dup = mortDup();
-    const equity = `<div class="card"><div class="row between"><strong>Home equity</strong>${home ? `<button class="icon-btn" data-act="edit" data-c="assets" data-id="${esc(home.id)}">${icon('edit')} Home value</button>` : ''}</div>
-      ${home ? `<div class="row between" style="margin-top:6px"><span>Home value</span><span class="num">${money(hv)}</span></div><div class="row between"><span>Mortgage balance</span><span class="num">− ${money(mo.balance)}</span></div>
-        <div class="row between" style="font-weight:750;margin-top:4px"><span>Equity</span><span class="num ${eq >= 0 ? 'good-t' : 'bad-t'}">${money(eq)} (${eqp}%)</span></div><div class="bar" role="img" aria-label="${eqp}% equity"><span style="width:${Math.max(0, Math.min(100, eqp))}%"></span></div>
-        <p class="muted small" style="margin-bottom:0">Equity is the part of your home you own outright. ${home.updated ? `Home value updated ${dateLabel(home.updated)}.` : ''}</p>`
-      : `<p class="muted small" style="margin:6px 0 10px">Link your home's value to see how much of it you own.</p><button class="btn" data-act="mort-home">${icon('plus')} Link my home value</button>`}
-      ${dup.length ? `<div class="notice warn" style="margin-top:10px">${icon('warn')}<div><b>Counted twice in Net worth?</b> ${dup.map((d) => `"${esc(d.name)}"`).join(', ')} is also under What I owe. Your mortgage is counted from this page now.<div style="margin-top:8px">${dup.map((d) => `<button class="btn sm" data-act="mort-dup" data-id="${esc(d.id)}">Remove "${esc(d.name)}" from What I owe</button>`).join(' ')}</div></div></div>` : ''}</div>`;
-    const bills = M() ? M().bills.filter((b) => !b.irregId) : [];
-    const link = `<div class="card"><strong>In my budget</strong>
-      ${!M() ? `<p class="muted small">Start ${ymLabel(S.current)} first, then link the mortgage to a bill.</p>`
-        : linked.length ? `<div class="row between" style="margin-top:6px"><span>Bill: <b>${esc(linked[0].name)}</b>${has(linked[0].due) ? ` · due on the ${ordinal(linked[0].due)}` : ''}</span><span class="num">${money(linked[0].planned)}</span></div>
-          <p class="muted small">The bill's planned amount follows the mortgage payment. ${off ? 'Right now it is left out of your totals.' : ''}</p><div class="row wrap" style="gap:8px"><button class="btn sm" data-act="mort-link">Change</button><button class="btn sm" data-act="go" data-v="bills">Go to Bills</button></div>`
-        : `<p class="muted small" style="margin:6px 0 10px">Link it to a bill so ${money(cost)} a month counts in your plan.${bills.some((b) => /mortgage/i.test(b.name || '')) ? ' You already have a bill that looks like your mortgage.' : ''}</p><button class="btn" data-act="mort-link">${icon('plus')} Link to a bill</button>`}
-      <div class="row wrap" style="gap:8px;margin-top:10px">${mo.termEnd ? `<button class="btn sm" data-act="ics-one" data-id="ren:${esc(mo.id)}">${icon('calplus')} Add renewal to my calendar</button>` : ''}</div></div>`;
-    const pen = `<div class="card"><strong>Cost to break my mortgage</strong><p class="muted small" style="margin:2px 0 8px">If you sell, refinance or pay it off before the renewal date. An estimate only.</p>
-      ${mo.open || mo.rateType === 'variable' ? '' : `<div class="field"><label for="mpRate">Lender's rate today for a term about as long as you have left</label><div class="prefix suffix"><span>%</span><input type="text" id="mpRate" inputmode="decimal" data-pen="1" value="${has(mortPenRate[mo.id]) ? +(mortPenRate[mo.id] * 100).toFixed(4) : ''}" placeholder="e.g. 4.29" autocomplete="off"></div><div class="hint">Used for the interest rate differential. Check your lender's website or ask.</div></div>`}
+    const equity = `<div class="tool"><div class="row between"><strong>Home equity</strong>${home ? `<button class="icon-btn" data-act="edit" data-c="assets" data-id="${esc(home.id)}">${icon('edit')} Home value</button>` : `<button class="btn sm" data-act="mort-home">${icon('plus')} Link my home value</button>`}</div>
+      ${home ? `<div class="row between small" style="margin-top:6px"><span>${money(hv)} home − ${money(mo.balance)} mortgage</span><b class="num ${eq >= 0 ? 'good-t' : 'bad-t'}">${money(eq)} (${eqp}%)</b></div><div class="bar" role="img" aria-label="${eqp}% equity"><span style="width:${Math.max(0, Math.min(100, eqp))}%"></span></div>` : ''}
+      ${dup.length ? `<div class="notice warn" style="margin-top:10px">${icon('warn')}<div><b>Counted twice in Net worth?</b> ${dup.map((d) => `"${esc(d.name)}"`).join(', ')} is also under What I owe.<div style="margin-top:8px">${dup.map((d) => `<button class="btn sm" data-act="mort-dup" data-id="${esc(d.id)}">Remove "${esc(d.name)}" from What I owe</button>`).join(' ')}</div></div></div>` : ''}</div>`;
+    const pen = `<div class="tool"><strong>Cost to break my mortgage</strong><p class="muted small" style="margin:2px 0 8px">If you sell, refinance or pay it off before renewal. An estimate.</p>
+      ${mo.open || mo.rateType === 'variable' ? '' : `<div class="field"><label for="mpRate">Lender's rate today for a term about as long as you have left</label><div class="prefix suffix"><span>%</span><input type="text" id="mpRate" inputmode="decimal" data-pen="1" value="${has(mortPenRate[mo.id]) ? +(mortPenRate[mo.id] * 100).toFixed(4) : ''}" placeholder="e.g. 4.29" autocomplete="off"></div></div>`}
       <div id="mortPen" aria-live="polite">${mortPenHtml(mo)}</div></div>`;
-    return hd + pick + renNote + summary +
-      (Mortgage.amortLeft(mo) > 360 ? `<div class="notice info">${icon('info')}<div>Amortization over 30 years is unusual in Canada today (insured mortgages: 25 years, or 30 for first-time buyers and new builds). Check it against your statement.</div></div>` : '') +
+    const taxT = tax ? mortTaxCard(mo).replace('<div class="card">', '<div class="tool">') : '';
+    const tools = `<details class="card mdetails mtools"><summary><strong>More tools</strong><span class="muted small"> · statement check, rate change, lump sums${tax ? ', property tax' : ''}, equity, breaking it</span></summary>
+      <div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn sm" data-act="mort-stmt" data-id="${esc(mo.id)}">${icon('check')} Compare with my statement</button><button class="btn sm" data-act="mort-rate" data-id="${esc(mo.id)}">${icon('edit')} My rate changed</button></div>
+      ${lump}${taxT}${equity}${pen}</details>`;
+    const warn = (Mortgage.amortLeft(mo) > 360 ? `<div class="notice info">${icon('info')}<div>Amortization over 30 years is unusual in Canada today (insured mortgages: 25 years, or 30 for first-time buyers and new builds). Check it against your statement.</div></div>` : '') +
       (sch.triggerAt ? `<div class="notice warn">${icon('warn')}<div><b>Trigger rate reached on ${dateLabel(sch.triggerAt)}.</b> After your logged rate change, the payment no longer covers the interest. Your lender will usually raise the payment; ask them what it will be and log it with "My rate changed".</div></div>` : '') +
-      (sch.capped50 ? `<div class="notice warn">${icon('warn')}<div>At this payment it would take over 50 years to pay off. Check the payment and rate.</div></div>` : '') +
-      mortTaxDupHtml() + `<div class="grid-2"><div>${split}${lump}${mortTaxCard(mo)}</div><div>${mortSlideHtml(mo)}${calc}${mortRenewHtml(mo)}${equity}${pen}</div></div>` + mortLearnHtml(mo, sch) + mortNote() +
+      (sch.capped50 ? `<div class="notice warn">${icon('warn')}<div>At this payment it would take over 50 years to pay off. Check the payment and rate.</div></div>` : '');
+    return hd + pick + renNote + summary + warn + mortTaxDupHtml() +
+      `<div class="grid-2"><div>${mortSlideHtml(mo)}</div><div>${split}${renCard}</div></div>` + tools + mortLearnHtml(mo, sch) + mortNote() +
       `<button class="btn block" data-act="mort-add" style="margin-top:8px">${icon('plus')} Add another mortgage</button>`;
   }
   function mortTaxDupHtml() {
@@ -4132,36 +4279,45 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       },
     });
   }
-  /* "Pay it off sooner" slider and "Or invest it instead?" (per device: S.ui.mortSlide) */
+  /* "Pay it off sooner" (1.32.0): one card replaces the slider, the extra payment calculator and "Or invest it instead?".
+     Per device: S.ui.mortSlide { mode: monthly | yearly | once, amount, month, date, years, rate }. */
   const slideIn = () => S.ui.mortSlide;
-  const slideMax = (mo, ms) => (ms.mode === 'yearly' ? 50000 : Math.max(2000, Math.ceil(Mortgage.monthlyCost(mo) / 100) * 100));
+  const slideMax = (mo, ms) => (ms.mode === 'once' ? 100000 : ms.mode === 'yearly' ? 50000 : Math.max(2000, Math.ceil(Mortgage.monthlyCost(mo) / 100) * 100));
+  const slideDate = (mo, ms) => ms.date || mo.nextPayDate || ymd();
   const slidePlan = (mo, ms) => {
     const amt = num(ms.amount), n = Mortgage.perYear(mo.frequency);
-    const until = ms.years === 'payoff' ? null : (() => { const d = Calc.parseDay(mo.nextPayDate || ymd()); d.setFullYear(d.getFullYear() + +ms.years); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+    const until = ms.years === 'payoff' || ms.mode === 'once' ? null : (() => { const d = Calc.parseDay(mo.nextPayDate || ymd()); d.setFullYear(d.getFullYear() + +ms.years); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+    if (ms.mode === 'once') return { perPayment: 0, yearly: null, oneTime: amt ? { date: slideDate(mo, ms), amount: amt } : null, until: null };
     return ms.mode === 'yearly' ? { perPayment: 0, yearly: { month: +ms.month, amount: amt }, until } : { perPayment: r2((amt * 12) / n), yearly: null, until };
   };
+  const slideExtras = (mo) => { const pl = slidePlan(mo, slideIn()); return { extraPerPayment: pl.perPayment, yearly: pl.yearly, oneTime: pl.oneTime || null, until: pl.until }; };
   function mortSlideHtml(mo) {
-    const ms = slideIn(), max = slideMax(mo, ms), step = ms.mode === 'yearly' ? 500 : 25, v = Math.min(max, num(ms.amount));
-    const quick = [['50', '+$50 a month'], ['100', '+$100 a month'], ['250', '+$250 a month'], ['y2000', 'My tax refund every April']];
-    return `<div class="card slide-card"><strong>Pay it off sooner</strong><p class="muted small" style="margin:2px 0 10px">Slide to try an extra payment. Nothing changes until you use it in the calculator and save it as your plan.</p>
-      <div class="seg" role="group" aria-label="How often"><button data-act="ms-mode" data-m="monthly" aria-pressed="${ms.mode === 'monthly'}">Extra each month</button><button data-act="ms-mode" data-m="yearly" aria-pressed="${ms.mode === 'yearly'}">Extra once a year</button></div>
-      <div class="slide-row"><input type="range" id="msRange" class="range" data-ms="amount" min="0" max="${max}" step="${step}" value="${v}" aria-label="Extra payment" aria-valuetext="${money(v)} extra ${ms.mode === 'yearly' ? 'once a year' : 'each month'}">
+    const ms = slideIn(), max = slideMax(mo, ms), step = ms.mode === 'once' ? 500 : ms.mode === 'yearly' ? 250 : 25, v = Math.min(max, num(ms.amount));
+    const quick = ms.mode === 'once' ? [['o5000', '$5,000'], ['o10000', '$10,000'], ['o25000', '$25,000']] : ms.mode === 'yearly' ? [['y1000', '$1,000'], ['y2000', '$2,000'], ['y5000', '$5,000']] : [['50', '$50'], ['100', '$100'], ['250', '$250']];
+    const plan = mo.plan, planTxt = plan ? [has(plan.extra) && num(plan.extra) ? `${money(plan.extra)} extra each payment` : '', has(plan.yAmt) && num(plan.yAmt) ? `${money(plan.yAmt)} every ${MONTHS[(+plan.yMonth || 1) - 1]}` : '', has(plan.oneAmt) && num(plan.oneAmt) ? `${money(plan.oneAmt)} once${plan.oneDate ? ` on ${dateLabel(plan.oneDate)}` : ''}` : ''].filter(Boolean).join(', ') : '';
+    return `<div class="card slide-card"><strong>Pay it off sooner</strong><p class="muted small" style="margin:2px 0 10px">Try an extra payment. Nothing changes until you save it as your plan.</p>
+      <div class="seg" role="group" aria-label="How often"><button data-act="ms-mode" data-m="monthly" aria-pressed="${ms.mode === 'monthly'}">Every month</button><button data-act="ms-mode" data-m="yearly" aria-pressed="${ms.mode === 'yearly'}">Once a year</button><button data-act="ms-mode" data-m="once" aria-pressed="${ms.mode === 'once'}">One time</button></div>
+      <div class="slide-row"><input type="range" id="msRange" class="range" data-ms="amount" min="0" max="${max}" step="${step}" value="${v}" aria-label="Extra payment" aria-valuetext="${money(v)} extra ${ms.mode === 'yearly' ? 'once a year' : ms.mode === 'once' ? 'one time' : 'each month'}">
         <div class="prefix slide-box"><span>$</span><input type="text" id="msBox" inputmode="decimal" data-ms="box" value="${v ? v : ''}" placeholder="0" autocomplete="off" aria-label="Extra amount"></div></div>
-      ${ms.mode === 'yearly' ? `<div class="field" style="margin-top:8px"><label for="msMonth">Paid in</label><select id="msMonth" data-ms="month">${MONTH_OPTS.map(([k, l]) => `<option value="${k}" ${+k === +ms.month ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
-      <div class="row wrap" style="gap:6px;margin-top:8px">${quick.map(([k, l]) => `<button class="btn sm" data-act="ms-quick" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="row wrap" style="gap:6px;margin-top:8px">${quick.map(([k, l]) => `<button class="btn sm" data-act="ms-quick" data-v="${k}">${l}</button>`).join('')}
+        ${ms.mode === 'yearly' ? `<select id="msMonth" data-ms="month" aria-label="Paid in" class="sm-select">${MONTH_OPTS.map(([k, l]) => `<option value="${k}" ${+k === +ms.month ? 'selected' : ''}>Every ${l}</option>`).join('')}</select>` : ''}
+        ${ms.mode === 'once' ? `<input type="date" id="msDate" data-ms="date" class="sm-select" value="${esc(slideDate(mo, ms))}" aria-label="Paid on">` : ''}</div>
       <div id="msRes" aria-live="polite">${mortSlideRes(mo)}</div>
       <div id="msChart">${mortSlideChart(mo)}</div>
-      <button class="btn sm" data-act="ms-use" style="margin-top:8px">${icon('check')} Use this in the calculator</button>
-      <h3 class="slide-h">Or invest it instead?</h3>
-      <div class="grid-2 tight"><div class="field"><label for="msRate">Average yearly return</label><div class="prefix suffix"><span>%</span><input type="text" id="msRate" inputmode="decimal" data-ms="rate" value="${+(num(ms.rate) * 100).toFixed(2)}" autocomplete="off"></div></div>
+      <div class="row wrap" style="gap:8px;margin-top:10px">${num(ms.amount) ? `<button class="btn primary" data-act="mort-plan-save">${icon('check')} Save as my plan</button>` : ''}${plan ? `<button class="btn" data-act="mort-plan-clear">Clear my plan</button>` : ''}</div>
+      ${planTxt ? `<p class="muted small" style="margin:6px 0 0">My plan: ${planTxt}.</p>` : ''}
+      <details class="mdetails"><summary>Show the numbers</summary><div id="mortRes" aria-live="polite">${mortResultsHtml(mo)}</div></details>
+      ${ms.mode === 'once' ? '' : `<details class="mdetails"><summary>Or invest it instead?</summary>
+      <div class="grid-2 tight" style="margin-top:8px"><div class="field"><label for="msRate">Average yearly return</label><div class="prefix suffix"><span>%</span><input type="text" id="msRate" inputmode="decimal" data-ms="rate" value="${+(num(ms.rate) * 100).toFixed(2)}" autocomplete="off"></div></div>
         <div class="field"><label for="msYears">For how long</label><select id="msYears" data-ms="years">${[['payoff', 'Until my mortgage is paid off'], ...[5, 10, 15, 20, 25].map((y) => [String(y), `${y} years`])].map(([k, l]) => `<option value="${k}" ${String(ms.years) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
       <div class="row wrap" style="gap:6px">${[4, 6, 8].map((r) => `<button class="chip ratechip" data-act="ms-rate" data-r="${r}" aria-pressed="${Math.abs(num(ms.rate) - r / 100) < 1e-9}">${r}%</button>`).join('')}</div>
-      <div class="muted small" style="margin-top:6px">A guess. Over long periods, a mix of stocks and bonds has often averaged somewhere around 4% to 8% a year, but some years lose money. Past returns don't promise future ones.</div>
-      <div id="msInv" aria-live="polite">${mortInvestRes(mo)}</div></div>`;
+      <div class="muted small" style="margin-top:6px">A guess. Over long periods, a mix of stocks and bonds has often averaged somewhere around 4% to 8% a year, but some years lose money.</div>
+      <div id="msInv" aria-live="polite">${mortInvestRes(mo)}</div></details>`}
+      ${mortAccelHtml(mo)}</div>`;
   }
   function mortSlideRes(mo) {
     const ms = slideIn(); if (!num(ms.amount)) return '<p class="muted small" style="margin:10px 0 0">No change yet. Slide to add an extra payment.</p>';
-    const pl = slidePlan(mo, ms), cmp = Mortgage.compare(mo, { extraPerPayment: pl.perPayment, yearly: pl.yearly, until: pl.until });
+    const cmp = Mortgage.compare(mo, slideExtras(mo));
     if (cmp.error) return '';
     const B = cmp.withExtra, per = B.totals.extra > 0 ? r2(cmp.interestSaved / B.totals.extra) : 0;
     const notes = cmp.notes.map((n) => n.kind === 'per' ? `Extra per payment is limited to ${money(n.allowed)} (your payment increase limit), so ${money(n.allowed)} was used instead of ${money(n.asked)}.` : `The yearly lump sum in ${n.year} was cut to ${money(n.allowed)} to stay inside your yearly limit of ${money(n.limit)}.`);
@@ -4174,7 +4330,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   function mortSlideChart(mo) {
     const ms = slideIn(); if (!num(ms.amount)) return '';
-    const pl = slidePlan(mo, ms), A = Mortgage.schedule(mo), B = Mortgage.schedule(mo, { extraPerPayment: pl.perPayment, yearly: pl.yearly, until: pl.until });
+    const A = Mortgage.schedule(mo), B = Mortgage.schedule(mo, slideExtras(mo));
     if (A.error || B.error) return '';
     const yrs = Mortgage.byYear(A), yb = new Map(Mortgage.byYear(B).map((g) => [g.year, g.balance]));
     return `<div style="margin-top:8px">${lineChart([{ name: 'Without extra', color: 'var(--c2)', values: [A.startBalance, ...yrs.map((g) => g.balance)], dash: true }, { name: 'With extra', color: 'var(--c1)', values: [B.startBalance, ...yrs.map((g) => (yb.has(g.year) ? yb.get(g.year) : 0))], bold: true }], ['Now', ...yrs.map((g) => g.year)], { label: 'Balance without and with the extra payment' })}</div>`;
@@ -4194,8 +4350,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function mortSlideUpdate(full) {
     const mo = curMort(); if (!mo) return;
     const set = (id, h) => { const el = document.getElementById(id); if (el) el.innerHTML = h; };
-    set('msRes', mortSlideRes(mo)); set('msInv', mortInvestRes(mo));
-    const rg = document.getElementById('msRange'); if (rg) rg.setAttribute('aria-valuetext', `${money(num(slideIn().amount))} extra ${slideIn().mode === 'yearly' ? 'once a year' : 'each month'}`);
+    set('msRes', mortSlideRes(mo)); set('msInv', mortInvestRes(mo)); set('mortRes', mortResultsHtml(mo));
+    const rg = document.getElementById('msRange'); if (rg) rg.setAttribute('aria-valuetext', `${money(num(slideIn().amount))} extra ${slideIn().mode === 'yearly' ? 'once a year' : slideIn().mode === 'once' ? 'one time' : 'each month'}`);
     if (full) { set('msChart', mortSlideChart(mo)); save(); }
   }
   const effPct = (mo) => `${+(Mortgage.effectiveRate(mo.rate, mo.compounding) * 100).toFixed(4)}%`;
@@ -4221,7 +4377,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       <div class="row between small"><span>Amortization left then</span><span>${durLabel(w.months)}</span></div>
       <div class="row between" style="margin-top:6px;font-weight:750"><span>New payment</span><span class="num">${money(w.payment)}</span></div>
       <div class="small ${w.change > 0 ? 'bad-t' : 'good-t'}" style="font-weight:650">${w.change === 0 ? 'Same as now.' : `${w.change > 0 ? '+' : '−'}${money(Math.abs(w.change))} a payment vs today`}</div>
-      <p class="muted small" style="margin-bottom:0">Paying extra before renewal lowers the balance and softens the jump. Try it in the calculator.</p>`;
+      <p class="muted small" style="margin-bottom:0">Paying extra before renewal lowers the balance and softens the jump. Try it in Pay it off sooner.</p>`;
   }
   // Stacked bars (interest + principal each year) with the balance line.
   function mortStackChart(years, startBal, crossYear) {
@@ -4347,16 +4503,18 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       { k: 'taxBalance', label: 'In the tax account now (optional)', type: 'money', showIf: 'taxIncluded', hint: 'From your mortgage statement or online banking.' },
       { k: 'taxRemind', label: 'Add a calendar reminder on the city due date', type: 'toggle', showIf: 'taxIncluded', hint: 'To check your tax account. The lender pays the bill, so it is not added as a bill.' },
       { section: 'Budget and net worth' },
-      { k: '_inb', label: 'Count in my budget', type: 'toggle', hint: 'Off = left out of Overview, Bills totals, the Bill calendar and the calendar file. It still counts in Net worth.' },
+      { k: '_inb', label: 'Count in my budget', type: 'toggle', hint: 'Counts on its own as Mortgage, not as a bill. Off = left out of Home, your budget and the Bill calendar. It still counts in Net worth.' },
     ];
-    if (M()) fields.push({ k: '_bill', label: `Monthly bill (${ymLabel(S.current)} on)`, type: 'select', options: [...(linked ? [] : [['new', 'Make a new bill for it']]), ...bills.map((b) => [b.id, `Use my bill "${esc(b.name)}"`]), ['', "Don't link to a bill"]], hint: "The bill's planned amount follows the mortgage: payment × payments a year ÷ 12." });
+    // 1.32.0: no bill link. A bill that looks like the mortgage can be removed so it isn't counted twice.
+    const dupBill = M() ? M().bills.find((b) => !b.mortId && !b.irregId && /mortgage/i.test(b.name || '')) : null;
+    if (dupBill) fields.push({ k: '_dropBill', label: `Remove my bill "${esc(dupBill.name)}" (${ymLabel(S.current)} on) so it isn't counted twice`, type: 'toggle' });
     fields.push({ k: 'homeAssetId', label: 'Home value (for equity)', type: 'select', options: [['', 'Not linked'], ...homes.map((a) => [a.id, `${esc(a.name)} (${money(assetValue(a))})`]), ['_new', 'Add my home value']] },
       { k: '_homeValue', label: "Home's value today (your estimate)", type: 'money', showIf: 'homeAssetId=_new' });
     const values = mo ? { ...mo } : { name: 'Mortgage', rateType: 'fixed', compounding: 'semi', frequency: 'monthly', prepayPct: 0.15, prepayIncreasePct: 0.15, prepayYear: 'calendar', open: false };
     values._inb = mo ? Calc.inBudget(mo) : true;
     values._taxMode = 'split';
     values.amortBy = values.amortBy === 'date' ? 'date' : 'years';
-    values._bill = linked ? linked.id : guess ? guess.id : 'new';
+    values._dropBill = true;
     values.homeAssetId = mo && mo.homeAssetId && homes.some((a) => a.id === mo.homeAssetId) ? mo.homeAssetId : !mo && homes.length === 1 ? homes[0].id : '';
     openForm({
       title: mo ? 'Edit mortgage' : 'Add my mortgage', fields, values, saveLabel: mo ? 'Save' : 'Add', undoLabel: mo ? 'Edit' : 'Add',
@@ -4393,18 +4551,17 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         if (test.error) return `payment|That payment doesn't cover the interest. It needs to be at least ${money(test.minPayment)}.`;
         let target = mo;
         const oldTax = mo ? mo.taxPerPayment : null;
-        if (mo) Object.assign(mo, out); else { target = { id: uid('mg'), lumpSums: [], plan: null, ...out }; S.mortgages.push(target); }
+        if (mo) Object.assign(mo, out); else { target = { id: uid('mg'), lumpSums: [], plan: null, budgetFrom: todayYm(), ...out }; S.mortgages.push(target); }
         if (ex._inb) delete target.off; else target.off = true;
         target.taxHistory = target.taxHistory || [];
         if (target.taxIncluded && has(target.taxPerPayment) && num(target.taxPerPayment) !== num(oldTax)) target.taxHistory.push({ date: ymd(), taxPerPayment: target.taxPerPayment });
         if (target.homeAssetId === '_new') { const a = { id: uid('a'), name: 'Home', type: 'Home', value: has(ex._homeValue) ? ex._homeValue : 0, goalId: null, updated: ymd() }; S.assets.push(a); target.homeAssetId = a.id; }
         target.homeAssetId = target.homeAssetId || null;
-        if ('_bill' in ex) mortLink(target, ex._bill);
-        mortBillsSync();
+        if (ex._dropBill && dupBill) for (const [ym, m] of Object.entries(S.months)) if (ym >= S.current && Array.isArray(m.bills)) m.bills = m.bills.filter((b) => b.id !== dupBill.id);
         mortSel = target.id; delete mortCalc[target.id];
         toast(mo ? 'Saved' : `Added ${target.name}`, { undo: true });
       },
-      onDelete: mo ? () => confirmBox('Delete mortgage?', `Delete <b>${esc(mo.name)}</b>? Its bill stays in Bills (unlinked). You can undo this right after.`, 'Delete', () => {
+      onDelete: mo ? () => confirmBox('Delete mortgage?', `Delete <b>${esc(mo.name)}</b>? It leaves your budget and Net worth. You can undo this right after.`, 'Delete', () => {
         withUndo('Delete', () => { S.mortgages.splice(S.mortgages.indexOf(mo), 1); for (const m of Object.values(S.months)) for (const b of m.bills || []) if (b.mortId === mo.id) delete b.mortId; });
         mortSel = null; save(); render(); toast(`Deleted ${mo.name}`, { undo: true });
       }) : null,
@@ -4481,8 +4638,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   function mortPlan(clear) {
     const mo = curMort(); if (!mo) return;
-    const c = calcIn(mo);
-    withUndo('Plan', () => { mo.plan = clear ? null : { extra: has(c.extra) ? c.extra : null, oneDate: c.oneDate || null, oneAmt: has(c.oneAmt) ? c.oneAmt : null, yMonth: +c.yMonth || 6, yAmt: has(c.yAmt) ? c.yAmt : null }; });
+    const ms = slideIn(), pl = slidePlan(mo, ms), amt = num(ms.amount) || null;
+    withUndo('Plan', () => { mo.plan = clear ? null : { extra: ms.mode === 'monthly' && amt ? pl.perPayment : null, oneDate: ms.mode === 'once' && amt ? slideDate(mo, ms) : null, oneAmt: ms.mode === 'once' ? amt : null, yMonth: +ms.month || 6, yAmt: ms.mode === 'yearly' ? amt : null }; });
     if (clear) delete mortCalc[mo.id];
     save(); render(); toast(clear ? 'Plan cleared' : 'Saved as my plan', { undo: true });
   }
@@ -4540,7 +4697,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       `<div class="row" style="gap:8px">${addBtn('goals', 'Add a savings goal').replace('add-btn"', 'add-btn grow"')}${ideas.length && S.goals.length ? `<button class="btn add-btn" data-act="goal-ideas" style="width:auto;flex:none">💡 Get ideas</button>` : ''}</div>` +
       (!S.goals.length && ideas.length ? `<h2>Need ideas? Tap one to start</h2>${ideaGrid(ideas.slice(0, 4))}<button class="btn block" data-act="goal-ideas" style="margin-bottom:12px">💡 See all ideas</button>` : '') +
       (S.goals.length ? `<div class="totals"><div class="row between"><span class="label">Total target</span><strong class="num">${money(tt)}</strong></div><div class="row between"><span class="label">Saved so far</span><strong class="num">${money(ts)}</strong></div><div class="row between"><span class="label">Monthly contributions</span><strong class="num">${money(tm)}</strong></div></div>` + cards : empty('savings', 'No goals yet. Tap <b>+ Add a savings goal</b>.')) +
-      sectionInsights('savings') + `<p class="muted small">Monthly contributions flow into the Overview as Savings. Leave the interest rate blank to ignore interest. Dates are estimates based on a steady monthly deposit. Tip: build a starter emergency fund first.</p>`;
+      sectionInsights('savings') + `<p class="muted small">Monthly contributions count in your budget as Savings. Leave the interest rate blank to ignore interest. Dates are estimates based on a steady monthly deposit. Tip: build a starter emergency fund first.</p>`;
   }
 
   function vCalendar() {
@@ -4614,7 +4771,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         ${set('Paydays', `${has(S.settings.payday1) ? ordinal(S.settings.payday1) : 'not set'}${has(S.settings.payday2) ? ` and ${ordinal(S.settings.payday2)}` : ''} of the month`, 'edit-paydays')}
         <div class="setting stack"><div class="grow"><div class="k">Warn me when a category reaches</div><div class="v">Spending bars turn yellow at this point, and red when over the limit</div></div>
           <div class="seg" role="group" aria-label="Warning level">${[0.7, 0.8, 0.9].map((w) => `<button data-act="warnat" data-w="${w}" aria-pressed="${S.settings.warnAt === w}">${w * 100}%</button>`).join('')}</div></div>
-        ${sw('Count set-aside money for yearly costs', 'Adds "Set aside for yearly costs" to the Overview, so Left over goes down by that amount each month.', 'irreg-toggle', S.settings.irregInBudget)}
+        ${sw('Count set-aside money for yearly costs', 'Adds "Set aside for yearly costs" to your budget, so Left over goes down by that amount each month.', 'irreg-toggle', S.settings.irregInBudget)}
         ${sw('Show the recap when a month ends', 'Once for each month that has ended. Past recaps are under More &gt; Recaps.', 'autorecap-toggle', S.settings.autoRecap)}
         ${link('Extra debt payment', `${money(S.settings.extraDebt)} a month on top of minimums`, 'debts', 'Debts')}
         ${link('Insights', 'Choose what shows on the Insights page', 'insights', 'Insights')}
@@ -4630,11 +4787,6 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
           <span class="switch"><input type="checkbox" data-act="onehand-toggle" aria-label="One-handed mode" ${S.ui.oneHand ? 'checked' : ''}><span></span></span></div>
         <div class="setting"><div class="grow"><div class="k">Bottom bar</div><div class="v">Choose the tabs at the bottom of the screen</div></div>
           <button class="btn sm" data-act="navtabs" aria-label="Change the bottom bar tabs">Change</button></div>
-        <div class="setting"><div class="grow"><div class="k">Show category buttons on the side</div><div class="v">Tap a button to log spending in that category.</div></div>
-          <span class="switch"><input type="checkbox" data-act="sidebtns-toggle" aria-label="Show category buttons on the side" ${S.ui.sideBtns.on ? 'checked' : ''}><span></span></span></div>
-        ${S.ui.sideBtns.on ? `<div class="setting stack"><div class="grow"><div class="k">Side</div></div><div class="seg" role="group" aria-label="Side buttons side">${[['left', 'Left'], ['right', 'Right']].map(([k, l]) => `<button data-act="side-side" data-s="${k}" aria-pressed="${S.ui.sideBtns.side === k}">${l}</button>`).join('')}</div></div>
-        <div class="setting"><div class="grow"><div class="k">Buttons</div><div class="v">${S.ui.sideBtns.items.length ? esc(S.ui.sideBtns.items.map((x) => (x.type === 'cat' ? x.name : VIEWS.find((v) => v[0] === x.v)[1])).join(', ')) : 'None chosen yet'}</div></div>
-          <button class="btn sm" data-act="side-choose" aria-label="Choose side buttons">Choose</button></div>` : ''}
 `)}
       ${group('sharing', 'Sharing and privacy', 'lock', `
         <div class="setting"><div class="grow"><div class="k">Your name on this device</div><div class="v">${S.settings.me ? esc(S.settings.me) : 'Not set'}</div></div><button class="icon-btn" data-act="edit-me">Change</button></div>
@@ -4673,7 +4825,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         </ol>
         <p class="muted small">Type percentages as 5.95 or 5.95%. This is a planning tool, not financial advice. Never enter account numbers or passwords.</p></div>
         <div class="row between wrap" style="gap:8px;padding:10px 0"><span id="set-about">Money Planner · version ${APP_VERSION}</span><button class="btn sm" data-act="updates">${icon('spark')} Latest updates</button></div>
-        ${sw("Show what's new after an update", 'A short list of changes, once, the first time the app opens after an update.', 'whatsnew-toggle', S.ui.whatsNewPopup)}`)}`;
+        `)}`;
   }
 
   /* ---------- Today: daily spend tracker ---------- */
@@ -4688,8 +4840,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'];
     return `<div class="pad-wrap"><div class="pad-display num" data-pad-display aria-live="polite">${padShown()}</div>
       <div class="pad">${keys.map((x) => `<button type="button" data-act="pad" data-k="${x}" aria-label="${x === 'del' ? 'Backspace' : x === '.' ? 'Decimal point' : x}">${x === 'del' ? icon('back') : x}</button>`).join('')}</div>
-      <input type="text" class="pad-label" data-pad-label placeholder="What was it? (optional)" autocomplete="off" aria-label="Label (optional)">
       ${cats.length ? `<div class="frow pad-cats" role="group" aria-label="Category (optional)">${cats.map((x) => `<button type="button" class="fchip" data-act="padcat" data-cat="${esc(x.name)}" aria-pressed="${padCat === x.name}">${esc(x.name)}</button>`).join('')}</div>` : `<p class="muted small">Add spending categories for ${ymLabel(k.slice(0, 7))} to sort entries by category.</p>`}
+      <input type="text" class="pad-label" data-pad-label placeholder="What was it? (optional)" autocomplete="off" aria-label="Label (optional)">
       <button type="button" class="btn primary big block" data-act="pad-add" data-day="${k}" style="margin-top:10px">${icon('plus')} Add to ${k === todayKey() ? 'today' : dayLabel(k)}</button></div>`;
   }
   const padRoot = () => (sheetOpen && sheetOpen.querySelector('.pad-wrap')) || document.querySelector('#view .pad-wrap');
@@ -4714,7 +4866,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     save(); if (inSheet) closeSheet(); render();
     toast(`${money(amt)} added${k === todayKey() ? '' : ` to ${dayLabel(k)}`}`, { undo: true });
   }
-  function quickSpendSheet(cat) { padVal = ''; padCat = typeof cat === 'string' ? cat : ''; openSheet(`${sheetHead('Log spending')}${padHtml(todayKey())}<p class="muted small" style="margin-bottom:0">${dailyCounts(todayYm()) ? 'Adds to today and to the category you pick on Spending.' : `Adds to today on the <b>Today</b> page. Entries count in Spending from ${ymLabel(S.settings.dailyFrom)}.`}</p>`); }
+  function quickSpendSheet(cat) { padVal = ''; padCat = typeof cat === 'string' ? cat : ''; openSheet(`${sheetHead('Log spending')}${padHtml(todayKey())}<div class="row between wrap small" style="margin-top:8px;gap:6px"><span class="muted">${dailyCounts(todayYm()) ? 'Counts in Spending right away.' : `Counts in Spending from ${ymLabel(S.settings.dailyFrom)}.`}</span><button type="button" class="linkish" data-act="qa-other">Add a bill, income or payment instead</button></div>`); }
 
   function vToday() {
     const t = todayKey(); const k = dayView || t;
@@ -4727,11 +4879,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const spentAll = m && dailyCounts(ym) ? r2(m.spending.reduce((a, x) => a + spentOf(x, ym), 0) + tracked(ym).other) : monthDaily;
     const c = Calc.catProgress(planned, spentAll, S.settings.warnAt, daysLeftIn(ym));
     const sorted = [...list].sort((a, b) => num(b.t) - num(a.t));
-    return head('Today', 'A quick running total of what you spend each day') + `
+    return head('Daily log', 'Everything you added, day by day. Tap the round + to add more.') + `
       <div class="today-grid"><div>
       <div class="card"><div class="day-nav"><button class="close" data-act="day" data-d="-1" aria-label="Previous day">${icon('left')}</button><strong>${dayLabel(k)}</strong><button class="close" data-act="day" data-d="1" aria-label="Next day" ${k >= t ? 'disabled' : ''}>${icon('right')}</button></div>
-        <div class="hero" style="padding:0 0 12px;text-align:center"><div class="label">Spent ${k === t ? 'today' : 'this day'}</div><div class="big num">${money(tot)}</div></div>
-        ${padHtml(k)}</div>
+        <div class="hero" style="padding:0 0 4px;text-align:center"><div class="label">Spent ${k === t ? 'today' : 'this day'}</div><div class="big num">${money(tot)}</div></div></div>
       </div><div>
       <div class="run-tiles"><div class="tile"><div class="k">${k === t ? 'Today' : 'This day'}</div><div class="v num">${money(tot)}</div></div><div class="tile"><div class="k">This week</div><div class="v num">${money(week)}</div></div><div class="tile"><div class="k">${MONTHS[+ym.slice(5) - 1].slice(0, 3)} so far</div><div class="v num">${money(monthDaily)}</div></div></div>
       ${m && planned > 0 ? `<div class="card tap" data-act="go" data-v="spending"><div class="row between"><strong>Spending this month</strong><span class="num"><b>${money(spentAll)}</b> <span class="muted">of ${money(planned)}</span></span></div>
@@ -5249,6 +5400,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
 
   // Checkmark: leave a debt / yearly cost out of the budget (off: true) or put it back (field removed, so old data stays the same).
   function toggleInBudget(coll, id) {
+    if (coll === 'bills' || coll === 'spending') { // 1.32.0: this month and the months after it
+      const x = M() && M()[coll].find((y) => y.id === id); if (!x) return;
+      const on = !Calc.inBudget(x);
+      withUndo('Checkmark', () => { for (const [ym, m] of Object.entries(S.months)) if (ym >= S.current) for (const y of m[coll] || []) if (y.id === id) { if (on) delete y.off; else y.off = true; } });
+      save(); render(); toast(on ? `${x.name} back in budget` : `${x.name} left out of budget`, { undo: true });
+      return;
+    }
     if (coll !== 'debts' && coll !== 'irregular' && coll !== 'mortgages') return;
     const x = S[coll].find((y) => y.id === id); if (!x) return;
     const on = !Calc.inBudget(x);
@@ -5265,6 +5423,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       irregOnPaid(b, b.paid);
       if (b.paid && !has(b.actual)) b.actual = b.planned;
       toast(b.paid ? `${b.name} marked paid` : `${b.name} marked not paid`, { undo: true });
+    } else if (kind === 'mort') {
+      const mo = mortOf(id); if (!mo) return false;
+      m.mortPaid = m.mortPaid || {};
+      if (m.mortPaid[id]) delete m.mortPaid[id]; else m.mortPaid[id] = { amount: Mortgage.monthlyTotal(mo) };
+      toast(m.mortPaid[id] ? `${mo.name || 'Mortgage'} marked paid` : `${mo.name || 'Mortgage'} marked not paid`, { undo: true });
     } else {
       const d = S.debts.find((x) => x.id === id); if (!d) return false;
       m.debtActual = m.debtActual || {};
@@ -5320,7 +5483,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function maybeWhatsNew() {
     if (lockBox && !lockKey) return;
     if (Updates.cmpVersion(S.ui.seenVersion, APP_VERSION) >= 0) return;
-    if (!S.ui.whatsNewPopup) { S.ui.seenVersion = APP_VERSION; save(); return; }
+    // 1.32.0 (D): never pop up on open. The notes stay in Latest updates (More, or tap the version).
+    S.ui.seenVersion = APP_VERSION; save(); return;
     if (sheetOpen || openAddSpending || view === 'glance') return; // try again next time the app opens
     const list = Updates.since(S.ui.seenVersion);
     S.ui.seenVersion = APP_VERSION; save();
@@ -5431,7 +5595,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       fields: [
         { k: 'goal', label: 'Which goal?', type: 'select', options: goals.map((g) => [g.id, esc(g.name)]) },
         { k: 'amount', label: 'Amount you put in', type: 'money', req: true },
-        { k: 'addSaved', label: 'Also add to Saved so far', type: 'toggle', hint: `This deposit always counts as Savings (actual) for ${ymLabel(S.current)} on the Overview. Leave this on to also raise the goal's Saved so far total. Turn it off if you already updated that total yourself.` },
+        { k: 'addSaved', label: 'Also add to Saved so far', type: 'toggle', hint: `This deposit always counts as Savings (actual) for ${ymLabel(S.current)} in your budget. Leave this on to also raise the goal's Saved so far total. Turn it off if you already updated that total yourself.` },
       ],
       values: { goal: goals[0].id, addSaved: true },
       onSave: (o) => {
@@ -5630,8 +5794,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'mort-inbudget': e.preventDefault(); toggleInBudget('mortgages', t.dataset.id); break;
       case 'mort-add': mortForm(); break;
       case 'mort-stmt': mortStmtForm(t.dataset.id); break;
-      case 'ms-mode': { const ms = slideIn(); if (ms.mode !== t.dataset.m) { ms.mode = t.dataset.m === 'yearly' ? 'yearly' : 'monthly'; ms.amount = null; save(); render(); } break; }
-      case 'ms-quick': { const ms = slideIn(), v = t.dataset.v; if (v[0] === 'y') { ms.mode = 'yearly'; ms.month = 4; ms.amount = +v.slice(1); } else { ms.mode = 'monthly'; ms.amount = +v; } save(); render(); break; }
+      case 'ms-mode': { const ms = slideIn(); if (ms.mode !== t.dataset.m) { ms.mode = ['yearly', 'once'].includes(t.dataset.m) ? t.dataset.m : 'monthly'; ms.amount = null; save(); render(); } break; }
+      case 'ms-quick': { const ms = slideIn(), v = t.dataset.v; if (v[0] === 'y') { ms.mode = 'yearly'; ms.amount = +v.slice(1); } else if (v[0] === 'o') { ms.mode = 'once'; ms.amount = +v.slice(1); } else { ms.mode = 'monthly'; ms.amount = +v; } save(); render(); break; }
       case 'ms-rate': slideIn().rate = +t.dataset.r / 100; save(); render(); break;
       case 'ms-use': {
         const mo = curMort(); if (!mo) break; const ms = slideIn(), c = calcIn(mo), pl = slidePlan(mo, ms);
@@ -5690,7 +5854,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'flow-tip-ok': { S.ui.flowHintSeen = 99; save(); const tip = t.closest('.flow-tip'); if (tip) tip.remove(); break; }
       case 'onehand-tip-ok': { const tip = t.closest('.onehand-tip'); if (tip) tip.remove(); break; }
       case 'textsize': S.ui.textSize = ['n', 'l', 'xl'].includes(t.dataset.s) ? t.dataset.s : 'n'; save(); render(); break;
-      case 'fab': showQuickAdd(); break;
+      case 'fab': quickSpendSheet(); break;
+      case 'qa-other': showQuickAdd(); break;
+      case 'left-long': S.ui.leftLong = !S.ui.leftLong; save(); render(); break;
+      case 'adjust': adjOn = adjOn === t.dataset.c ? null : t.dataset.c; reorderOn = null; render(); break;
       case 'qa': quickAdd(t.dataset.k); break;
       case 'qa-start':
         withUndo('Start month', () => startMonth(S.current, t.dataset.from || null)); render(); toast(`${ymLabel(S.current)} started`);
@@ -5748,9 +5915,26 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (k === 'amount') { ms.amount = +e.target.value || null; const b = document.getElementById('msBox'); if (b && document.activeElement !== b) b.value = ms.amount || ''; }
     else if (k === 'box') { const v = parseMoney(e.target.value); if (v === null || (!Number.isNaN(v) && v >= 0)) { ms.amount = v || null; const rg = document.getElementById('msRange'); if (rg) rg.value = Math.min(+rg.max, num(v)); } }
     else if (k === 'month') ms.month = +e.target.value || 4;
+    else if (k === 'date') ms.date = /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) ? e.target.value : null;
     else if (k === 'years') ms.years = e.target.value === 'payoff' ? 'payoff' : +e.target.value;
     else if (k === 'rate') { const v = parsePct(e.target.value); if (v !== null && !Number.isNaN(v) && v >= 0 && v <= 0.15) ms.rate = v; else if (!full) return; }
-    mortSlideUpdate(full || k === 'month' || k === 'years');
+    mortSlideUpdate(full || k === 'month' || k === 'years' || k === 'date');
+  }));
+  // Quick adjust sliders: live numbers while sliding, saved (with Undo) when let go.
+  ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => {
+    const el = e.target; if (!el || !el.dataset || !el.dataset.adj || !M()) return;
+    const coll = el.dataset.adj, id = el.dataset.id, x = M()[coll].find((y) => y.id === id); if (!x) return;
+    if (!(id in adjOrig)) adjOrig[id] = x.planned;
+    const v = r2(+el.value || 0);
+    x.planned = v;
+    const lab = document.querySelector(`[data-adj-val="${CSS.escape(id)}"]`); if (lab) lab.textContent = money(v);
+    const bar = document.getElementById('adjBar'); if (bar) bar.innerHTML = adjBarInner(coll);
+    if (ev === 'change') {
+      const was = adjOrig[id]; delete adjOrig[id];
+      if (num(was) === v) return;
+      x.planned = was; withUndo('Adjust', () => { x.planned = v; });
+      save(); toast(`${x.name}: ${money(v)} planned`, { undo: true });
+    }
   }));
   // "How your mortgage works" opens by itself only the first time.
   document.addEventListener('toggle', (e) => {
@@ -5867,7 +6051,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     updateBadge(); updateWidgetData();
     // Opening the app in a new calendar month: offer last month's recap once.
     setTimeout(() => { maybeAutoRecap(Calc.addMonths(todayYm(), -1)); maybeWhatsNew();
-      if (S.ui.skinRetired) { toast(`The ${S.ui.skinRetired} theme was retired, so you're on Standard. Pick another with the palette button on Overview.`); delete S.ui.skinRetired; save(); } }, 400);
+      if (S.ui.skinRetired) { toast(`The ${S.ui.skinRetired} theme was retired, so you're on Standard. Pick another with the palette button on Home.`); delete S.ui.skinRetired; save(); } }, 400);
   }
   if (lockBox) showLock(); else boot();
 

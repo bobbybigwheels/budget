@@ -1,0 +1,135 @@
+MONEY PLANNER 1.32.0 - WHAT'S NEW ("Simple")
+Approved by D on Dec 7, 2026.
+Replaces the earlier 1.32.0 "Clearer pictures" plan (its Mortgage
+"Pay it off sooner" card is folded in here; Spending habits chart and
+"Free for debts" move to a later update).
+
+Before installing: Settings > Save a backup file. Your data carries over.
+
+HOME IS YOUR INSIGHTS
+- Home replaces Overview. Top to bottom:
+  1. Left to spend this month, with "$X a day for the next N days" and
+     a bar. One line under it: what your whole plan leaves after bills,
+     mortgage, debts and savings.
+  2. Where your money goes: one bar of this month's income split into
+     bills, mortgage, debt payments, savings, yearly set-asides,
+     spending (spent so far and still to spend) and left over, with a
+     row for each showing the amount and %. Tap a row to open that page.
+  3. Up to 3 flags, only when something needs you: over a limit, a bill
+     past due or due in the next 3 days, a category going up lately,
+     mortgage renewal coming, or a plan that's short. "All on track"
+     when nothing does.
+  4. Spending by category: spent so far, with a tick at each limit.
+  5. Recent spending: your last 5 entries (tap one to fix it).
+  6. Coming up: the next 3 bills or payments, with Mark paid.
+  7. "All insights" link for trends, debt-free date and savings.
+- The month table, Goals and debts card and add buttons are gone from
+  Home. The full Insights page is under More.
+
+ONE WAY TO ADD SPENDING
+- The round + is on every page (not Settings or Search) and always
+  opens Log spending: amount, category, Add.
+- A small link in it adds a bill, income, debt payment or savings
+  deposit instead.
+- Removed: the Overview button, the Spending page button, the Today
+  keypad and the side buttons. Today is now "Daily log" under More: a
+  list of what you added, day by day.
+
+MORTGAGE IS ITS OWN THING
+- The mortgage is no longer a bill. It's its own line in your budget
+  ("Mortgage"), counted every month automatically, with Mark paid on
+  the Mortgage tab, on Home and on the Bill calendar.
+- Bills shows only real bills, plus one line pointing to the Mortgage
+  tab. Bill totals no longer include the mortgage.
+- Your old mortgage bill: removed from this month on (so it isn't
+  counted twice); past months keep theirs, counted as Mortgage.
+- Adding a mortgage when you already have a bill called "Mortgage"
+  offers to remove that bill.
+
+MORTGAGE TAB, DECLUTTERED
+- Top card: balance, payment, paid-off date (and with your plan), rate
+  and renewal date, the "count in my budget" switch and Mark paid.
+- Pay it off sooner: ONE card instead of the slider, the Extra payment
+  calculator and "Or invest it instead?". Pick Every month, Once a year
+  or One time, slide or tap $50 / $100 / $250 (or $1,000 to $25,000),
+  see the new paid-off date, how much sooner and the interest saved
+  with a chart. Save as my plan. Folded inside: Show the numbers (the
+  full with/without table), Or invest it instead?, and accelerated
+  bi-weekly.
+- Your next payment: one bar (to your balance vs interest), interest
+  still to pay, and the year-by-year table folded.
+- Renewal: date, countdown and "If I renew at" in one card, with Add to
+  my calendar. The long renewal banner shows only in the last weeks.
+- More tools (folded): Compare with my statement, My rate changed,
+  lump-sum payments and this year's limit, property tax account, home
+  equity, cost to break my mortgage.
+- Learn stays folded at the bottom. Same maths as 1.31.0.
+
+BOTTOM BAR
+- Home, Spending, Bills, Mortgage, More. Everyone moves to this once.
+  Debts, Savings, Insights, Daily log, Bill calendar, Net worth, Income
+  and Settings are under More. You can still change the tabs in
+  Settings > Display > Bottom bar.
+
+LEAVE OUT AND QUICK ADJUST (script 50)
+- A round checkmark on the left of every bill and spending category,
+  like Debts. Untick it to leave that item out of your budget: Bills
+  and Spending totals, Left over, Left to spend, Where your money goes,
+  Home flags and the Bill calendar all skip it (daily entries in that
+  category too). It stays in the list, dimmed, so you can tick it back.
+  Applies to this month and later months. Undo works.
+- "Adjust" button on Bills and Spending: each item gets a slider for
+  its planned amount, and a bar at the top shows Left over (and Left to
+  spend) changing as you slide. Letting go saves this month's plan
+  (new months copy it); Undo puts it back. Done hides the sliders.
+  While adjusting, the page shows only the sliders.
+
+SMALLER, CALMER SCREENS
+- All text about 6% smaller (Normal 16, Large 18, Extra large 20 pt);
+  page titles and big numbers too. Buttons keep their size.
+- Spending categories: tap a card to edit or delete it (no Edit /
+  Delete buttons on every card), "Limit $X" instead of the typed +
+  tracked line, no per-day line on each card.
+
+MONEY LEFT OVER (Insights)
+- Shows what your average monthly left over adds up to in 3 months,
+  6 months and 1 year. Turn on "Longer look" to add 2, 3, 5, 7, 10,
+  15, 20, 25 and 30 years. Straight-line, no interest. Uses your
+  finished months (this month's plan until one is finished).
+
+HIGHEST FIRST
+- Insight lists run from highest at the top to lowest at the bottom:
+  Where your money goes (Home and Insights), spending by category,
+  Top 3, Spending habits, Growing and shrinking (biggest rise first,
+  biggest drop last), overspent months, spikes and bills that went up.
+
+NO POP-UP AFTER UPDATES
+- The "What's new" sheet no longer opens by itself. The notes are
+  always in Latest updates (More, Settings > Help and about, or tap the
+  version next to the app name). The Settings switch for it is gone.
+
+THEMES
+- No change: Standard, Professional, Marathon and Cat.
+
+NOT IN THIS UPDATE
+- A full "What if" mode that changes nothing until you say so (the
+  Adjust sliders save as you go): later, if you still want it.
+- Spending habits chart, Free for debts, Wishlist, Statement
+  auto-update, 3 styles per theme, app name: later.
+
+CHECK YOUR WORK (on your iPhone, after a backup)
+1. Home: left to spend, where your money goes, up to 3 flags, spending bars, recent spending,
+   coming up. Tap a flag: it opens the right page.
+2. Tap +, type 12.50, pick Takeout, Add. Home's left to spend drops by
+   $12.50 and it's first in Recent spending.
+3. Bills: no Mortgage card; one line points to the Mortgage tab.
+4. Mortgage: tap Mark December paid. Home's Coming up shows it paid.
+5. Pay it off sooner: tap $100, then One time > $10,000. Date and
+   savings change. Save as my plan: the top card shows "With my plan".
+6. More tools opens and closes; Learn opens at the bottom.
+7. Bottom bar: Home, Spending, Bills, Mortgage, More.
+8. Bills: untick Phones. Total planned drops by $120 and so does the
+   Bills row on Home. Tick it back.
+9. Spending > Adjust: slide Groceries down. Left over at the top goes
+   up as you slide; let go, then Undo puts it back.
+10. Text is a bit smaller everywhere.
