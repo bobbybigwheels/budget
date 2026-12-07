@@ -2784,7 +2784,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
 
   /* ================= Views ================= */
-  /* Quick adjust (1.32.0, script 49): one slider per counted bill / spending category for its planned amount.
+  /* Quick adjust (1.32.0, script 50): one slider per counted bill / spending category for its planned amount.
      Sliding updates the numbers live; letting go saves (with Undo). Only shown after tapping Adjust. */
   let adjOn = null; const adjOrig = {};
   const adjMax = (x) => Math.max(100, Math.ceil((num(x.planned) * 2) / 50) * 50);

@@ -71,7 +71,7 @@ BOTTOM BAR
   and Settings are under More. You can still change the tabs in
   Settings > Display > Bottom bar.
 
-LEAVE OUT AND QUICK ADJUST (script 49)
+LEAVE OUT AND QUICK ADJUST (script 50)
 - A round checkmark on the left of every bill and spending category,
   like Debts. Untick it to leave that item out of your budget: Bills
   and Spending totals, Left over, Left to spend, Where your money goes,
