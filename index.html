@@ -2181,6 +2181,7 @@ const UPDATES = [
     'Mortgage tab is shorter: balance, payment, payoff date and rate up top; one Pay it off sooner card (every month, once a year or one time); the rest is under More tools.',
     'Bottom bar: Home, Spending, Bills, Mortgage, More. Debts, Savings, Insights, Daily log and Settings are under More.',
     'Side buttons and the Overview add buttons are gone.',
+    'No more pop-up after an update. What\'s new is always here in Latest updates.',
     'Bills and Spending: a round checkmark on the left of each one. Untick it to leave it out of your budget and every total. Tap Adjust for sliders that change planned amounts and show your left over as you slide.',
     'Text is a little smaller everywhere. Spending categories open with a tap (Edit and Delete are inside).',
   ] },
@@ -2422,7 +2423,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     }
     // Latest updates: last version this device has seen (per device, never merged or backed up).
     if (!Updates.valid(S.ui.seenVersion)) S.ui.seenVersion = freshInstall ? APP_VERSION : '1.22.0';
-    if (typeof S.ui.whatsNewPopup !== 'boolean') S.ui.whatsNewPopup = true;
+    S.ui.whatsNewPopup = false; // 1.32.0: no pop-up after updates
     { const o = S.ui.mortSlide && typeof S.ui.mortSlide === 'object' ? S.ui.mortSlide : {};
       S.ui.mortSlide = { mode: ['yearly', 'once'].includes(o.mode) ? o.mode : 'monthly', date: /^\d{4}-\d{2}-\d{2}$/.test(o.date || '') ? o.date : null, amount: Number.isFinite(o.amount) && o.amount > 0 ? o.amount : null,
         month: Number.isInteger(o.month) && o.month >= 1 && o.month <= 12 ? o.month : 4, years: [5, 10, 15, 20, 25].includes(o.years) ? o.years : 'payoff',
@@ -4824,7 +4825,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         </ol>
         <p class="muted small">Type percentages as 5.95 or 5.95%. This is a planning tool, not financial advice. Never enter account numbers or passwords.</p></div>
         <div class="row between wrap" style="gap:8px;padding:10px 0"><span id="set-about">Money Planner · version ${APP_VERSION}</span><button class="btn sm" data-act="updates">${icon('spark')} Latest updates</button></div>
-        ${sw("Show what's new after an update", 'A short list of changes, once, the first time the app opens after an update.', 'whatsnew-toggle', S.ui.whatsNewPopup)}`)}`;
+        `)}`;
   }
 
   /* ---------- Today: daily spend tracker ---------- */
@@ -5482,7 +5483,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function maybeWhatsNew() {
     if (lockBox && !lockKey) return;
     if (Updates.cmpVersion(S.ui.seenVersion, APP_VERSION) >= 0) return;
-    if (!S.ui.whatsNewPopup) { S.ui.seenVersion = APP_VERSION; save(); return; }
+    // 1.32.0 (D): never pop up on open. The notes stay in Latest updates (More, or tap the version).
+    S.ui.seenVersion = APP_VERSION; save(); return;
     if (sheetOpen || openAddSpending || view === 'glance') return; // try again next time the app opens
     const list = Updates.since(S.ui.seenVersion);
     S.ui.seenVersion = APP_VERSION; save();

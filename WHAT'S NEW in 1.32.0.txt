@@ -1,5 +1,5 @@
 MONEY PLANNER 1.32.0 - WHAT'S NEW ("Simple")
-TEST BUILD ONLY. Not live. Waiting for D's OK.
+Approved by D on Dec 7, 2026.
 Replaces the earlier 1.32.0 "Clearer pictures" plan (its Mortgage
 "Pay it off sooner" card is folded in here; Spending habits chart and
 "Free for debts" move to a later update).
@@ -103,6 +103,11 @@ HIGHEST FIRST
   Top 3, Spending habits, Growing and shrinking (biggest rise first,
   biggest drop last), overspent months, spikes and bills that went up.
 
+NO POP-UP AFTER UPDATES
+- The "What's new" sheet no longer opens by itself. The notes are
+  always in Latest updates (More, Settings > Help and about, or tap the
+  version next to the app name). The Settings switch for it is gone.
+
 THEMES
 - No change: Standard, Professional, Marathon and Cat.
 
@@ -112,7 +117,7 @@ NOT IN THIS UPDATE
 - Spending habits chart, Free for debts, Wishlist, Statement
   auto-update, 3 styles per theme, app name: later.
 
-CHECK YOUR WORK (test build, made-up data)
+CHECK YOUR WORK (on your iPhone, after a backup)
 1. Home: left to spend, where your money goes, up to 3 flags, spending bars, recent spending,
    coming up. Tap a flag: it opens the right page.
 2. Tap +, type 12.50, pick Takeout, Add. Home's left to spend drops by
