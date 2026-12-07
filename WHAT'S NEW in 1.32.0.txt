@@ -71,12 +71,32 @@ BOTTOM BAR
   and Settings are under More. You can still change the tabs in
   Settings > Display > Bottom bar.
 
+LEAVE OUT AND QUICK ADJUST (script 49)
+- A round checkmark on the left of every bill and spending category,
+  like Debts. Untick it to leave that item out of your budget: Bills
+  and Spending totals, Left over, Left to spend, Where your money goes,
+  Home flags and the Bill calendar all skip it (daily entries in that
+  category too). It stays in the list, dimmed, so you can tick it back.
+  Applies to this month and later months. Undo works.
+- "Adjust" button on Bills and Spending: each item gets a slider for
+  its planned amount, and a bar at the top shows Left over (and Left to
+  spend) changing as you slide. Letting go saves this month's plan
+  (new months copy it); Undo puts it back. Done hides the sliders.
+  While adjusting, the page shows only the sliders.
+
+SMALLER, CALMER SCREENS
+- All text about 6% smaller (Normal 16, Large 18, Extra large 20 pt);
+  page titles and big numbers too. Buttons keep their size.
+- Spending categories: tap a card to edit or delete it (no Edit /
+  Delete buttons on every card), "Limit $X" instead of the typed +
+  tracked line, no per-day line on each card.
+
 THEMES
 - No change: Standard, Professional, Marathon and Cat.
 
 NOT IN THIS UPDATE
-- "What if" mode on Bills (try lower bills and see the leftover and
-  debt payoff change): next.
+- A full "What if" mode that changes nothing until you say so (the
+  Adjust sliders save as you go): later, if you still want it.
 - Spending habits chart, Free for debts, Wishlist, Statement
   auto-update, 3 styles per theme, app name: later.
 
@@ -91,3 +111,8 @@ CHECK YOUR WORK (test build, made-up data)
    savings change. Save as my plan: the top card shows "With my plan".
 6. More tools opens and closes; Learn opens at the bottom.
 7. Bottom bar: Home, Spending, Bills, Mortgage, More.
+8. Bills: untick Phones. Total planned drops by $120 and so does the
+   Bills row on Home. Tick it back.
+9. Spending > Adjust: slide Groceries down. Left over at the top goes
+   up as you slide; let go, then Undo puts it back.
+10. Text is a bit smaller everywhere.
