@@ -886,6 +886,10 @@ body.fab-tucked .fab { transform: translateY(140%); opacity: 0; pointer-events: 
 .more-grid .btn svg { width: 24px; height: 24px; }
 :root.ts-xl .more-grid { grid-template-columns: 1fr 1fr; }
 .search-box .clear[hidden] { display: none; }
+/* 1.32.0 Money left over projection */
+.left-proj { margin-top: 6px; }
+.left-proj .row { padding: 6px 0; border-top: 1px solid var(--line); }
+.left-proj .row:first-child { border-top: 0; }
 /* 1.32.0 Quick adjust */
 .adj-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .adj-row .range { flex: 1; min-width: 0; min-height: 44px; accent-color: var(--primary); }
@@ -2407,6 +2411,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     }
     // 1.32.0: Home, Spending, Bills, Mortgage, then More. Side buttons are retired (the round + is the one way to add spending).
     if (S.ui.simpleNav !== true) { S.ui.navTabs = [...Calc.NAV_DEFAULT]; S.ui.sideBtns.on = false; S.ui.simpleNav = true; }
+    S.ui.leftLong = S.ui.leftLong === true;
     if (typeof S.ui.showInsights !== 'boolean') S.ui.showInsights = true;
     { // Insights parts on/off (1.24.0). The old single switch turned off the four page cards; carry that over once.
       const o = S.ui.insShow && typeof S.ui.insShow === 'object' && !Array.isArray(S.ui.insShow) ? S.ui.insShow : null, ins = {};
@@ -3100,9 +3105,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const trendsHtml = !on('trends') ? '' : tr.length ? `<div class="card"><strong>Growing and shrinking</strong><p class="muted small" style="margin:2px 0 6px">Last 3 months compared with the 3 before (monthly average).</p>${tr.slice(0, 6).sort((a, b) => b.change - a.change).map((t) => `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${esc(t.name)}</span><span class="${t.change > 0 ? 'bad-t' : 'good-t'}" style="font-weight:700">${t.change > 0 ? '▲' : '▼'} ${Math.round(Math.abs(t.change) * 100)}% <span class="muted" style="font-weight:500">(${money(t.before)} → ${money(t.recent)})</span></span></div>`).join('')}</div>` : (all.length < 4 ? '<p class="muted small">Growing and shrinking categories show once you have 4 or more months.</p>' : '');
     const proj = [
       on('debtFree') ? `<div class="card tap" data-act="go" data-v="debts"><strong>Debt-free</strong><div style="font-size:1.4rem;font-weight:800;margin-top:4px">${sim.months === 0 ? 'No debt balances' : sim.months === 'over' ? 'Over 10 years' : ymLabel(sim.date)}</div>${typeof sim.months === 'number' && sim.months > 0 ? `<div class="muted small">${sim.months} months · ${money(sim.totalInterest)} interest still to pay (${METHOD_NAME[S.settings.method || 'avalanche']} plan)</div>` : ''}${debtLine}</div>` : '',
-      on('leftOver') ? `<div class="card"><strong>Money left over</strong><div class="muted small">Average per month: <b class="${lt.avg >= 0 ? 'good-t' : 'bad-t'}">${money(lt.avg)}</b></div>
-          <div class="row between small" style="margin-top:8px"><span>If it carries on, in 6 months</span><b class="num">${money(lt.in6)}</b></div><div class="row between small"><span>In 12 months</span><b class="num">${money(lt.in12)}</b></div>
-          <p class="muted small" style="margin-bottom:0">A straight-line average of past months (actual where income was entered).</p></div>` : '',
+      on('leftOver') ? leftOverCard(lt) : '',
       on('goals') ? `<div class="card tap" data-act="go" data-v="savings"><strong>Savings goals</strong>${S.goals.length ? S.goals.map((g) => { const c = Calc.goal(g, S.current); return `<div class="row between small" style="padding:5px 0;border-top:1px solid var(--line)"><span>${esc(goalIcon(g))} ${esc(g.name)}</span><span>${c.status === 'reached' ? '<span class="good-t">Reached</span>' : c.status === 'add-monthly' ? '<span class="warn-t">No monthly amount</span>' : c.date ? ymLabel(c.date, true) : '—'}</span></div>`; }).join('') : '<p class="muted small">No goals yet.</p>'}</div>` : '',
       on('incomeVsOut') && all.length ? `<div class="card"><strong>Income vs outgoing</strong>${barChart(allMonths.slice(-Math.max(n, 3)).map((h) => { const act = h.sm.income.actual > 0; return { label: ymLabel(h.ym, true).slice(0, 3), a: act ? h.sm.income.actual : h.sm.income.planned, b: outOf(h.sm, act) }; }))}<p class="muted small" style="margin-bottom:0">Actual where income was entered, otherwise planned.</p></div>` : '',
     ].filter(Boolean);
@@ -3123,6 +3126,15 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     return head('Insights', 'The big picture across all your months', choose) + `
       ${monthHtml}${few ? `<div class="notice info">${icon('info')}<div>Trends appear after a few finished months. For now, here's what can be worked out.</div></div>` : ''}${habitsHtml}
       ${trendsHtml}${projHtml}${patHtml}${tipsHtml}`;
+  }
+  // Money left over (1.32.0, D): 3 months, 6 months, 1 year; "Longer look" adds 2 to 30 years. Per device: S.ui.leftLong.
+  function leftOverCard(lt) {
+    const fromPlan = !lt.pts.length, avg = fromPlan ? (M() ? monthSummary().left.planned : 0) : lt.avg;
+    const spans = [[3, '3 months'], [6, '6 months'], [12, '1 year'], ...(S.ui.leftLong ? [2, 3, 5, 7, 10, 15, 20, 25, 30].map((y) => [y * 12, `${y} years`]) : [])];
+    return `<div class="card"><div class="row between"><strong>Money left over</strong><label class="row small" style="gap:8px;cursor:pointer"><span class="muted">Longer look</span><span class="switch"><input type="checkbox" data-act="left-long" ${S.ui.leftLong ? 'checked' : ''} aria-label="Show up to 30 years"><span></span></span></label></div>
+      <div class="muted small">Average per month: <b class="${avg >= 0 ? 'good-t' : 'bad-t'}">${money(avg)}</b></div>
+      <div class="left-proj">${spans.map(([m, l]) => `<div class="row between small"><span>In ${l}</span><b class="num ${avg >= 0 ? '' : 'bad-t'}">${money(r2(avg * m))}</b></div>`).join('')}</div>
+      <p class="muted small" style="margin-bottom:0">If it carries on at this rate, without interest. ${fromPlan ? 'Based on this month\'s plan until a month is finished.' : 'From the average of your finished months (actual where income was entered).'}</p></div>`;
   }
   // One insight line on a section page, linking to the Insights page (1.31.0: was a card). Finished months only.
   function sectionInsights(sec) {
@@ -5842,6 +5854,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'textsize': S.ui.textSize = ['n', 'l', 'xl'].includes(t.dataset.s) ? t.dataset.s : 'n'; save(); render(); break;
       case 'fab': quickSpendSheet(); break;
       case 'qa-other': showQuickAdd(); break;
+      case 'left-long': S.ui.leftLong = !S.ui.leftLong; save(); render(); break;
       case 'adjust': adjOn = adjOn === t.dataset.c ? null : t.dataset.c; reorderOn = null; render(); break;
       case 'qa': quickAdd(t.dataset.k); break;
       case 'qa-start':

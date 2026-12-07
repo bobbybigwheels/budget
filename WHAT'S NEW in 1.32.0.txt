@@ -91,6 +91,12 @@ SMALLER, CALMER SCREENS
   Delete buttons on every card), "Limit $X" instead of the typed +
   tracked line, no per-day line on each card.
 
+MONEY LEFT OVER (Insights)
+- Shows what your average monthly left over adds up to in 3 months,
+  6 months and 1 year. Turn on "Longer look" to add 2, 3, 5, 7, 10,
+  15, 20, 25 and 30 years. Straight-line, no interest. Uses your
+  finished months (this month's plan until one is finished).
+
 HIGHEST FIRST
 - Insight lists run from highest at the top to lowest at the bottom:
   Where your money goes (Home and Insights), spending by category,
