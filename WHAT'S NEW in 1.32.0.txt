@@ -91,6 +91,12 @@ SMALLER, CALMER SCREENS
   Delete buttons on every card), "Limit $X" instead of the typed +
   tracked line, no per-day line on each card.
 
+HIGHEST FIRST
+- Insight lists run from highest at the top to lowest at the bottom:
+  Where your money goes (Home and Insights), spending by category,
+  Top 3, Spending habits, Growing and shrinking (biggest rise first,
+  biggest drop last), overspent months, spikes and bills that went up.
+
 THEMES
 - No change: Standard, Professional, Marathon and Cat.
 
