@@ -11,14 +11,18 @@ HOME IS YOUR INSIGHTS
   1. Left to spend this month, with "$X a day for the next N days" and
      a bar. One line under it: what your whole plan leaves after bills,
      mortgage, debts and savings.
-  2. Up to 3 flags, only when something needs you: over a limit, a bill
+  2. Where your money goes: one bar of this month's income split into
+     bills, mortgage, debt payments, savings, yearly set-asides,
+     spending (spent so far and still to spend) and left over, with a
+     row for each showing the amount and %. Tap a row to open that page.
+  3. Up to 3 flags, only when something needs you: over a limit, a bill
      past due or due in the next 3 days, a category going up lately,
      mortgage renewal coming, or a plan that's short. "All on track"
      when nothing does.
-  3. Spending by category: spent so far, with a tick at each limit.
-  4. Recent spending: your last 5 entries (tap one to fix it).
-  5. Coming up: the next 3 bills or payments, with Mark paid.
-  6. "All insights" link for trends, debt-free date and savings.
+  4. Spending by category: spent so far, with a tick at each limit.
+  5. Recent spending: your last 5 entries (tap one to fix it).
+  6. Coming up: the next 3 bills or payments, with Mark paid.
+  7. "All insights" link for trends, debt-free date and savings.
 - The month table, Goals and debts card and add buttons are gone from
   Home. The full Insights page is under More.
 
@@ -77,7 +81,7 @@ NOT IN THIS UPDATE
   auto-update, 3 styles per theme, app name: later.
 
 CHECK YOUR WORK (test build, made-up data)
-1. Home: left to spend, up to 3 flags, spending bars, recent spending,
+1. Home: left to spend, where your money goes, up to 3 flags, spending bars, recent spending,
    coming up. Tap a flag: it opens the right page.
 2. Tap +, type 12.50, pick Takeout, Add. Home's left to spend drops by
    $12.50 and it's first in Recent spending.
