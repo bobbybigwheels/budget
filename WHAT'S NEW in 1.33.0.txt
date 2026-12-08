@@ -1,0 +1,91 @@
+MONEY PLANNER 1.33.0 - WHAT'S NEW ("Upload a statement")
+TEST BUILD - not live until D approves.
+Built from budget-app/features/v1.33.0 - statement scrub and upload.txt.
+Upgrades the statement import from 1.19.0; nothing is connected to a bank.
+
+Before installing: Settings > Save a backup file. Your data carries over.
+
+UPLOAD A STATEMENT (Spending > Upload a statement, the round + sheet, or
+Settings > Backup and data)
+- Reads PDF statements (the kind you download from your bank, not scans
+  or password-locked ones), Excel (.xlsx), CSV (comma, semicolon, tab),
+  and OFX/QFX. Everything happens on your phone; nothing is uploaded.
+- Finds the transactions by itself: skips lines above the headings and
+  totals below, works out the year for "NOV 07" style dates, joins
+  2-line descriptions, and knows card statements list purchases as
+  positive numbers.
+
+PRIVATE DETAILS REMOVED FIRST
+- Whole columns like Account Number, Card Number or Cardholder are
+  dropped before anything reads them (only the last 4 digits are kept,
+  as ****1234, to tell accounts apart).
+- On a PDF, everything outside the transactions table (your name,
+  address, account number, summary box) is left out.
+- Blacked out in descriptions: card and account numbers, names after
+  e-transfers and "PAYMENT FROM / DEPOSIT FROM / SEND MONEY TO" (also
+  French "VIREMENT INTERAC A"), emails, phone numbers, postal codes,
+  street addresses, cheque numbers, payroll / employee IDs, reference
+  numbers, and your own "always remove" words. Store names stay.
+- Final check: if anything still looks like an account number, email,
+  phone number or postal code, you must remove it (tap) or tick "These
+  are fine" before going on.
+- Before / After preview, tap any word to remove it, "Save cleaned copy".
+
+SORT ONE BY ONE
+- One card at a time with big buttons for the 3 likeliest homes, Other,
+  Skip and Back. The app's guess says why ("Looks like groceries",
+  "Your rule: superstore", "Payroll deposit") with a dot: green sure,
+  yellow good guess, grey not sure. Good guesses come first.
+- "+N more like this": picking a home sorts the same store's other rows.
+- "Always put superstore in Groceries?" Make it a rule, and it sorts
+  itself next time. "Accept the N sure ones" in one tap.
+- Or "See the list": everything grouped (Needs a home first).
+- Smarter guesses: bigger list of Canadian stores, phone and internet
+  companies, power and gas utilities, insurers and subscriptions
+  (those suggest a bill).
+- "What will change" shows the totals per month before you import.
+
+NOTHING COUNTS TWICE
+- Purchases you already logged by hand (same amount within 3 days) are
+  left out: "Already logged by hand".
+- Bills already marked paid with the same amount are left out.
+- Statements uploaded twice, or overlapping downloads, are recognised
+  even if the bank posted it a day later.
+- Two identical purchases on the same day (two coffees) both count, with
+  a "real second one?" note.
+- Refunds take money back off the category.
+
+UNDO ANY IMPORT
+- Settings > Backup and data > Statement imports: Import history with
+  "Undo this import" (takes only that import's amounts back out, keeps
+  everything else you changed), your sorting rules (delete with Undo),
+  and "Forget all history and rules".
+
+NOT IN THIS UPDATE (still in script 42)
+Debt payments and savings transfers sorted to debts and goals, statement
+balances updating Net worth, "looks like a new monthly bill" suggestions,
+named bank layouts, several accounts in one file.
+
+CHECK YOUR WORK (in the test link, on your iPhone)
+1. Tap "Sample statements" in the yellow bar > "1 - chequing (bank CSV)".
+   Private details: "Removed whole column: Account Number", the e-transfer
+   names, email, address and cheque number are crossed out in Before and
+   tagged in After. "Final check passed".
+2. Next, Next. Sort: tap a home on each card. When it asks "Always put
+   ... in ...?", tap Make it a rule. 5 are "already counted" (you logged
+   them by hand in the test data).
+3. Check "What will change", tap Import. Home and Spending go up by those
+   amounts; Bills shows Power paid.
+4. Upload the same sample again: nothing new to import.
+5. "4 - messy download": lines above the headings and French text are
+   handled; the 5 days that overlap are left out, only Dec 8 is new.
+6. "2 - credit card (PDF)": your name and address aren't anywhere; it
+   skips the Columns step; Superstore $44.88 shows "Already logged",
+   Telus $121.84 "already marked paid", the payment is skipped, the
+   refund takes $15.99 off Household.
+7. "3 - partner chequing (Excel)" and "5 - chequing (PDF, another bank)".
+8. Settings > Backup and data > Statement imports > Undo this import on
+   the first one. Power goes back to unpaid; the other imports stay.
+9. Try a real statement from your bank: Spending > Upload a statement.
+   It never leaves your phone. Tell me if anything private is left or if
+   a PDF can't be read (which bank, PDF or CSV).
