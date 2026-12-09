@@ -1955,7 +1955,8 @@ const Pdf = (() => {
       return new Uint8Array(await subtle().decrypt({ name: 'AES-CBC', iv }, await aesKey(key, 'decrypt'), cat(data, extra)));
     }
     async function aesDec(key, data) {
-      if (data.length < 32 || data.length % 16) return new Uint8Array(0);
+      if (data.length % 16) data = data.subarray(0, data.length - (data.length % 16)); // a stray line break at the end
+      if (data.length < 32) return new Uint8Array(0);
       try { return new Uint8Array(await subtle().decrypt({ name: 'AES-CBC', iv: data.subarray(0, 16) }, await aesKey(key, 'decrypt'), data.subarray(16))); } catch (e) { return aesDecNoPad(key, data.subarray(0, 16), data.subarray(16)); }
     }
     const sha = async (alg, d) => new Uint8Array(await subtle().digest(alg, d));
@@ -1983,7 +1984,8 @@ const Pdf = (() => {
         if (eq(await h(pw, O.subarray(32, 40), U.subarray(0, 48)), O, 32)) return { key: await aesDecNoPad(await h(pw, O.subarray(40, 48), U.subarray(0, 48)), new Uint8Array(16), latin(E.OE.str)), aes: 3 };
         return null;
       }
-      const n = V === 1 ? 5 : (E.Length || 40) / 8, P = E.P | 0;
+      const cf0 = E.CF && E.StmF && E.CF[E.StmF.name], cfLen = cf0 && typeof cf0.Length === 'number' ? (cf0.Length <= 32 ? cf0.Length : cf0.Length / 8) : 0;
+      const n = V === 1 ? 5 : typeof E.Length === 'number' ? E.Length / 8 : cfLen || (V === 4 ? 16 : 5), P = E.P | 0;
       const padPw = (p) => { const b = latin(p).subarray(0, 32); return cat(b, PAD.subarray(0, 32 - b.length)); };
       const userKey = (upw) => {
         let k = md5(cat(padPw(upw), O, Uint8Array.from([P & 255, (P >> 8) & 255, (P >> 16) & 255, (P >>> 24) & 255]), latin(id0), R >= 4 && E.EncryptMetadata === false ? Uint8Array.from([255, 255, 255, 255]) : new Uint8Array(0))).subarray(0, n);
@@ -2026,12 +2028,18 @@ const Pdf = (() => {
         let st = P.i + 6; if (s[st] === '\r') st++; if (s[st] === '\n') st++;
         let len = v && typeof v.Length === 'number' ? v.Length : -1;
         if (len < 0 || s.slice(st + len, st + len + 30).indexOf('endstream') < 0) { const e = s.indexOf('endstream', st); len = (e < 0 ? s.length : e) - st; }
-        o.raw = u8.subarray(st, st + len);
+        o.raw = u8.subarray(st, st + len); o.st = st;
+        if (v && v.Length && v.Length.ref !== undefined) o.lenRef = v.Length.ref;
         re.lastIndex = st + len;
       }
       o.num = +m[1]; o.gen = +m[2]; objs[+m[1]] = o;
     }
-    const doc = { objs, s };
+    // Stream lengths written as a reference to another object ("/Length 12 0 R"): use the exact length, so encrypted
+    // (AES) data isn't cut or padded with the line break before "endstream".
+    for (const o of Object.values(objs)) if (o.lenRef !== undefined && objs[o.lenRef] && typeof objs[o.lenRef].v === 'number') {
+      const len = objs[o.lenRef].v; if (len >= 0 && o.st + len <= u8.length && /^\s*endstream/.test(s.slice(o.st + len, o.st + len + 20))) o.raw = u8.subarray(o.st, o.st + len);
+    }
+    const doc = { objs, s, diag0: { objstm: 0, objstmBad: 0 } };
     // Encrypted PDF: find the key (empty open password first, which is what most bank statements use).
     const encM = [...s.matchAll(/\/Encrypt\s+(\d+)\s+\d+\s+R/g)].pop();
     if (encM || /\/Encrypt\s*<</.test(s)) {
@@ -2044,16 +2052,19 @@ const Pdf = (() => {
       const handler = E.Filter && E.Filter.name;
       if (handler && handler !== 'Standard') throw lock('locked', `lock type ${String(handler).replace(/[^\w.-]/g, '').slice(0, 30)} (needs a certificate)`);
       if (!E.O || !E.U) throw lock('locked', `lock V${E.V || 0} R${E.R || 0} without key data`);
+      for (const k of ['Length', 'V', 'R', 'P', 'O', 'U', 'OE', 'UE', 'CF', 'StmF']) if (E[k] && E[k].ref !== undefined) E[k] = get(doc, E[k]);
       const c = await Crypt.fileKey(E, id0, password || '');
       if (!c) throw lock(password ? 'badpassword' : 'password');
       doc.crypt = c; doc.encNum = encM ? +encM[1] : -1;
     }
     for (const o of Object.values(objs)) if (o.v && o.v.Type && o.v.Type.name === 'ObjStm' && o.raw) {
+      doc.diag0.objstm++;
       try {
-        const d = bin(await stream(doc, o)); const n = o.v.N || 0, first = o.v.First || 0;
+        const d = bin(await stream(doc, o)); const n = get(doc, o.v.N) || 0, first = get(doc, o.v.First) || 0;
+        if (!d.length) doc.diag0.objstmBad++;
         const P = parser(d); const pairs = []; for (let k = 0; k < n; k++) { const a = P.value(), b = P.value(); pairs.push([a, b]); }
         for (const [num, off] of pairs) if (!objs[num]) objs[num] = { v: parser(d, first + off).value() };
-      } catch (e) {}
+      } catch (e) { doc.diag0.objstmBad++; }
     }
     return doc;
   }
@@ -2329,7 +2340,7 @@ const Pdf = (() => {
     const ps = await pages(doc);
     const lns = ps.flatMap((p) => lines(p.items));
     // A short, non-private summary of what was found, for when a PDF can't be read.
-    const why = () => `pages ${ps.length}, glyphs ${doc.diag.chars}, unreadable ${doc.diag.blank}, fonts ${[...doc.diag.fonts].join('/') || 'none'}, lock ${doc.crypt ? (doc.crypt.aes === 3 ? 'aes256' : doc.crypt.aes ? 'aes128' : 'rc4') : 'no'}, objects ${Object.keys(doc.objs).length}`;
+    const why = () => `pages ${ps.length}, glyphs ${doc.diag.chars}, unreadable ${doc.diag.blank}, fonts ${[...doc.diag.fonts].join('/') || 'none'}, lock ${doc.crypt ? (doc.crypt.aes === 3 ? 'aes256' : doc.crypt.aes ? 'aes128' : 'rc4') : 'no'}, objects ${Object.keys(doc.objs).length}, packed ${doc.diag0.objstm}/${doc.diag0.objstmBad} bad`;
     if (!lns.length) { const e = new Error('notext'); e.code = 'notext'; e.why = why(); throw e; }
     const out = toRows(lns); out.why = `${why()}, lines ${lns.length}, heading ${out.hasHead ? 'yes' : 'no'}`; return out;
   }
@@ -2914,7 +2925,7 @@ if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
 const APP_VERSION = '1.33.0';
-const BUILD = 'b4'; // test-build stamp, shown in error details
+const BUILD = 'b5'; // test-build stamp, shown in error details
 /* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
    the top of UPDATES for the new version (plain words, 2-4 items,
    no dates). The app shows the newest 5. Keep at most 10 entries;
