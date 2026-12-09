@@ -87,6 +87,22 @@ EVERY KIND OF ACCOUNT (test build b7)
   payments are skipped: mark them paid on the Mortgage tab.
 - "Undo this import" also takes debt payments back out.
 
+SEVERAL STATEMENTS, WHAT IS IT, MONTHLY BILLS (test build b8)
+- "Choose statements" lets you pick several files at once. Each one gets
+  its own Private details check ("File 1 of 2"), then one Sort for all
+  of them, with an account line for each file. Each file gets its own
+  entry in Import history, so you can undo one without the other.
+- Every Sort card has "What is it?": Spending, Bill, Income, Debt
+  payment, Transfer. Tap a kind to see its items; type a new name and
+  tap Add to make a new bill, income or category as you sort.
+- Transfer = money between your own accounts (card payments too). They
+  are grouped on their own in the list and never counted.
+- After importing, "Looks like monthly bills": anything paid about once
+  a month for about the same amount (a gym, a kids' program) is offered
+  as a bill with its usual amount and day, and how much it went up last
+  time. "Add bill" adds it from this month on (and makes a sorting
+  rule); "Not a bill" stops asking. Groceries and gas aren't offered.
+
 NOT IN THIS UPDATE (still in script 42)
 Savings transfers sorted to goals, statement
 balances updating Net worth, "looks like a new monthly bill" suggestions,
@@ -121,6 +137,11 @@ CHECK YOUR WORK (in the test link, on your iPhone)
    payment is skipped, the return/refund takes money back off.
    "12 - line of credit" and "13 - car loan": almost everything is
    skipped. Change "This is a" to see the sorting change.
-10. Try a real statement from your bank: Spending > Upload a statement.
+10. "Two at once: 14 + 11" in the sample list: File 1 of 2, File 2
+   of 2, then one Sort. On a card tap Bill, see your bills and the New
+   bill box. Make GoodLife "Spending" (not Skip), import, and
+   "Looks like monthly bills" offers GoodLife Fitness Club at $56.99
+   around the 3rd, up 3.6%. Tap Add bill: it shows on Bills.
+11. Try a real statement from your bank: Spending > Upload a statement.
    It never leaves your phone. Tell me if anything private is left or if
    a PDF can't be read (which bank, PDF or CSV).
