@@ -103,6 +103,13 @@ SEVERAL STATEMENTS, WHAT IS IT, MONTHLY BILLS (test build b8)
   time. "Add bill" adds it from this month on (and makes a sorting
   rule); "Not a bill" stops asking. Groceries and gas aren't offered.
 
+FIRST UPLOAD IN A NEW APP (test build b9)
+- With no income, bills or categories set up yet, Sort offers starter
+  homes (Pay; Rent, Power, Natural gas, Water, Internet, Phone,
+  Insurance, Streaming; Groceries, Takeout, Gas, Household, Shopping,
+  Kids, Fun, Health). Only the ones you use are created, in the months
+  they happened, so uploading several months builds your history.
+
 NOT IN THIS UPDATE (still in script 42)
 Savings transfers sorted to goals, statement
 balances updating Net worth, "looks like a new monthly bill" suggestions,
