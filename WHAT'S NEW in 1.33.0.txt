@@ -111,6 +111,16 @@ FIRST UPLOAD IN A NEW APP (test build b9)
   Kids, Fun, Health, plus Mortgage). Only the ones you use are created, in the months
   they happened, so uploading several months builds your history.
 
+TRANSFERS AND BUTTONS AT THE TOP (test build b11)
+- Next, Next file and Import N sit at the top of the upload sheet, next
+  to the steps, and stay there while you scroll.
+- After each pick a green line says what happened, e.g. "INTEREST PAID:
+  transfer between your accounts, not counted", with Undo.
+- Transfer asks where it went: "Between my accounts" (not counted) or
+  one of your savings goals (counts toward that goal this month).
+- Savings accounts are recognised ("This is a Savings account"): money
+  going in counts toward the goal, money taken out takes it off.
+
 NOT IN THIS UPDATE (still in script 42)
 Savings transfers sorted to goals, statement
 balances updating Net worth, "looks like a new monthly bill" suggestions,
