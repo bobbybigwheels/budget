@@ -65,8 +65,30 @@ UNDO ANY IMPORT
   everything else you changed), your sorting rules (delete with Undo),
   and "Forget all history and rules".
 
+EVERY KIND OF ACCOUNT (test build b7)
+- The app spots what the statement is for: bank account (chequing or
+  savings), credit card, or loan / line of credit. It shows as one line
+  on the Sort step ("This is a Credit card"); change it there if it's
+  wrong and it remembers for that bank's files.
+- Money in and out comes out right for each: minus signs, brackets,
+  CR / DR after amounts (when only payments say CR, the rest are
+  purchases), a Debit/Credit or DR/CR "Type" column, or separate
+  Withdrawals and Deposits columns.
+- Credit cards: purchases are spending, the payment to the card is
+  skipped (your bank statement already shows it), returns take money
+  back off the category, interest and fees ask where they go.
+- Loans and lines of credit: payments, interest and advances are
+  skipped; anything bought straight from a line of credit asks where it
+  goes.
+- From your bank account: a car loan, student loan or line of credit
+  payment marks that debt paid on Debts (with the amount). A payment to
+  a debt already marked paid with the same amount is left out. Card
+  payments are skipped so a purchase never counts twice. Mortgage
+  payments are skipped: mark them paid on the Mortgage tab.
+- "Undo this import" also takes debt payments back out.
+
 NOT IN THIS UPDATE (still in script 42)
-Debt payments and savings transfers sorted to debts and goals, statement
+Savings transfers sorted to goals, statement
 balances updating Net worth, "looks like a new monthly bill" suggestions,
 named bank layouts, several accounts in one file.
 
@@ -92,6 +114,13 @@ CHECK YOUR WORK (in the test link, on your iPhone)
    needs password 1234" asks for the password (try a wrong one first).
 8. Settings > Backup and data > Statement imports > Undo this import on
    the first one. Power goes back to unpaid; the other imports stay.
-9. Try a real statement from your bank: Spending > Upload a statement.
+9. Account types: "8 - chequing (Debit-Credit column)": the line of
+   credit payment goes to Debt payment: Line of credit, the car loan
+   is "already marked paid", the mortgage and Visa payments are skipped.
+   "10 - credit card (CSV)" and "11 - credit card (PDF, CR)": the
+   payment is skipped, the return/refund takes money back off.
+   "12 - line of credit" and "13 - car loan": almost everything is
+   skipped. Change "This is a" to see the sorting change.
+10. Try a real statement from your bank: Spending > Upload a statement.
    It never leaves your phone. Tell me if anything private is left or if
    a PDF can't be read (which bank, PDF or CSV).

@@ -151,6 +151,7 @@ body.glance-mode .bottomnav, body.glance-mode .sidenav, body.glance-mode .fab { 
 .glance .gsub { font-size: 1.3rem; font-weight: 700; }
 .glance .gmeta { color: var(--muted); margin-top: 6px; }
 .glance .gbill { margin: 22px auto 0; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-size: 1.05rem; }
+.imp-acct { margin: 0 0 8px; } .imp-acct select { width: auto; display: inline-block; padding: 4px 8px; min-height: 0; font-size: .85rem; }
 .imp-steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
 .imp-steps span { font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--gray-soft); color: var(--muted); }
 .imp-steps span.on { background: var(--primary); color: var(--primary-ink); } .imp-steps span.done { background: var(--good-soft); color: var(--good); }
@@ -1583,15 +1584,31 @@ const Stmt = (() => {
     const ds = body.map((r) => String(r[date] || '').match(/^(\d{1,2})[-/.](\d{1,2})[-/.]\d{2,4}/)).filter(Boolean);
     const fmt = ds.some((m) => +m[1] > 12) && !ds.some((m) => +m[2] > 12) ? 'dmy' : 'mdy';
     const desc2 = hasHeader ? head.findIndex((h, i) => i !== desc && /desc.*2|description 2|memo/.test(h)) : -1;
-    return { hasHeader, date, desc, desc2, amount, debit, credit, fmt, flip: false };
+    let type = -1;
+    if (amount >= 0) {
+      type = hasHeader ? head.findIndex((h) => /^(type|transaction type|type of transaction|dr\/cr|cr\/dr|debit\/credit|credit\/debit|d\/c|c\/d|sens)$/.test(h.trim())) : -1;
+      if (type < 0) { const ts = score((x) => TYPE_CR.test(x.trim()) || TYPE_DR.test(x.trim())); const best = ts.indexOf(Math.max(...ts)); if (ts[best] >= 0.8 && best !== desc && best !== amount) type = best; }
+    }
+    return { hasHeader, date, desc, desc2, amount, debit, credit, type, fmt, flip: false };
   }
+  const TYPE_CR = /^(c|cr|credit|cr[eé]dit|deposit|d[eé]p[oô]t|payment|paiement|in|money in)$/i, TYPE_DR = /^(d|dr|debit|d[eé]bit|withdrawal|retrait|purchase|achat|charge|out|money out)$/i;
   // Rows -> transactions { date, payee, amount (positive), dir: 'in' | 'out', row }.
   function transactions(rows, map) {
+    // CR / DR written next to amounts: when a file marks only one side, the unmarked amounts are the other side.
+    const body0 = map.hasHeader ? rows.slice(1) : rows, ac = map.amount >= 0 ? body0.map((r) => String(r[map.amount] || '')) : [];
+    const mark = ac.some((x) => /\bCR\b/i.test(x)) && !ac.some((x) => /\bDR\b|^-|-$|^\(/i.test(x.trim())) ? 'cr' : null;
     const out = [];
     (map.hasHeader ? rows.slice(1) : rows).forEach((r, i) => {
       const date = parseDate(r[map.date], map.fmt); if (!date) return;
       let v;
-      if (map.amount >= 0) { v = parseAmount(r[map.amount]); if (v === null) return; if (map.flip) v = -v; }
+      if (map.amount >= 0) {
+        v = parseAmount(r[map.amount]); if (v === null) return;
+        // A separate column that says Debit / Credit (or DR / CR) decides money in or out.
+        const tw = map.type >= 0 ? String(r[map.type] || '').trim() : '';
+        if (tw && TYPE_CR.test(tw)) v = Math.abs(v); else if (tw && TYPE_DR.test(tw)) v = -Math.abs(v);
+        else if (mark === 'cr') v = /\bCR\b/i.test(r[map.amount]) ? Math.abs(v) : -Math.abs(v);
+        else if (map.flip) v = -v;
+      }
       else { const d = parseAmount(r[map.debit]), c = parseAmount(r[map.credit]); if (d === null && c === null) return; v = (c ? Math.abs(c) : 0) - (d ? Math.abs(d) : 0); if (map.flip) v = -v; }
       if (!v) return;
       const payee = [r[map.desc], map.desc2 >= 0 ? r[map.desc2] : ''].filter(Boolean).join(' ');
@@ -1691,6 +1708,12 @@ const Stmt = (() => {
     if (ins.length / txs.length < 0.7) return false;
     return outs.some((t) => /payment|paiement|thank you|merci/i.test(t.payee)) || outs.length === 0;
   }
+  // Card and loan files: payments must come out as money in, and purchases as money out. True means flip the signs.
+  function cardFlip(txs) {
+    const pays = txs.filter((t) => CARDPAY.test(t.payee) && !/refund|return|rembours/i.test(t.payee));
+    if (pays.length) return pays.filter((t) => t.dir === 'out').length > pays.length / 2;
+    return txs.filter((t) => t.dir === 'in').length > txs.length / 2;
+  }
   // Bigger lists of Canadian stores and services. Bill words point to a bill; spend words to a spending category.
   const BILLWORDS = [
     [/mobility|wireless|koodo|fido|freedom mobile|virgin plus|virgin mobile|chatr|public mobile|lucky mobile|rogers wireless|bell mobility/i, /phone|mobile|cell/i, 'Looks like a phone bill'],
@@ -1706,7 +1729,7 @@ const Stmt = (() => {
   ];
   const SPENDWORDS = [
     [/grocer|superstore|safeway|sobeys|no ?frills|save-?on|co-?op(?! gas)|walmart|costco|t&t|freshco|real canadian|\biga\b|loblaw|\bmetro\b|food basics|fresh market|maxi|provigo|zehrs|fortinos|foodland|giant tiger|farm boy|whole foods|wholesale club|independent|thrifty|urban fare|longo|calgary co-op|federated co-op|bulk barn/i, /grocer|food/i, 'Looks like groceries'],
-    [/restaurant|tim hortons|tims|mcdonald|starbucks|a&w|wendy|subway|pizza|domino|skip ?the|doordash|uber ?eats|cafe|coffee|burger|sushi|pho|kfc|dairy queen|boston pizza|earls|\bkeg\b|chipotle|second cup|popeyes|mary brown|harvey|taco|freshii|osmow|panago|little caesars|denny|cactus club|white spot|montana|east side mario|swiss chalet|st-hubert|booster juice|menchie/i, /eat|restaurant|dining|takeout|coffee|food/i, 'Looks like eating out'],
+    [/restaurant|tim hortons|tims|mcdonald|starbucks|a&w|wendy|subway|pizza|domino|skip ?the|doordash|uber\W*eats|cafe|coffee|burger|sushi|pho|kfc|dairy queen|boston pizza|earls|\bkeg\b|chipotle|second cup|popeyes|mary brown|harvey|taco|freshii|osmow|panago|little caesars|denny|cactus club|white spot|montana|east side mario|swiss chalet|st-hubert|booster juice|menchie/i, /eat|restaurant|dining|takeout|coffee|food/i, 'Looks like eating out'],
     [/shell|petro|esso|husky|chevron|mobil|fas gas|centex|fuel|gas bar|co-op gas|7-eleven|circle k|ultramar|irving|pioneer|domo|costco gas|canadian tire gas|gas station/i, /gas|fuel|car/i, 'Looks like gas'],
     [/pharm|shoppers|rexall|london drugs|jean coutu|uniprix|familiprix|dental|clinic|optom|physio|massage|chiro/i, /health|pharm|medical|drug|personal/i, 'Looks like health or pharmacy'],
     [/amazon|amzn|best buy|canadian tire|home depot|rona|ikea|winners|dollarama|staples|homesense|marshalls|lowe|home hardware|princess auto|walmart\.ca|indigo|sport chek|mark's|value village|kitchen stuff|bed bath/i, /shop|household|home|misc|other|stuff/i, 'Looks like shopping'],
@@ -1717,6 +1740,21 @@ const Stmt = (() => {
     [/old navy|h&m|gap\b|zara|uniqlo|sport chek|winners|aritzia|lululemon|reitmans|roots|simons|hudson'?s bay|the bay/i, /cloth|shop/i, 'Looks like clothing'],
     [/toys|kids|children|toy ?r|chapters|school|swim|daycare/i, /kid|child|school/i, 'Looks like kids'],
   ];
+  // What kind of account a statement is for, from its words: 'card', 'loan' or 'bank' (null when unsure).
+  function accountKind(text) {
+    const t = String(text || '');
+    const card = (t.match(/credit card|visa|master ?card|amex|american express|minimum payment|credit limit|card ?holder|card number|carte de cr[eé]dit|paiement minimum/gi) || []).length;
+    const loan = (t.match(/line of credit|\bloc\b|marge de cr[eé]dit|\bloan\b|pr[eê]t\b|principal|amortization|maturity date|loan balance|advance/gi) || []).length;
+    const bank = (t.match(/chequing|checking|savings|[eé]pargne|compte ch[eè]ques|deposit account|cheque|e-?transfer|interac|payroll/gi) || []).length;
+    const best = Math.max(card, loan, bank); if (!best) return null;
+    return card === best ? 'card' : loan === best ? 'loan' : 'bank';
+  }
+  const PAYWORD = /payment|\bpmt\b|pymt|paiement|remboursement|autopay|pre-?auth|\bpap\b/i;
+  const CARDPAY = /payment|\bpmt\b|pymt|paiement|remboursement|thank you|merci/i;
+  const FEEWORD = /interest|int[eé]r[eê]ts?|annual fee|service charge|monthly fee|overlimit|over limit|late fee|cash advance fee|nsf|frais/i;
+  // Payments from a bank account to a debt: [payee words, debt name words, is it a credit card].
+  const DEBTPAY = [[/line of credit|\bloc\b|marge/i, /line|loc|credit line|marge/i, false], [/car loan|auto loan|auto fin|vehicle|toyota fin|honda fin|ford credit|gm financial/i, /car|auto|vehicle|truck/i, false],
+    [/student loan|nslsc|osap|student aid/i, /student/i, false], [/\bloan\b|pr[eê]t/i, /loan|pr[eê]t/i, false], [/visa/i, /visa/i, true], [/master ?card|\bmc\b/i, /master|\bmc\b/i, true], [/amex|american express/i, /amex|american/i, true]];
   const PAYROLL = /payroll|\bpay\b|direct dep|salary|canada pro|gst\/?hst|\bccb\b|canada child|\bei\b|\bcpp\b|\boas\b|employment ins|\bpaie\b|salaire|deposit/i;
   // Where a transaction goes, with how sure we are and why (in plain words).
   // ctx: { items: [{ kind, name }], rules: [{ contains, kind, name }] }. Returns { target: 'kind|name' | 'skip' | '', confidence, why, kind, name }.
@@ -1725,8 +1763,31 @@ const Stmt = (() => {
     const pick = (kind, name, confidence, why) => ({ target: `${kind}|${name}`, kind, name, confidence, why });
     const ruleHits = rules.filter((r) => r.contains && p.includes(norm(r.contains))).sort((a, b) => norm(b.contains).length - norm(a.contains).length);
     for (const r of ruleHits) { const it = items.find((x) => x.kind === r.kind && norm(x.name) === norm(r.name)); if (it) return pick(it.kind, it.name, 'high', `Your rule: "${r.contains}"`); }
-    if (isTransfer(tx.payee)) return { target: 'skip', confidence: 'high', why: 'Card payment or transfer between your accounts' };
-    const pool = items.filter((it) => (tx.dir === 'in' ? it.kind === 'income' : it.kind !== 'income'));
+    const skip = (why) => ({ target: 'skip', confidence: 'high', why });
+    const acct = ctx.acct || 'bank', debts = items.filter((x) => x.kind === 'debt');
+    // Credit card and loan statements: payments to them are counted from the bank account they came from.
+    if (acct === 'card' || acct === 'loan') {
+      if (tx.dir === 'in' && (CARDPAY.test(tx.payee) || isTransfer(tx.payee))) return skip(`Payment to this ${acct === 'card' ? 'card' : 'loan'}: it's counted from your bank statement`);
+      if (acct === 'loan' && FEEWORD.test(tx.payee)) return skip('Interest is part of your loan payment');
+      if (acct === 'loan' && tx.dir === 'out' && /advance|transfer|tfr|withdrawal|retrait/i.test(tx.payee)) return skip('Money borrowed and moved to your bank account');
+      if (FEEWORD.test(tx.payee)) return { target: '', confidence: 'low', why: 'Interest or a fee on this card' };
+      if (tx.dir === 'in') {
+        // Money back on a card that isn't a payment is a refund: it goes back to where the purchase went.
+        const r = classify({ ...tx, dir: 'out' }, { ...ctx, acct: 'bank' });
+        return r.target && r.target !== 'skip' && r.kind !== 'income' ? { ...r, confidence: r.confidence === 'high' ? 'medium' : r.confidence, why: `Refund? ${r.why.charAt(0).toLowerCase()}${r.why.slice(1)}` } : { target: '', confidence: 'low', why: 'Refund or credit on this card' };
+      }
+    } else if (tx.dir === 'out' && (PAYWORD.test(tx.payee) || /\btfr\b|transfer/i.test(tx.payee))) {
+      // Bank account: a payment to a loan or line of credit is a debt payment. Card payments are skipped by default,
+      // because the card's purchases count as spending when its statement is uploaded.
+      if (/mortgage|\bmtg\b|hypoth/i.test(tx.payee)) return skip('Mortgage payment: mark it paid on the Mortgage tab');
+      for (const d of debts) if (` ${p} `.includes(` ${norm(d.name)} `)) return DEBTPAY.some(([pr, , card]) => card && pr.test(tx.payee)) ? skip(`Payment to ${d.name}: your card's purchases count as spending`) : pick('debt', d.name, 'high', `Payment to ${d.name}`);
+      for (const [pr, nr, card] of DEBTPAY) if (pr.test(tx.payee)) {
+        if (card) return skip('Card payment: your card\'s purchases count as spending');
+        const d = debts.find((x) => nr.test(x.name)); if (d) return pick('debt', d.name, 'medium', `Looks like a payment to ${d.name}`);
+      }
+    }
+    if (isTransfer(tx.payee)) return skip('Card payment or transfer between your accounts');
+    const pool = items.filter((it) => it.kind !== 'debt' && (tx.dir === 'in' ? it.kind === 'income' : it.kind !== 'income'));
     // An item's name (whole words), or one of its 4+ letter words, in the payee. Bills and income first.
     const pw = ` ${p} `, nameHit = (it) => { const n = norm(it.name); if (!n) return false; const w = n.split(' ').filter((x) => x.length >= 4); return pw.includes(` ${n} `) || w.some((x) => p.split(' ').includes(x)); };
     for (const it of pool.filter((x) => x.kind !== 'spending')) if (nameHit(it)) return pick(it.kind, it.name, 'high', `Name matches "${it.name}"`);
@@ -1748,7 +1809,7 @@ const Stmt = (() => {
   }
   // Up to n likely homes for the one-by-one buttons: the guess, then keyword matches, then the most used.
   function suggest(tx, ctx, n = 3, used = {}) {
-    const items = (ctx.items || []).filter((x) => (tx.dir === 'in' ? x.kind !== 'bills' : x.kind !== 'income'));
+    const items = (ctx.items || []).filter((x) => (x.kind !== 'debt' || PAYWORD.test(tx.payee) || /loan|loc\b/i.test(tx.payee)) && (tx.dir === 'in' ? x.kind !== 'bills' : x.kind !== 'income'));
     const out = []; const add = (t) => { if (t && t !== 'skip' && !out.includes(t) && items.some((x) => `${x.kind}|${x.name}` === t)) out.push(t); };
     add(classify(tx, ctx).target);
     for (const [payRe, catRe] of [...BILLWORDS, ...SPENDWORDS]) if (payRe.test(tx.payee)) items.filter((x) => catRe.test(x.name)).forEach((x) => add(`${x.kind}|${x.name}`));
@@ -1779,7 +1840,7 @@ const Stmt = (() => {
     return null;
   }
   return { parseCsv, parseDate, parseAmount, detect, transactions, parseOfx, isTransfer, match, hash, ruleText, norm,
-    pickSep, decode, findTable, privateCols, last4, guessFlip, classify, suggest, payKey, seenBefore, loggedMatch, dayDiff, BILLWORDS, SPENDWORDS };
+    pickSep, decode, findTable, privateCols, last4, guessFlip, cardFlip, accountKind, classify, suggest, payKey, seenBefore, loggedMatch, dayDiff, BILLWORDS, SPENDWORDS };
 })();
 if (typeof module !== 'undefined') module.exports = Stmt;
 
@@ -2303,7 +2364,7 @@ const Pdf = (() => {
     let cols = head ? head.cells.filter((c) => AMTW.test(c.text) && !/\bdate\b/i.test(c.text) && !/description/i.test(c.text)).map((c) => ({ name: canon(c.text), x0: c.x0, x1: c.x1 })) : [];
     // "Payments and credits" + "Purchases and charges" on one card: keep both. Same name twice: keep the first.
     cols = cols.filter((c, i) => cols.findIndex((d) => d.name === c.name) === i);
-    const rows = []; let last = null, kept = 0, outside = 0;
+    const rows = [], other = []; let last = null, kept = 0, outside = 0;
     const SKIP = /opening balance|closing balance|balance forward|previous balance|new balance|total|sous-total|solde (d'ouverture|de cl[oô]ture|pr[ée]c[ée]dent)|minimum payment|payment due/i;
     lns.forEach((l, i) => {
       if (i === headIdx) return;
@@ -2336,12 +2397,12 @@ const Pdf = (() => {
         const row = { date: last.date, desc, vals: {} };
         for (const a of amts) { let col = null, bd = Infinity; for (const c of cols) { const dd = Math.min(Math.abs(c.x1 - a.x1), Math.abs((c.x0 + c.x1) / 2 - (a.x0 + a.x1) / 2)); if (dd < bd) { bd = dd; col = c.name; } } col = col || 'Amount'; if (row.vals[col] === undefined) row.vals[col] = a.text; }
         row.idx = i; rows.push(row); last = row; kept++;
-      } else { outside++; if (dt || amts.length) last = null; }
+      } else { outside++; if (dt || amts.length) last = null; else other.push(l.cells.map((c) => c.text).join(' ')); }
     });
     const names = cols.length ? cols.map((c) => c.name) : [...new Set(rows.flatMap((r) => Object.keys(r.vals)))].sort((a, b) => (a === 'Balance') - (b === 'Balance'));
     const out = [['Date', 'Description', ...names], ...rows.map((r) => [r.date, r.desc, ...names.map((n) => r.vals[n] || '')])];
     const card = /credit card|visa|mastercard|master card|amex|american express|minimum payment|credit limit|carte de cr[ée]dit/i.test(all);
-    return { rows: out, count: kept, outside, card, hasHead: !!head, end };
+    return { rows: out, count: kept, outside, card, acctKind: Stmt.accountKind(other.join('\n') + (head ? '\n' + head.cells.map((c) => c.text).join(' ') : '')) || (card ? 'card' : null), hasHead: !!head, end };
   }
   // The shape of the lines with every private-looking thing masked (letters -> a, digits -> 9), keeping only
   // month names and column words. Lets a person show why a PDF didn't work without sharing anything private.
@@ -2941,7 +3002,7 @@ if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
 const APP_VERSION = '1.33.0';
-const BUILD = 'b6'; // test-build stamp, shown in error details
+const BUILD = 'b7'; // test-build stamp, shown in error details
 /* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
    the top of UPDATES for the new version (plain words, 2-4 items,
    no dates). The app shows the newest 5. Keep at most 10 entries;
@@ -2953,6 +3014,8 @@ const UPDATES = [
     'Sort one by one: big buttons for the likeliest category, "+N more like this", and "Make it a rule" so the same store sorts itself next time.',
     'Purchases you already logged by hand, bills already marked paid and statements uploaded twice are left out, so nothing counts twice.',
     'Settings > Backup and data > Statement imports: undo any past import and see your sorting rules.',
+    'Works with chequing, savings, credit card, loan and line of credit statements: it spots which one it is and gets money in and out right, whether your bank uses minus signs, CR and DR, a Debit/Credit column or separate columns.',
+    'Loan and line of credit payments from your bank account mark that debt paid. Card payments are skipped, because the card\'s purchases already count as spending.',
     'PDFs that are locked for editing open by themselves. If one needs a password to open, you type it in; it\'s only used on your phone and never saved.',
   ] },
   { v: '1.32.0', title: 'Simple', items: [
@@ -4042,7 +4105,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         const r = await Pdf.read(u8, password); impPw = null;
         if (r.count < 1) { impFail(`No transactions were found in this PDF. Some banks lay out PDFs in a way the app can't read yet. Download the same statement as <b>CSV</b> or <b>Excel</b> from your bank's website instead.<br><span class="small muted">Details (nothing private): ${esc(r.why || '')} · build ${APP_VERSION}-${BUILD}</span>
           <details class="small" style="margin-top:8px"><summary>Show the layout (letters and numbers hidden)</summary><p class="muted">Every letter is shown as a or A and every digit as 9, so nothing private is in it. A screenshot of this helps fix your bank's layout. | marks where the app sees a new column.</p><pre class="imp-layout">${esc(r.layout || '')}</pre></details>`); return; }
-        startRows(name, r.rows, { kind: 'pdf', card: r.card, outside: r.outside, headed: r.hasHead });
+        startRows(name, r.rows, { kind: 'pdf', card: r.card, acctKind: r.acctKind, outside: r.outside, headed: r.hasHead });
       } else if (kind === 'xlsx') {
         impBusy('Reading your Excel file on this device…');
         const sheets = await Xlsx.read(u8);
@@ -4053,7 +4116,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       } else {
         const text = Stmt.decode(u8);
         if (/<OFX>|<STMTTRN>/i.test(text) || /\.(ofx|qfx)$/i.test(name)) {
-          imp = { name, kind: 'ofx', isOfx: true, step: 1, words: [], ofx: Stmt.parseOfx(text), newRules: [], hist: [] };
+          imp = { name, kind: 'ofx', isOfx: true, step: 1, words: [], ofx: Stmt.parseOfx(text), newRules: [], hist: [], kindOf: /<CCSTMTRS>|CREDITLINE/i.test(text) ? 'card' : 'bank', kindAuto: true };
           if (!imp.ofx.length) { impFail("Couldn't find any transactions in that file."); return; }
           impScrub(); impDraw(); return;
         }
@@ -4080,23 +4143,36 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   // Shared by CSV, Excel and PDF: find the table, drop private columns, guess the columns.
   function startRows(name, rows, meta) {
-    const t = Stmt.findTable(rows); rows = t.rows;
+    const raw = rows, t = Stmt.findTable(rows); rows = t.rows;
     if (!rows.length) { impFail("Couldn't find any transactions in that file."); return; }
+    // Account type from the words around the table (never the transactions, where "Visa debit" is common).
+    const around = raw.filter((r) => !rows.includes(r)).map((r) => r.join(' ')).join('\n');
     const d0 = Stmt.detect(rows);
     const pc = Stmt.privateCols(rows, d0.hasHeader);
     const acct = Stmt.last4(rows, pc, d0.hasHeader);
     const dropped = pc.map((c) => (d0.hasHeader ? rows[0][c] : '') || `Column ${c + 1}`);
     if (pc.length) rows = rows.map((r) => r.filter((_, i) => !pc.includes(i)));
     const sig = importSig(rows);
-    imp = { name, kind: meta.kind, isOfx: false, step: 1, words: [], rows, sig, newRules: [], hist: [], dropped, acct, skippedLines: t.skipped + (meta.outside || 0), meta: { kind: meta.kind, card: meta.card, headed: meta.headed, sheets: meta.sheets, sheet: meta.sheet } };
+    imp = { name, kind: meta.kind, isOfx: false, step: 1, words: [], rows, sig, newRules: [], hist: [], dropped, acct, skippedLines: t.skipped + (meta.outside || 0), meta: { kind: meta.kind, card: meta.card, acctKind: meta.acctKind, headed: meta.headed, sheets: meta.sheets, sheet: meta.sheet } };
     imp.allSheets = meta.all || null;
     const saved = S.importMaps && S.importMaps[sig];
     imp.map = saved ? { ...saved } : Stmt.detect(rows);
     if (!imp.map) { impFail("Couldn't work out the columns in that file."); return; }
-    if (!saved && imp.map.amount >= 0) { if (meta.card) imp.map.flip = true; else imp.map.flip = Stmt.guessFlip(Stmt.transactions(rows, imp.map)); }
+    const tx0 = Stmt.transactions(rows, { ...imp.map, flip: false });
+    imp.kindOf = (saved && saved.acctKind) || meta.acctKind || Stmt.accountKind(`${name}\n${around}\n${imp.map.hasHeader ? rows[0].join(' ') : ''}`)
+      || ((imp.map.amount >= 0 && Stmt.guessFlip(tx0)) || tx0.some((x) => /thank you|merci|payment received|paiement re[cç]u/i.test(x.payee)) ? 'card' : 'bank');
+    imp.kindAuto = !(saved && saved.acctKind);
+    if (!saved) impSign();
     imp.skipCols = meta.kind === 'pdf' && meta.headed && !!saved === false;
     impScrub(); impDraw();
   }
+  // Money in and out for this kind of account. Cards and loans: payments are money in, purchases money out.
+  function impSign() {
+    const m = imp.map; if (m.amount < 0 || m.type >= 0) { m.flip = false; return; }
+    const tx = Stmt.transactions(imp.rows, { ...m, flip: false });
+    m.flip = imp.kindOf === 'bank' ? false : Stmt.cardFlip(tx);
+  }
+  const ACCT = { bank: 'Bank account', card: 'Credit card', loan: 'Loan or line of credit' };
   const importSig = (rows) => { const r = rows[0] || []; return r.every((x) => Stmt.parseAmount(x) === null) ? 'h:' + r.join('|').toLowerCase() : 'n:' + r.length; };
   const keepWords = () => { const m = S.months[S.current] || S.months[latestBefore(S.current)] || { income: [], bills: [], spending: [] }; return [...m.income, ...m.bills, ...m.spending].map((x) => String(x.name || '').toLowerCase().trim()).filter((x) => x.length >= 3); };
   const moneyCell = (c) => Stmt.parseAmount(c) !== null && (String(c).match(/\d/g) || []).length < 10;
@@ -4123,8 +4199,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   function impItems(ym) {
     const m = S.months[ym] || S.months[latestBefore(ym)] || { income: [], bills: [], spending: [] };
-    return [...m.income.map((x) => ({ kind: 'income', name: x.name })), ...m.bills.filter((x) => !x.mortId).map((x) => ({ kind: 'bills', name: x.name })), ...m.spending.map((x) => ({ kind: 'spending', name: x.name }))].filter((x) => has(x.name));
+    return [...m.income.map((x) => ({ kind: 'income', name: x.name })), ...m.bills.filter((x) => !x.mortId).map((x) => ({ kind: 'bills', name: x.name })), ...m.spending.map((x) => ({ kind: 'spending', name: x.name })), ...(S.debts || []).map((x) => ({ kind: 'debt', name: x.name }))].filter((x) => has(x.name));
   }
+  const debtByName = (name) => (S.debts || []).find((x) => Stmt.norm(x.name) === Stmt.norm(name));
   const findItem = (ym, kind, name) => { const m = S.months[ym] || S.months[latestBefore(ym)]; return m ? (m[kind] || []).find((x) => Stmt.norm(x.name) === Stmt.norm(name)) : null; };
   function impMatch() {
     const done = S.imported || {}, rules = [...(S.importRules || []), ...imp.newRules];
@@ -4133,16 +4210,17 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     imp.txs = impTxs().map((t, i) => {
       const ym = t.date.slice(0, 7), h0 = Stmt.hash(t); occ[h0] = (occ[h0] || 0) + 1;
       const h = occ[h0] > 1 ? `${h0}~${occ[h0] - 1}` : h0;
-      const c = Stmt.classify(t, { items: impItems(ym), rules });
+      const c = Stmt.classify(t, { items: impItems(ym), rules, acct: imp.kindOf });
       let counted = null, note = '';
       if ((done[ym] || []).includes(h) || Stmt.seenBefore(t, seen)) { counted = 'imported'; note = 'Imported before'; }
-      else if (c.target !== 'skip' && c.kind !== 'income' && c.kind !== 'bills') { const e = Stmt.loggedMatch(t, S.daily, c.name, usedDaily); if (e) { counted = 'logged'; note = `Already logged by hand: ${money(e.amount)}${e.cat ? ` in ${e.cat}` : ''} on ${dateLabel(e.date)}`; } }
+      else if (c.target !== 'skip' && c.kind !== 'income' && c.kind !== 'bills' && c.kind !== 'debt') { const e = Stmt.loggedMatch(t, S.daily, c.name, usedDaily); if (e) { counted = 'logged'; note = `Already logged by hand: ${money(e.amount)}${e.cat ? ` in ${e.cat}` : ''} on ${dateLabel(e.date)}`; } }
       else if (c.kind === 'bills') { const b = findItem(ym, 'bills', c.name); if (b && b.paid && Math.abs(num(b.actual) - t.amount) < 0.005) { counted = 'paid'; note = `${c.name} is already marked paid with ${money(b.actual)}`; } }
+      else if (c.kind === 'debt') { const d = debtByName(c.name), a = d && S.months[ym] && (S.months[ym].debtActual || {})[d.id]; if (a && a.paid && Math.abs(num(a.amount) - t.amount) < 0.005) { counted = 'paid'; note = `${c.name} is already marked paid with ${money(a.amount)}`; } }
       return { ...t, i, ym, h, target: c.target, conf: c.confidence, why: c.why, counted, note, twin: occ[h0] > 1, on: !counted && !!c.target && c.target !== 'skip' && c.confidence !== 'low', done: false, remember: false };
     });
     imp.hist = []; imp.offer = null;
   }
-  const KLBL = { income: 'Income', bills: 'Bill', spending: 'Spending' };
+  const KLBL = { income: 'Income', bills: 'Bill', spending: 'Spending', debt: 'Debt payment' };
   const tName = (target) => (target && target !== 'skip' ? target.split('|').slice(1).join('|') : '');
   const tKind = (target) => (target && target !== 'skip' ? target.split('|')[0] : '');
   // Good guesses first, unsure ones last (then by date), so the easy taps come first.
@@ -4153,9 +4231,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const by = {};
     for (const t of list) {
       const k = tKind(t.target), n = tName(t.target); if (!k) continue;
-      const m = (by[t.ym] = by[t.ym] || { spending: {}, bills: new Set(), billAmt: 0, income: 0, spend: 0 });
+      const m = (by[t.ym] = by[t.ym] || { spending: {}, bills: new Set(), billAmt: 0, income: 0, spend: 0, debt: {} });
       const sign = k === 'income' ? (t.dir === 'in' ? 1 : -1) : (t.dir === 'out' ? 1 : -1);
       if (k === 'income') m.income = r2(m.income + sign * t.amount);
+      else if (k === 'debt') m.debt[n] = r2((m.debt[n] || 0) + sign * t.amount);
       else if (k === 'bills') { m.bills.add(n); m.billAmt = r2(m.billAmt + sign * t.amount); }
       else { m.spending[n] = r2((m.spending[n] || 0) + sign * t.amount); m.spend = r2(m.spend + sign * t.amount); }
     }
@@ -4168,10 +4247,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     return `<div class="card imp-change"><strong>What will change</strong>${months.map((ym) => { const m = by[ym]; const top = Object.entries(m.spending).sort((a, b) => b[1] - a[1]); return `<div class="imp-chg-m"><div class="small"><b>${ymLabel(ym)}</b>${S.months[ym] ? '' : ' <span class="muted">(starts it, copying your plan)</span>'}</div>
       ${top.length ? `<div class="small">Spending ${sgn(m.spend)} <span class="muted">(${top.slice(0, 4).map(([n, v]) => `${esc(n)} ${sgn(v)}`).join(', ')}${top.length > 4 ? '…' : ''})</span></div>` : ''}
       ${m.bills.size ? `<div class="small">Bills paid: ${[...m.bills].map(esc).join(', ')} <span class="muted">(${sgn(m.billAmt)})</span></div>` : ''}
+      ${Object.keys(m.debt).length ? `<div class="small">Debt payments: ${Object.entries(m.debt).map(([n, v]) => `${esc(n)} ${sgn(v)}`).join(', ')}</div>` : ''}
       ${m.income ? `<div class="small">Income ${sgn(m.income)}</div>` : ''}</div>`; }).join('')}</div>`;
   }
   const dot = (c) => `<span class="cdot ${c}" title="${c === 'high' ? 'Sure' : c === 'medium' ? 'Good guess' : 'Not sure'}"></span>`;
-  const optList = (t) => { const its = impItems(t.ym); return `<option value="" ${!t.target ? 'selected' : ''}>Needs a home</option><option value="skip" ${t.target === 'skip' ? 'selected' : ''}>Skip (transfer or not budget)</option>${['income', 'bills', 'spending'].map((k) => `<optgroup label="${KLBL[k]}">${its.filter((x) => x.kind === k).map((x) => `<option value="${k}|${esc(x.name)}" ${t.target === `${k}|${x.name}` ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}`; };
+  const optList = (t) => { const its = impItems(t.ym); return `<option value="" ${!t.target ? 'selected' : ''}>Needs a home</option><option value="skip" ${t.target === 'skip' ? 'selected' : ''}>Skip (transfer or not budget)</option>${['income', 'bills', 'spending', 'debt'].filter((k) => its.some((x) => x.kind === k)).map((k) => `<optgroup label="${k === 'debt' ? 'Debt payments' : KLBL[k]}">${its.filter((x) => x.kind === k).map((x) => `<option value="${k}|${esc(x.name)}" ${t.target === `${k}|${x.name}` ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}`; };
   const amtHtml = (t) => `<span class="num ${t.dir === 'in' ? 'good-t' : ''}">${t.dir === 'in' ? '+' : '−'}${money(t.amount)}</span>`;
   function impDraw() {
     if (!imp) return;
@@ -4217,6 +4297,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       const counted = imp.txs.filter((t) => t.counted).length;
       body += `<div class="row between wrap" style="gap:8px;margin-bottom:8px"><div class="seg" role="group" aria-label="How to sort"><button data-act="imp-mode" data-v="cards" aria-pressed="${mode === 'cards'}">One by one</button><button data-act="imp-mode" data-v="list" aria-pressed="${mode === 'list'}">See the list</button></div>
         ${imp.isOfx ? '' : `<button type="button" class="linkish small" data-act="imp-cols">Fix columns</button>`}</div>
+        <div class="imp-acct small"><label for="impAcct">This is a</label> <select id="impAcct" data-impacct="1" aria-label="Kind of account">${Object.entries(ACCT).map(([k, v]) => `<option value="${k}" ${imp.kindOf === k ? 'selected' : ''}>${v}</option>`).join('')}</select>${imp.kindOf === 'bank' ? '' : ` <span class="muted">· payments to it are skipped, your bank statement counts them</span>`}</div>
         ${counted ? `<p class="small muted" style="margin:0 0 8px">${counted} already counted (imported before, logged by hand or already paid) ${counted > 1 ? 'are' : 'is'} left out. ${mode === 'cards' ? 'See the list to check them.' : ''}</p>` : ''}`;
       body += mode === 'cards' ? impCards() : impList();
       body += `${changesCard(on)}
@@ -4253,7 +4334,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     for (const t of imp.txs) { const g = t.counted ? 'counted' : t.target || 'none'; (groups[g] = groups[g] || []).push(t); }
     const rank = (g) => (g === 'none' ? 0 : g === 'counted' ? 3 : g === 'skip' ? 2 : 1);
     const order = Object.keys(groups).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-    const gl = (g) => (g === 'none' ? '⚠️ Needs a home' : g === 'skip' ? 'Skipped (card payments and transfers)' : g === 'counted' ? 'Already counted' : `${KLBL[tKind(g)]}: ${esc(tName(g))}`);
+    const gl = (g) => (g === 'none' ? '⚠️ Needs a home' : g === 'skip' ? 'Skipped (payments and transfers)' : g === 'counted' ? 'Already counted' : `${KLBL[tKind(g)]}: ${esc(tName(g))}`);
     const LIM = 100;
     return `<p class="small">Amounts are <b>added</b> to that item's Actual for the month of the transaction (refunds take away).</p>
       ${order.map((g) => `<div class="imp-group"><h3>${gl(g)} <span class="muted small">(${groups[g].length})</span></h3>${groups[g].slice(0, imp.showAll ? 1e9 : LIM).map((t) => `<div class="imp-tx ${t.on ? '' : 'off'}"><label class="imp-chk"><input type="checkbox" data-impon="${t.i}" ${t.on ? 'checked' : ''} aria-label="Import this"></label>
@@ -4294,7 +4375,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (imp.left.length && !imp.leftOk) return;
       if (imp.isOfx || imp.skipCols) { impMatch(); imp.step = 3; } else imp.step = 2;
     } else if (imp.step === 2) {
-      S.importMaps = S.importMaps || {}; S.importMaps[imp.sig] = { ...imp.map }; save();
+      S.importMaps = S.importMaps || {}; S.importMaps[imp.sig] = { ...imp.map, ...(imp.kindAuto ? {} : { acctKind: imp.kindOf }) }; save();
       impMatch(); imp.step = 3;
     }
     impDraw(); const sh = sheetOpen && sheetOpen.querySelector('.sheet'); if (sh) sh.scrollTop = 0;
@@ -4318,6 +4399,18 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         if ((S.imported[t.ym] || []).includes(t.h)) continue;
         const kind = tKind(t.target), name = tName(t.target);
         const m = S.months[t.ym];
+        if (kind === 'debt') {
+          // A payment to a debt: added to that month's payment and marked paid.
+          const dt = debtByName(name); if (!dt) continue;
+          m.debtActual = m.debtActual || {}; const a = (m.debtActual[dt.id] = m.debtActual[dt.id] || {});
+          const was = !!a.paid, prev = a.paid ? num(a.amount) : 0, d = t.dir === 'out' ? t.amount : -Math.min(t.amount, prev);
+          a.amount = r2(prev + d); a.paid = a.amount > 0;
+          (S.imported[t.ym] = S.imported[t.ym] || []).push(t.h); hashes.push([t.ym, t.h]);
+          seenAdd.push([t.date, t.amount, t.dir, Stmt.payKey(t.payee)]);
+          changes.push({ ym: t.ym, kind, name, id: dt.id, d: r2(d), paid: !was && a.paid });
+          if (t.remember) addRule({ contains: Stmt.ruleText(t.payee), kind, name });
+          count++; months.add(t.ym); continue;
+        }
         let it = m[kind].find((x) => Stmt.norm(x.name) === Stmt.norm(name)), made = false;
         if (!it) { it = { id: uid(kind[0]), name, planned: null, actual: null, ...(kind === 'bills' ? { due: null, paid: false } : {}) }; m[kind].push(it); made = true; }
         const sign = kind === 'income' ? (t.dir === 'in' ? 1 : -1) : (t.dir === 'out' ? 1 : -1);
@@ -4334,7 +4427,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (!count) return false;
       const short = (d) => dateLabel(d).replace(/, \d{4}$/, '');
       const label = `${imp.name.replace(/\.[^.]+$/, '').slice(0, 32)}${imp.acct ? ` ${imp.acct}` : ''}`, range = `${short(dates[0])} to ${dateLabel(dates[dates.length - 1])}`;
-      S.importLog.unshift({ id: uid('imp'), at: Date.now(), label, range, count, months: [...months].sort(), changes, hashes, rules: rulesAdded, seen: seenAdd });
+      S.importLog.unshift({ id: uid('imp'), at: Date.now(), label, acctKind: imp.kindOf || 'bank', range, count, months: [...months].sort(), changes, hashes, rules: rulesAdded, seen: seenAdd });
       S.importLog = S.importLog.slice(0, 30);
     });
     imp = null; closeSheet(); save(); render();
@@ -4347,6 +4440,12 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       let missed = 0;
       withUndo('Undo import', () => {
         for (const c of log.changes || []) {
+          if (c.kind === 'debt') {
+            const m = S.months[c.ym], a = m && m.debtActual && m.debtActual[c.id]; if (!a) { missed++; continue; }
+            a.amount = r2(Math.max(0, num(a.amount) - c.d));
+            if (c.paid && !a.amount) delete m.debtActual[c.id];
+            continue;
+          }
           const m = S.months[c.ym]; const it = m && (m[c.kind] || []).find((x) => Stmt.norm(x.name) === Stmt.norm(c.name));
           if (!it) { missed++; continue; }
           it.actual = r2(Math.max(0, num(it.actual) - c.d));
@@ -7008,6 +7107,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (d.imp) { const k = d.imp; imp.map[k] = k === 'fmt' ? e.target.value : k === 'flip' ? e.target.checked : k === 'hasHeader' ? e.target.value === '1' : +e.target.value; if (k === 'amount' && imp.map.amount >= 0) { imp.map.debit = -1; imp.map.credit = -1; } impScrub(); impDraw(); }
     else if (d.impt !== undefined) { const t = imp.txs[+d.impt]; t.target = e.target.value; t.on = !!t.target && t.target !== 'skip'; t.done = true; t.changed = true; t.remember = t.on; t.why = 'You picked this'; t.conf = 'high'; impDraw(); }
     else if (d.imp1Other !== undefined) { if (e.target.value) impPick(e.target.value); }
+    else if (d.impacct !== undefined) {
+      imp.kindOf = e.target.value; imp.kindAuto = false;
+      if (!imp.isOfx) { impSign(); S.importMaps = S.importMaps || {}; S.importMaps[imp.sig] = { ...imp.map, acctKind: imp.kindOf }; save(); }
+      impMatch(); impDraw();
+    }
     else if (d.impsheet !== undefined) { const sh = (imp.allSheets || []).find((x) => x.name === e.target.value); if (sh) startRows(imp.name, sh.rows, { ...imp.meta, sheet: sh.name, all: imp.allSheets }); }
     else if (d.impon !== undefined) { imp.txs[+d.impon].on = e.target.checked; impDraw(); }
     else if (d.imprem !== undefined) { imp.txs[+d.imprem].remember = e.target.checked; }
