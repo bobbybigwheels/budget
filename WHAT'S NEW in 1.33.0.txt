@@ -84,7 +84,8 @@ EVERY KIND OF ACCOUNT (test build b7)
   payment marks that debt paid on Debts (with the amount). A payment to
   a debt already marked paid with the same amount is left out. Card
   payments are skipped so a purchase never counts twice. Mortgage
-  payments are skipped: mark them paid on the Mortgage tab.
+  payments mark your mortgage paid on the Mortgage tab (b10); with no
+  mortgage set up, they go to a bill named Mortgage.
 - "Undo this import" also takes debt payments back out.
 
 SEVERAL STATEMENTS, WHAT IS IT, MONTHLY BILLS (test build b8)
@@ -107,7 +108,7 @@ FIRST UPLOAD IN A NEW APP (test build b9)
 - With no income, bills or categories set up yet, Sort offers starter
   homes (Pay; Rent, Power, Natural gas, Water, Internet, Phone,
   Insurance, Streaming; Groceries, Takeout, Gas, Household, Shopping,
-  Kids, Fun, Health). Only the ones you use are created, in the months
+  Kids, Fun, Health, plus Mortgage). Only the ones you use are created, in the months
   they happened, so uploading several months builds your history.
 
 NOT IN THIS UPDATE (still in script 42)

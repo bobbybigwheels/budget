@@ -1805,7 +1805,10 @@ const Stmt = (() => {
     } else if (tx.dir === 'out' && (PAYWORD.test(tx.payee) || /\btfr\b|transfer/i.test(tx.payee))) {
       // Bank account: a payment to a loan or line of credit is a debt payment. Card payments are skipped by default,
       // because the card's purchases count as spending when its statement is uploaded.
-      if (/mortgage|\bmtg\b|hypoth/i.test(tx.payee)) return skip('Mortgage payment: mark it paid on the Mortgage tab');
+      if (/mortgage|\bmtg\b|hypoth/i.test(tx.payee)) {
+        const mo = items.find((x) => x.kind === 'mort') || items.find((x) => x.kind === 'bills' && /mortgage|hypoth/i.test(x.name));
+        return mo ? pick(mo.kind, mo.name, 'high', 'Mortgage payment') : skip('Mortgage payment: add your mortgage on the Mortgage tab to count it');
+      }
       for (const d of debts) if (` ${p} `.includes(` ${norm(d.name)} `)) return DEBTPAY.some(([pr, , card]) => card && pr.test(tx.payee)) ? skip(`Payment to ${d.name}: your card's purchases count as spending`) : pick('debt', d.name, 'high', `Payment to ${d.name}`);
       for (const [pr, nr, card] of DEBTPAY) if (pr.test(tx.payee)) {
         if (card) return skip('Card payment: your card\'s purchases count as spending');
@@ -1813,7 +1816,7 @@ const Stmt = (() => {
       }
     }
     if (isTransfer(tx.payee)) return skip('Card payment or transfer between your accounts');
-    const pool = items.filter((it) => it.kind !== 'debt' && (tx.dir === 'in' ? it.kind === 'income' : it.kind !== 'income'));
+    const pool = items.filter((it) => it.kind !== 'debt' && it.kind !== 'mort' && (tx.dir === 'in' ? it.kind === 'income' : it.kind !== 'income'));
     // An item's name (whole words), or one of its 4+ letter words, in the payee. Bills and income first.
     const pw = ` ${p} `, nameHit = (it) => { const n = norm(it.name); if (!n) return false; const w = n.split(' ').filter((x) => x.length >= 4); return pw.includes(` ${n} `) || w.some((x) => p.split(' ').includes(x)); };
     for (const it of pool.filter((x) => x.kind !== 'spending')) if (nameHit(it)) return pick(it.kind, it.name, 'high', `Name matches "${it.name}"`);
@@ -1835,7 +1838,7 @@ const Stmt = (() => {
   }
   // Up to n likely homes for the one-by-one buttons: the guess, then keyword matches, then the most used.
   function suggest(tx, ctx, n = 3, used = {}) {
-    const items = (ctx.items || []).filter((x) => (x.kind !== 'debt' || PAYWORD.test(tx.payee) || /loan|loc\b/i.test(tx.payee)) && (tx.dir === 'in' ? x.kind !== 'bills' : x.kind !== 'income'));
+    const items = (ctx.items || []).filter((x) => (x.kind !== 'mort' || /mortgage|\bmtg\b|hypoth/i.test(tx.payee)) && (x.kind !== 'debt' || PAYWORD.test(tx.payee) || /loan|loc\b/i.test(tx.payee)) && (tx.dir === 'in' ? x.kind !== 'bills' : x.kind !== 'income'));
     const out = []; const add = (t) => { if (t && t !== 'skip' && !out.includes(t) && items.some((x) => `${x.kind}|${x.name}` === t)) out.push(t); };
     add(classify(tx, ctx).target);
     for (const [payRe, catRe] of [...BILLWORDS, ...SPENDWORDS]) if (payRe.test(tx.payee)) items.filter((x) => catRe.test(x.name)).forEach((x) => add(`${x.kind}|${x.name}`));
@@ -3028,7 +3031,7 @@ if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
 const APP_VERSION = '1.33.0';
-const BUILD = 'b9'; // test-build stamp, shown in error details
+const BUILD = 'b10'; // test-build stamp, shown in error details
 /* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
    the top of UPDATES for the new version (plain words, 2-4 items,
    no dates). The app shows the newest 5. Keep at most 10 entries;
@@ -4244,12 +4247,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   const impFiles = () => (imp && imp.files) || (imp ? [imp] : []);
   // Starter homes for a new or thin budget, so a first upload has somewhere to sort to. Picking one creates it.
-  const STARTERS = { income: ['Pay'], bills: ['Rent', 'Power', 'Natural gas', 'Water', 'Internet', 'Phone', 'Insurance', 'Streaming'], spending: ['Groceries', 'Takeout', 'Gas', 'Household', 'Shopping', 'Kids', 'Fun', 'Health'] };
+  const STARTERS = { income: ['Pay'], bills: ['Rent', 'Mortgage', 'Power', 'Natural gas', 'Water', 'Internet', 'Phone', 'Insurance', 'Streaming'], spending: ['Groceries', 'Takeout', 'Gas', 'Household', 'Shopping', 'Kids', 'Fun', 'Health'] };
   function impItems(ym) {
     const m = S.months[ym] || S.months[latestBefore(ym)] || { income: [], bills: [], spending: [] };
     const starters = Object.entries(STARTERS).flatMap(([k, names]) => ((m[k] || []).filter((x) => has(x.name)).length >= (k === 'income' ? 1 : 3) ? [] : names.filter((n) => !(m[k] || []).some((x) => Stmt.norm(x.name) === Stmt.norm(n))).map((name) => ({ kind: k, name }))));
-    return [...m.income.map((x) => ({ kind: 'income', name: x.name })), ...m.bills.filter((x) => !x.mortId).map((x) => ({ kind: 'bills', name: x.name })), ...m.spending.map((x) => ({ kind: 'spending', name: x.name })), ...starters, ...(S.debts || []).map((x) => ({ kind: 'debt', name: x.name })), ...((imp && imp.extra) || []).filter((e) => !(m[e.kind] || []).some((x) => Stmt.norm(x.name) === Stmt.norm(e.name)) && e.kind !== 'debt')].filter((x) => has(x.name));
+    return [...m.income.map((x) => ({ kind: 'income', name: x.name })), ...m.bills.filter((x) => !x.mortId).map((x) => ({ kind: 'bills', name: x.name })), ...m.spending.map((x) => ({ kind: 'spending', name: x.name })), ...starters.filter((x) => !(x.name === 'Mortgage' && (S.mortgages || []).length)), ...(S.mortgages || []).map((x) => ({ kind: 'mort', name: x.name || 'Mortgage' })), ...(S.debts || []).map((x) => ({ kind: 'debt', name: x.name })), ...((imp && imp.extra) || []).filter((e) => !(m[e.kind] || []).some((x) => Stmt.norm(x.name) === Stmt.norm(e.name)) && e.kind !== 'debt')].filter((x) => has(x.name));
   }
+  const mortByName = (name) => (S.mortgages || []).find((x) => Stmt.norm(x.name || 'Mortgage') === Stmt.norm(name));
   const debtByName = (name) => (S.debts || []).find((x) => Stmt.norm(x.name) === Stmt.norm(name));
   const findItem = (ym, kind, name) => { const m = S.months[ym] || S.months[latestBefore(ym)]; return m ? (m[kind] || []).find((x) => Stmt.norm(x.name) === Stmt.norm(name)) : null; };
   function impMatch() {
@@ -4265,12 +4269,13 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if ((done[ym] || []).includes(h) || Stmt.seenBefore(t, seen)) { counted = 'imported'; note = 'Imported before'; }
       else if (!isSkipT(c.target) && c.kind !== 'income' && c.kind !== 'bills' && c.kind !== 'debt') { const e = Stmt.loggedMatch(t, S.daily, c.name, usedDaily); if (e) { counted = 'logged'; note = `Already logged by hand: ${money(e.amount)}${e.cat ? ` in ${e.cat}` : ''} on ${dateLabel(e.date)}`; } }
       else if (c.kind === 'bills') { const b = findItem(ym, 'bills', c.name); if (b && b.paid && Math.abs(num(b.actual) - t.amount) < 0.005) { counted = 'paid'; note = `${c.name} is already marked paid with ${money(b.actual)}`; } }
+      else if (c.kind === 'mort') { const mo = mortByName(c.name), a = mo && S.months[ym] && (S.months[ym].mortPaid || {})[mo.id]; if (a) { counted = 'paid'; note = `${c.name} is already marked paid this month`; } }
       else if (c.kind === 'debt') { const d = debtByName(c.name), a = d && S.months[ym] && (S.months[ym].debtActual || {})[d.id]; if (a && a.paid && Math.abs(num(a.amount) - t.amount) < 0.005) { counted = 'paid'; note = `${c.name} is already marked paid with ${money(a.amount)}`; } }
       return { ...t, i, ym, h, target: c.target, conf: c.confidence, why: c.why, counted, note, twin: occ[h0] > 1, on: !counted && !!c.target && !isSkipT(c.target) && c.confidence !== 'low', done: false, remember: false };
     });
     imp.hist = []; imp.offer = null;
   }
-  const KLBL = { income: 'Income', bills: 'Bill', spending: 'Spending', debt: 'Debt payment' };
+  const KLBL = { income: 'Income', bills: 'Bill', spending: 'Spending', debt: 'Debt payment', mort: 'Mortgage' };
   const tName = (target) => (target && !isSkipT(target) ? target.split('|').slice(1).join('|') : '');
   const tKind = (target) => (target && !isSkipT(target) ? target.split('|')[0] : '');
   // Good guesses first, unsure ones last (then by date), so the easy taps come first.
@@ -4284,7 +4289,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       const m = (by[t.ym] = by[t.ym] || { spending: {}, bills: new Set(), billAmt: 0, income: 0, spend: 0, debt: {} });
       const sign = k === 'income' ? (t.dir === 'in' ? 1 : -1) : (t.dir === 'out' ? 1 : -1);
       if (k === 'income') m.income = r2(m.income + sign * t.amount);
-      else if (k === 'debt') m.debt[n] = r2((m.debt[n] || 0) + sign * t.amount);
+      else if (k === 'debt' || k === 'mort') m.debt[n] = r2((m.debt[n] || 0) + sign * t.amount);
       else if (k === 'bills') { m.bills.add(n); m.billAmt = r2(m.billAmt + sign * t.amount); }
       else { m.spending[n] = r2((m.spending[n] || 0) + sign * t.amount); m.spend = r2(m.spend + sign * t.amount); }
     }
@@ -4301,7 +4306,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       ${m.income ? `<div class="small">Income ${sgn(m.income)}</div>` : ''}</div>`; }).join('')}</div>`;
   }
   const dot = (c) => `<span class="cdot ${c}" title="${c === 'high' ? 'Sure' : c === 'medium' ? 'Good guess' : 'Not sure'}"></span>`;
-  const optList = (t) => { const its = impItems(t.ym); return `<option value="" ${!t.target ? 'selected' : ''}>Needs a home</option><option value="transfer" ${t.target === 'transfer' ? 'selected' : ''}>Transfer between my accounts</option><option value="skip" ${t.target === 'skip' ? 'selected' : ''}>Skip (not part of the budget)</option>${['income', 'bills', 'spending', 'debt'].filter((k) => its.some((x) => x.kind === k)).map((k) => `<optgroup label="${k === 'debt' ? 'Debt payments' : KLBL[k]}">${its.filter((x) => x.kind === k).map((x) => `<option value="${k}|${esc(x.name)}" ${t.target === `${k}|${x.name}` ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}`; };
+  const optList = (t) => { const its = impItems(t.ym); return `<option value="" ${!t.target ? 'selected' : ''}>Needs a home</option><option value="transfer" ${t.target === 'transfer' ? 'selected' : ''}>Transfer between my accounts</option><option value="skip" ${t.target === 'skip' ? 'selected' : ''}>Skip (not part of the budget)</option>${['income', 'bills', 'spending', 'mort', 'debt'].filter((k) => its.some((x) => x.kind === k)).map((k) => `<optgroup label="${k === 'debt' ? 'Debt payments' : KLBL[k]}">${its.filter((x) => x.kind === k).map((x) => `<option value="${k}|${esc(x.name)}" ${t.target === `${k}|${x.name}` ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}`; };
   const amtHtml = (t) => `<span class="num ${t.dir === 'in' ? 'good-t' : ''}">${t.dir === 'in' ? '+' : '−'}${money(t.amount)}</span>`;
   function impDraw() {
     if (!imp) return;
@@ -4457,6 +4462,16 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         if ((S.imported[t.ym] || []).includes(t.h)) continue;
         const kind = tKind(t.target), name = tName(t.target);
         const m = S.months[t.ym];
+        if (kind === 'mort') {
+          // A mortgage payment: marks this month's mortgage paid with the amount.
+          const mo = mortByName(name); if (!mo) continue;
+          m.mortPaid = m.mortPaid || {}; const was = m.mortPaid[mo.id], d = t.dir === 'out' ? t.amount : -Math.min(t.amount, num(was && was.amount));
+          m.mortPaid[mo.id] = { amount: r2(num(was && was.amount) + d) };
+          (S.imported[t.ym] = S.imported[t.ym] || []).push(t.h); hashes.push([t.ym, t.h]);
+          seenAdd.push([t.date, t.amount, t.dir, Stmt.payKey(t.payee)]);
+          changes.push({ ym: t.ym, kind, name, id: mo.id, d: r2(d), paid: !was });
+          count++; F.count++; months.add(t.ym); continue;
+        }
         if (kind === 'debt') {
           // A payment to a debt: added to that month's payment and marked paid.
           const dt = debtByName(name); if (!dt) continue;
@@ -4534,6 +4549,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       let missed = 0;
       withUndo('Undo import', () => {
         for (const c of log.changes || []) {
+          if (c.kind === 'mort') {
+            const m = S.months[c.ym], a = m && m.mortPaid && m.mortPaid[c.id]; if (!a) { missed++; continue; }
+            a.amount = r2(Math.max(0, num(a.amount) - c.d)); if (c.paid && !a.amount) delete m.mortPaid[c.id];
+            continue;
+          }
           if (c.kind === 'debt') {
             const m = S.months[c.ym], a = m && m.debtActual && m.debtActual[c.id]; if (!a) { missed++; continue; }
             a.amount = r2(Math.max(0, num(a.amount) - c.d));
