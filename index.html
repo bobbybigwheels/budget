@@ -183,6 +183,7 @@ mark.tag { background: var(--good-soft); color: var(--good); border-radius: 3px;
 .imp-sure { margin-bottom: 10px; } .imp-offer .btn { min-height: 40px; } .imp-donecard { text-align: center; padding: 18px; }
 .imp-change { margin-top: 12px; } .imp-chg-m { border-top: 1px solid var(--line); padding: 6px 0; margin-top: 6px; } .imp-chg-m:first-of-type { border-top: 0; }
 .imp-h { font-size: .95rem; margin: 16px 0 6px; }
+.imp-layout { font-size: .72rem; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow: auto; background: var(--surface); color: var(--text); padding: 8px; border-radius: 8px; }
 .imp-log { padding: 10px 0; border-top: 1px solid var(--line); } .imp-log .btn { margin-top: 6px; min-height: 40px; }
 #lock { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: grid; place-items: center; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px); overflow: auto; }
 .lock-in { width: 100%; max-width: 340px; text-align: center; }
@@ -2138,6 +2139,8 @@ const Pdf = (() => {
         else { const w = get(doc, W[i + 2]); for (let c = a; c <= b; c++) F.widths[c] = w; i += 3; }
       }
     } else {
+      // Type3 fonts measure glyphs in their own units (FontMatrix), often 1/2048 or 1/1024 of an em, not 1/1000.
+      if (sub === 'Type3') { const fm = get(doc, f.FontMatrix); F.wscale = Array.isArray(fm) && typeof get(doc, fm[0]) === 'number' && get(doc, fm[0]) ? Math.abs(get(doc, fm[0])) : 0.001; F.dw = 0.5 / F.wscale; }
       const fc = get(doc, f.FirstChar) || 0, ws = get(doc, f.Widths) || [];
       ws.forEach((w, k) => { F.widths[fc + k] = get(doc, w); });
       const enc = get(doc, f.Encoding); const diff = enc && get(doc, enc.Differences);
@@ -2193,7 +2196,7 @@ const Pdf = (() => {
       if (!F) return;
       const m = mul([fs * th, 0, 0, fs, 0, rise], mul(tm, gs.ctm)); const size = Math.hypot(m[2], m[3]) || fs;
       let txt = '', adv = 0;
-      for (const [code, ch] of decodeStr(F, str)) { const w = (F.widths[code] ?? F.dw) / 1000; txt += ch; doc.diag.chars++; if (!ch) doc.diag.blank++; const a = (w * fs + tc + (!F.two && code === 32 ? tw : 0)) * th; adv += a; tm = mul([1, 0, 0, 1, a, 0], tm); }
+      for (const [code, ch] of decodeStr(F, str)) { const w = (F.widths[code] ?? F.dw) * (F.wscale || 0.001); txt += ch; doc.diag.chars++; if (!ch) doc.diag.blank++; const a = (w * fs + tc + (!F.two && code === 32 ? tw : 0)) * th; adv += a; tm = mul([1, 0, 0, 1, a, 0], tm); }
       const sc = Math.hypot(gs.ctm[0], gs.ctm[1]) * Math.hypot(tm[0], tm[1]);
       if (txt) items.push({ x: m[4], y: m[5], w: adv * sc, size, str: txt });
     };
@@ -2308,7 +2311,13 @@ const Pdf = (() => {
       // Split a leading date off the first cell (and a second posting date).
       const first = cells[0]; let dt = first ? leadDate(first.text) : null;
       if (dt) { first.text = first.text.slice(dt.len).trim(); if (!first.text) cells.shift(); const d2 = cells[0] && leadDate(cells[0].text); if (d2) { cells[0].text = cells[0].text.slice(d2.len).trim(); if (!cells[0].text) cells.shift(); } }
-      const amts = cells.filter((c) => AMT.test(c.text.replace(/\s/g, ' ')));
+      let amts = cells.filter((c) => AMT.test(c.text.replace(/\s/g, ' ')));
+      // Amounts stuck to the description in one cell (fonts that don't say how wide letters are): split them off the end.
+      if (dt && !amts.length && cells.length) {
+        const last = cells[cells.length - 1], toks = last.text.split(' '), tail = [];
+        while (toks.length > 1 && AMT.test(toks[toks.length - 1])) tail.unshift(toks.pop());
+        if (tail.length) { last.text = toks.join(' '); const n = cols.length; tail.forEach((t, k) => { const c = n === tail.length ? cols[k] : n && k === 0 ? cols[0] : null; cells.push({ text: t, x0: c ? c.x0 : last.x1, x1: c ? c.x1 : last.x1 }); }); amts = cells.slice(cells.length - tail.length); }
+      }
       const desc = cells.filter((c) => !amts.includes(c)).map((c) => c.text).join(' ').trim();
       if (dt && amts.length && !SKIP.test(desc)) {
         const row = { date: isoOf(dt), desc, vals: {} };
@@ -2334,6 +2343,13 @@ const Pdf = (() => {
     const card = /credit card|visa|mastercard|master card|amex|american express|minimum payment|credit limit|carte de cr[ée]dit/i.test(all);
     return { rows: out, count: kept, outside, card, hasHead: !!head, end };
   }
+  // The shape of the lines with every private-looking thing masked (letters -> a, digits -> 9), keeping only
+  // month names and column words. Lets a person show why a PDF didn't work without sharing anything private.
+  const KEEPW = /^(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?$|^(date|dates|description|details|transaction|transactions|posting|posted|withdrawals?|deposits?|balance|amount|debits?|credits?|charges?|payments?|purchases?|total|opening|closing|previous|new|money|in|out|cad|\$)$/i;
+  function layout(lns, max = 45) {
+    const hi = lns.findIndex((l) => /\bdate\b/i.test(l.cells.map((c) => c.text).join(' ')));
+    return lns.slice(Math.max(0, hi - 2), Math.max(0, hi - 2) + max).map((l) => l.cells.map((c) => c.text.split(' ').map((w) => (KEEPW.test(w) ? w : w.replace(/[A-Za-z\u00c0-\u00ff]/g, (ch) => (ch === ch.toUpperCase() ? 'A' : 'a')).replace(/\d/g, '9'))).join(' ')).join(' | ')).join('\n');
+  }
   // Bytes -> { rows, count, outside, card }. Throws { code: 'locked' } or 'notext' when it can't be read.
   async function read(u8, password) {
     const doc = await load(u8, password); doc.diag = { chars: 0, blank: 0, fonts: new Set() };
@@ -2342,7 +2358,7 @@ const Pdf = (() => {
     // A short, non-private summary of what was found, for when a PDF can't be read.
     const why = () => `pages ${ps.length}, glyphs ${doc.diag.chars}, unreadable ${doc.diag.blank}, fonts ${[...doc.diag.fonts].join('/') || 'none'}, lock ${doc.crypt ? (doc.crypt.aes === 3 ? 'aes256' : doc.crypt.aes ? 'aes128' : 'rc4') : 'no'}, objects ${Object.keys(doc.objs).length}, packed ${doc.diag0.objstm}/${doc.diag0.objstmBad} bad`;
     if (!lns.length) { const e = new Error('notext'); e.code = 'notext'; e.why = why(); throw e; }
-    const out = toRows(lns); out.why = `${why()}, lines ${lns.length}, heading ${out.hasHead ? 'yes' : 'no'}`; return out;
+    const out = toRows(lns); out.layout = layout(lns); out.why = `${why()}, lines ${lns.length}, heading ${out.hasHead ? 'yes' : 'no'}`; return out;
   }
   return { read, load, pages, lines, toRows, leadDate, cmap };
 })();
@@ -2925,7 +2941,7 @@ if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
 const APP_VERSION = '1.33.0';
-const BUILD = 'b5'; // test-build stamp, shown in error details
+const BUILD = 'b6'; // test-build stamp, shown in error details
 /* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
    the top of UPDATES for the new version (plain words, 2-4 items,
    no dates). The app shows the newest 5. Keep at most 10 entries;
@@ -4024,7 +4040,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (kind === 'pdf') {
         impBusy('Reading your PDF statement on this device…');
         const r = await Pdf.read(u8, password); impPw = null;
-        if (r.count < 1) { impFail(`No transactions were found in this PDF. Some banks lay out PDFs in a way the app can't read yet. Download the same statement as <b>CSV</b> or <b>Excel</b> from your bank's website instead.<br><span class="small muted">Details (nothing private): ${esc(r.why || '')} · build ${APP_VERSION}-${BUILD}</span>`); return; }
+        if (r.count < 1) { impFail(`No transactions were found in this PDF. Some banks lay out PDFs in a way the app can't read yet. Download the same statement as <b>CSV</b> or <b>Excel</b> from your bank's website instead.<br><span class="small muted">Details (nothing private): ${esc(r.why || '')} · build ${APP_VERSION}-${BUILD}</span>
+          <details class="small" style="margin-top:8px"><summary>Show the layout (letters and numbers hidden)</summary><p class="muted">Every letter is shown as a or A and every digit as 9, so nothing private is in it. A screenshot of this helps fix your bank's layout. | marks where the app sees a new column.</p><pre class="imp-layout">${esc(r.layout || '')}</pre></details>`); return; }
         startRows(name, r.rows, { kind: 'pdf', card: r.card, outside: r.outside, headed: r.hasHead });
       } else if (kind === 'xlsx') {
         impBusy('Reading your Excel file on this device…');
