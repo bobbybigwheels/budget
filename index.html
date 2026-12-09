@@ -151,6 +151,10 @@ body.glance-mode .bottomnav, body.glance-mode .sidenav, body.glance-mode .fab { 
 .glance .gsub { font-size: 1.3rem; font-weight: 700; }
 .glance .gmeta { color: var(--muted); margin-top: 6px; }
 .glance .gbill { margin: 22px auto 0; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-size: 1.05rem; }
+.imp-kinds { display: flex; flex-wrap: wrap; margin-top: 10px; } .imp-kinds button { flex: 1 1 auto; font-size: .8rem; padding: 6px 8px; }
+.imp-new input { flex: 1; min-width: 0; font: inherit; color: var(--field-ink); background: var(--field-bg); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.imp-new input:focus { border-color: var(--primary); outline: none; }
+.imp-rec .item { align-items: center; gap: 10px; padding: 10px 0; } .imp-rec .item + .item { border-top: 1px solid var(--line); } .imp-rec .btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .imp-acct { margin: 0 0 8px; } .imp-acct select { width: auto; display: inline-block; padding: 4px 8px; min-height: 0; font-size: .85rem; }
 .imp-steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
 .imp-steps span { font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--gray-soft); color: var(--muted); }
@@ -1757,6 +1761,28 @@ const Stmt = (() => {
     if (pays.length) return pays.filter((t) => t.dir === 'out').length > pays.length / 2;
     return txs.filter((t) => t.dir === 'in').length > txs.length / 2;
   }
+  // Monthly bills hiding in past imports. seen: [[date, amount, dir, payKey]] (what S.importLog keeps).
+  // Same payee, money out, once a month (20 to 40 days apart), about the same amount (within 10%, or 20% when seen 3+ times).
+  // Returns [{ key, amount, day, every: 'month', count, change, last }], most recent first. change: from the one before, as a fraction (0.036 = up 3.6%).
+  function recurring(seen, opts = {}) {
+    const by = {};
+    for (const [d, a, dir, k] of seen || []) if (dir === (opts.dir || 'out') && k && d && +a > 0) (by[k] = by[k] || []).push({ d, a: +a });
+    const out = [];
+    for (const [key, list0] of Object.entries(by)) {
+      const uniq = {}; for (const x of list0) uniq[`${x.d}|${x.a}`] = x;
+      const list = Object.values(uniq).sort((x, y) => (x.d < y.d ? -1 : 1));
+      if (list.length < 2) continue;
+      const months = new Set(list.map((x) => x.d.slice(0, 7)));
+      if (months.size !== list.length) continue; // more than once in a month: shopping, not a bill
+      const gaps = list.slice(1).map((x, i) => dayDiff(list[i].d, x.d));
+      if (gaps.filter((g) => g >= 20 && g <= 40).length < Math.max(1, Math.ceil(gaps.length * 0.6))) continue;
+      const amts = list.map((x) => x.a).sort((x, y) => x - y), mid = amts[Math.floor(amts.length / 2)];
+      if (list.some((x) => Math.abs(x.a - mid) > mid * (list.length > 2 ? 0.2 : 0.1))) continue; // bills barely change; shopping does
+      const days = list.map((x) => +x.d.slice(8, 10)).sort((x, y) => x - y), last = list[list.length - 1], prev = list[list.length - 2];
+      out.push({ key, amount: last.a, day: days[Math.floor(days.length / 2)], every: 'month', count: list.length, change: Math.round(((last.a - prev.a) / prev.a) * 1000) / 1000, last: last.d });
+    }
+    return out.sort((x, y) => (x.last < y.last ? 1 : -1));
+  }
   // Bigger lists of Canadian stores and services. Bill words point to a bill; spend words to a spending category.
   const BILLWORDS = [
     [/mobility|wireless|koodo|fido|freedom mobile|virgin plus|virgin mobile|chatr|public mobile|lucky mobile|rogers wireless|bell mobility/i, /phone|mobile|cell/i, 'Looks like a phone bill'],
@@ -1883,7 +1909,7 @@ const Stmt = (() => {
     return null;
   }
   return { parseCsv, parseDate, parseAmount, detect, transactions, parseOfx, isTransfer, match, hash, ruleText, norm,
-    pickSep, decode, findTable, privateCols, last4, guessFlip, cardFlip, accountKind, classify, suggest, payKey, seenBefore, loggedMatch, dayDiff, BILLWORDS, SPENDWORDS };
+    pickSep, decode, findTable, privateCols, last4, guessFlip, cardFlip, accountKind, recurring, classify, suggest, payKey, seenBefore, loggedMatch, dayDiff, BILLWORDS, SPENDWORDS };
 })();
 if (typeof module !== 'undefined') module.exports = Stmt;
 
@@ -3045,7 +3071,7 @@ if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
 const APP_VERSION = '1.34.0';
-const BUILD = 'b7'; // test-build stamp, shown in error details
+const BUILD = 'd2'; // test-build stamp, shown in error details
 /* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
    the top of UPDATES for the new version (plain words, 2-4 items,
    no dates). The app shows the newest 5. Keep at most 10 entries;
@@ -3065,6 +3091,9 @@ const UPDATES = [
     'Settings > Backup and data > Statement imports: undo any past import and see your sorting rules.',
     'Works with chequing, savings, credit card, loan and line of credit statements: it spots which one it is and gets money in and out right, whether your bank uses minus signs, CR and DR, a Debit/Credit column or separate columns.',
     'Loan and line of credit payments from your bank account mark that debt paid. Card payments are skipped, because the card\'s purchases already count as spending.',
+    'Pick several statements at once (like chequing and your credit card): each is cleaned on its own, then you sort them all together.',
+    'Each card asks "What is it?": Spending, Bill, Income, Debt payment or Transfer. Pick Bill or Income and type a new name to set it up as you go.',
+    'After an import, the app spots payments that come every month (like a gym) and offers to add them as bills, with the usual amount and day.',
     'PDFs that are locked for editing open by themselves. If one needs a password to open, you type it in; it\'s only used on your phone and never saved.',
   ] },
   { v: '1.32.0', title: 'Simple', items: [
@@ -4119,16 +4148,31 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   let imp = null;
   const IMP_TAG = Scrub.TAG;
   const STEP_NAMES = { 1: 'Private details', 2: 'Columns', 3: 'Sort' };
+  // 'transfer' = money moving between your own accounts (card payments too); 'skip' = not part of the budget. Neither is imported.
+  const isSkipT = (x) => x === 'skip' || x === 'transfer';
+  // Several statements in one upload: each file gets its own Private details (and Columns) step, then one Sort for all.
+  let impB = { queue: [], files: [], newRules: [], total: 1 };
+  function impStartBatch(files) { impB = { queue: files.slice(1), files: [], newRules: [], total: files.length }; impReadFile(files[0]); }
+  function impReadFile(file) { const rd = new FileReader(); rd.onload = () => startImportFile(file.name, new Uint8Array(rd.result)); rd.readAsArrayBuffer(file); }
+  // One file is ready to sort: keep it, then open the next one or go to Sort.
+  function impFileDone() {
+    if (imp && !impB.files.includes(imp)) impB.files.push(imp);
+    if (impB.queue.length) { impReadFile(impB.queue.shift()); return; }
+    if (!impB.files.length) { impFail('None of those files could be read.'); return; }
+    imp = impB.files[impB.files.length - 1]; imp.files = impB.files;
+    impMatch(); imp.step = 3; impDraw();
+  }
   function openImport() {
     let f = document.getElementById('stmtFile');
     if (!f) { f = document.createElement('input'); f.type = 'file'; f.id = 'stmtFile'; f.className = 'visually-hidden'; f.tabIndex = -1; document.body.appendChild(f); }
     f.accept = '.csv,.tsv,.txt,.ofx,.qfx,.xlsx,.xls,.pdf,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    f.value = '';
-    f.onchange = () => { const file = f.files[0]; f.value = ''; if (!file) return; const rd = new FileReader(); rd.onload = () => startImportFile(file.name, new Uint8Array(rd.result)); rd.readAsArrayBuffer(file); };
+    f.value = ''; f.multiple = true;
+    f.onchange = () => { const files = [...f.files]; f.value = ''; if (!files.length) return; impStartBatch(files); };
     openSheet(`${sheetHead('Upload a statement')}<div class="imp">
       <p>Pick a statement you downloaded from your bank or credit card website. The app blacks out account and card numbers, names, addresses and other private details <b>on this device</b>, shows you what it removed, then sorts the transactions into your budget.</p>
       <ul class="help" style="padding-left:20px"><li><b>PDF</b> statements (the kind you download, not scans; locked ones are fine)</li><li><b>CSV</b> or <b>Excel</b> (.xlsx): most banks' "Download transactions"</li><li><b>OFX / QFX</b> (Quicken or Money format)</li></ul>
-      <button class="btn primary big block" data-act="imp-pick">${icon('upload')} Choose a statement</button>
+      <button class="btn primary big block" data-act="imp-pick">${icon('upload')} Choose statements</button>
+      <p class="muted small" style="margin-top:6px">You can pick several at once (like your chequing account and your credit card) and sort them together.</p>
       <p class="muted small">Nothing is uploaded or sent anywhere, and no bank connection is used. The original file is never saved; only the cleaned-up amounts you import go into your budget.</p>
       ${(S.importLog || []).length ? `<button type="button" class="linkish small" data-act="imp-settings">Import history and sorting rules</button>` : ''}</div>`, true);
   }
@@ -4140,7 +4184,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     imp = null;
     if (!sheetOpen) openSheet(`${sheetHead('Upload a statement')}`, true);
     const sh = sheetOpen.querySelector('.sheet');
-    if (sh) sh.innerHTML = `<div class="grab"></div>${sheetHead('Upload a statement')}<div class="notice warn">${icon('info')}<div>${msg}</div></div><div class="sheet-actions"><button class="btn" data-act="close">Close</button><button class="btn primary" data-act="imp-pick-again">Choose another file</button></div>`;
+    const more = impB.queue.length || impB.files.length;
+    if (sh) sh.innerHTML = `<div class="grab"></div>${sheetHead('Upload a statement')}<div class="notice warn">${icon('info')}<div>${msg}</div></div><div class="sheet-actions"><button class="btn" data-act="close">Close</button>${more ? `<button class="btn primary" data-act="imp-skipfile">Skip this file, go on</button>` : `<button class="btn primary" data-act="imp-pick-again">Choose another file</button>`}</div>`;
   }
   let impPw = null; // a PDF waiting for its open password (in memory only)
   async function startImportFile(name, u8, password) {
@@ -4165,7 +4210,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       } else {
         const text = Stmt.decode(u8);
         if (/<OFX>|<STMTTRN>/i.test(text) || /\.(ofx|qfx)$/i.test(name)) {
-          imp = { name, kind: 'ofx', isOfx: true, step: 1, words: [], ofx: Stmt.parseOfx(text), newRules: [], hist: [], kindOf: /<CCSTMTRS>|CREDITLINE/i.test(text) ? 'card' : 'bank', kindAuto: true };
+          imp = { name, kind: 'ofx', isOfx: true, step: 1, words: [], ofx: Stmt.parseOfx(text), newRules: impB.newRules, hist: [], fileNo: impB.files.length + 1, kindOf: /<CCSTMTRS>|CREDITLINE/i.test(text) ? 'card' : 'bank', kindAuto: true };
           if (!imp.ofx.length) { impFail("Couldn't find any transactions in that file."); return; }
           impScrub(); impDraw(); return;
         }
@@ -4202,7 +4247,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const dropped = pc.map((c) => (d0.hasHeader ? rows[0][c] : '') || `Column ${c + 1}`);
     if (pc.length) rows = rows.map((r) => r.filter((_, i) => !pc.includes(i)));
     const sig = importSig(rows);
-    imp = { name, kind: meta.kind, isOfx: false, step: 1, words: [], rows, sig, newRules: [], hist: [], dropped, acct, skippedLines: t.skipped + (meta.outside || 0), meta: { kind: meta.kind, card: meta.card, acctKind: meta.acctKind, headed: meta.headed, sheets: meta.sheets, sheet: meta.sheet } };
+    imp = { name, kind: meta.kind, isOfx: false, step: 1, words: [], rows, sig, newRules: impB.newRules, hist: [], fileNo: impB.files.length + 1, dropped, acct, skippedLines: t.skipped + (meta.outside || 0), meta: { kind: meta.kind, card: meta.card, acctKind: meta.acctKind, headed: meta.headed, sheets: meta.sheets, sheet: meta.sheet } };
     imp.allSheets = meta.all || null;
     const saved = S.importMaps && S.importMaps[sig];
     imp.map = saved ? { ...saved } : Stmt.detect(rows);
@@ -4216,10 +4261,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     impScrub(); impDraw();
   }
   // Money in and out for this kind of account. Cards and loans: payments are money in, purchases money out.
-  function impSign() {
-    const m = imp.map; if (m.amount < 0 || m.type >= 0) { m.flip = false; return; }
-    const tx = Stmt.transactions(imp.rows, { ...m, flip: false });
-    m.flip = imp.kindOf === 'bank' ? false : Stmt.cardFlip(tx);
+  function impSign(o = imp) {
+    const m = o.map; if (m.amount < 0 || m.type >= 0) { m.flip = false; return; }
+    const tx = Stmt.transactions(o.rows, { ...m, flip: false });
+    m.flip = o.kindOf === 'bank' ? false : Stmt.cardFlip(tx);
   }
   const ACCT = { bank: 'Bank account', card: 'Credit card', loan: 'Loan or line of credit' };
   const importSig = (rows) => { const r = rows[0] || []; return r.every((x) => Stmt.parseAmount(x) === null) ? 'h:' + r.join('|').toLowerCase() : 'n:' + r.length; };
@@ -4242,13 +4287,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const markBefore = (o, hits) => { let h = esc(o); for (const x of hits) h = h.split(esc(x.original)).join(`<mark class="del">${esc(x.original)}</mark>`); return h; };
   const markAfter = (t) => esc(t).replace(IMP_TAG, (m) => `<mark class="tag">${m}</mark>`);
   const clickable = (t, left) => esc(t).split(/(\s+)/).map((w) => (/^\s+$/.test(w) || !w ? w : (IMP_TAG.lastIndex = 0, IMP_TAG.test(w)) ? (IMP_TAG.lastIndex = 0, `<mark class="tag">${w}</mark>`) : `<button type="button" class="wordbtn ${left && left.some((l) => l.text.split(/\s+/).includes(w)) ? 'left' : ''}" data-act="imp-word" data-w="${w}">${w}</button>`)).join('');
-  function impTxs() {
-    if (imp.isOfx) return imp.clean.map((t) => ({ date: t.date, payee: t.payee, amount: t.amount, dir: t.dir }));
-    return Stmt.transactions(imp.cleanRows.map((r) => r.map((c) => c.t)), imp.map);
+  function impTxs(o = imp) {
+    if (o.isOfx) return o.clean.map((t) => ({ date: t.date, payee: t.payee, amount: t.amount, dir: t.dir }));
+    return Stmt.transactions(o.cleanRows.map((r) => r.map((c) => c.t)), o.map);
   }
+  const impFiles = () => (imp && imp.files) || (imp ? [imp] : []);
   function impItems(ym) {
     const m = S.months[ym] || S.months[latestBefore(ym)] || { income: [], bills: [], spending: [] };
-    return [...m.income.map((x) => ({ kind: 'income', name: x.name })), ...m.bills.filter((x) => !x.mortId).map((x) => ({ kind: 'bills', name: x.name })), ...m.spending.map((x) => ({ kind: 'spending', name: x.name })), ...(S.debts || []).map((x) => ({ kind: 'debt', name: x.name }))].filter((x) => has(x.name));
+    return [...m.income.map((x) => ({ kind: 'income', name: x.name })), ...m.bills.filter((x) => !x.mortId).map((x) => ({ kind: 'bills', name: x.name })), ...m.spending.map((x) => ({ kind: 'spending', name: x.name })), ...(S.debts || []).map((x) => ({ kind: 'debt', name: x.name })), ...((imp && imp.extra) || []).filter((e) => !(m[e.kind] || []).some((x) => Stmt.norm(x.name) === Stmt.norm(e.name)) && e.kind !== 'debt')].filter((x) => has(x.name));
   }
   const debtByName = (name) => (S.debts || []).find((x) => Stmt.norm(x.name) === Stmt.norm(name));
   const findItem = (ym, kind, name) => { const m = S.months[ym] || S.months[latestBefore(ym)]; return m ? (m[kind] || []).find((x) => Stmt.norm(x.name) === Stmt.norm(name)) : null; };
@@ -4256,24 +4302,25 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const done = S.imported || {}, rules = [...(S.importRules || []), ...imp.newRules];
     const seen = (S.importLog || []).flatMap((l) => l.seen || []);
     const usedDaily = new Set(), occ = {};
-    imp.txs = impTxs().map((t, i) => {
+    imp.txs = impFiles().flatMap((o, fi) => impTxs(o).map((t) => ({ ...t, file: fi, acctKind: o.kindOf }))).map((t, i) => {
       const ym = t.date.slice(0, 7), h0 = Stmt.hash(t); occ[h0] = (occ[h0] || 0) + 1;
       const h = occ[h0] > 1 ? `${h0}~${occ[h0] - 1}` : h0;
-      const c = Stmt.classify(t, { items: impItems(ym), rules, acct: imp.kindOf });
+      const c = Stmt.classify(t, { items: impItems(ym), rules, acct: t.acctKind });
+      if (c.target === 'skip' && /transfer|card payment|payment to (this|visa|master|amex)|your card/i.test(c.why)) c.target = 'transfer';
       let counted = null, note = '';
       if ((done[ym] || []).includes(h) || Stmt.seenBefore(t, seen)) { counted = 'imported'; note = 'Imported before'; }
-      else if (c.target !== 'skip' && c.kind !== 'income' && c.kind !== 'bills' && c.kind !== 'debt') { const e = Stmt.loggedMatch(t, S.daily, c.name, usedDaily); if (e) { counted = 'logged'; note = `Already logged by hand: ${money(e.amount)}${e.cat ? ` in ${e.cat}` : ''} on ${dateLabel(e.date)}`; } }
+      else if (!isSkipT(c.target) && c.kind !== 'income' && c.kind !== 'bills' && c.kind !== 'debt') { const e = Stmt.loggedMatch(t, S.daily, c.name, usedDaily); if (e) { counted = 'logged'; note = `Already logged by hand: ${money(e.amount)}${e.cat ? ` in ${e.cat}` : ''} on ${dateLabel(e.date)}`; } }
       else if (c.kind === 'bills') { const b = findItem(ym, 'bills', c.name); if (b && b.paid && Math.abs(num(b.actual) - t.amount) < 0.005) { counted = 'paid'; note = `${c.name} is already marked paid with ${money(b.actual)}`; } }
       else if (c.kind === 'debt') { const d = debtByName(c.name), a = d && S.months[ym] && (S.months[ym].debtActual || {})[d.id]; if (a && a.paid && Math.abs(num(a.amount) - t.amount) < 0.005) { counted = 'paid'; note = `${c.name} is already marked paid with ${money(a.amount)}`; } }
-      return { ...t, i, ym, h, target: c.target, conf: c.confidence, why: c.why, counted, note, twin: occ[h0] > 1, on: !counted && !!c.target && c.target !== 'skip' && c.confidence !== 'low', done: false, remember: false };
+      return { ...t, i, ym, h, target: c.target, conf: c.confidence, why: c.why, counted, note, twin: occ[h0] > 1, on: !counted && !!c.target && !isSkipT(c.target) && c.confidence !== 'low', done: false, remember: false };
     });
     imp.hist = []; imp.offer = null;
   }
   const KLBL = { income: 'Income', bills: 'Bill', spending: 'Spending', debt: 'Debt payment' };
-  const tName = (target) => (target && target !== 'skip' ? target.split('|').slice(1).join('|') : '');
-  const tKind = (target) => (target && target !== 'skip' ? target.split('|')[0] : '');
+  const tName = (target) => (target && !isSkipT(target) ? target.split('|').slice(1).join('|') : '');
+  const tKind = (target) => (target && !isSkipT(target) ? target.split('|')[0] : '');
   // Good guesses first, unsure ones last (then by date), so the easy taps come first.
-  const queue = () => imp.txs.filter((t) => !t.counted && t.target !== 'skip' && !t.done).sort((a, b) => (a.target ? 0 : 1) - (b.target ? 0 : 1) || a.i - b.i);
+  const queue = () => imp.txs.filter((t) => !t.counted && !isSkipT(t.target) && !t.done).sort((a, b) => (a.target ? 0 : 1) - (b.target ? 0 : 1) || a.i - b.i);
   const sureOnes = () => queue().filter((t) => t.conf === 'high' && t.target);
   // What importing will do, per month (amounts that go in, minus refunds).
   function impChanges(list) {
@@ -4300,14 +4347,14 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       ${m.income ? `<div class="small">Income ${sgn(m.income)}</div>` : ''}</div>`; }).join('')}</div>`;
   }
   const dot = (c) => `<span class="cdot ${c}" title="${c === 'high' ? 'Sure' : c === 'medium' ? 'Good guess' : 'Not sure'}"></span>`;
-  const optList = (t) => { const its = impItems(t.ym); return `<option value="" ${!t.target ? 'selected' : ''}>Needs a home</option><option value="skip" ${t.target === 'skip' ? 'selected' : ''}>Skip (transfer or not budget)</option>${['income', 'bills', 'spending', 'debt'].filter((k) => its.some((x) => x.kind === k)).map((k) => `<optgroup label="${k === 'debt' ? 'Debt payments' : KLBL[k]}">${its.filter((x) => x.kind === k).map((x) => `<option value="${k}|${esc(x.name)}" ${t.target === `${k}|${x.name}` ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}`; };
+  const optList = (t) => { const its = impItems(t.ym); return `<option value="" ${!t.target ? 'selected' : ''}>Needs a home</option><option value="transfer" ${t.target === 'transfer' ? 'selected' : ''}>Transfer between my accounts</option><option value="skip" ${t.target === 'skip' ? 'selected' : ''}>Skip (not part of the budget)</option>${['income', 'bills', 'spending', 'debt'].filter((k) => its.some((x) => x.kind === k)).map((k) => `<optgroup label="${k === 'debt' ? 'Debt payments' : KLBL[k]}">${its.filter((x) => x.kind === k).map((x) => `<option value="${k}|${esc(x.name)}" ${t.target === `${k}|${x.name}` ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}`; };
   const amtHtml = (t) => `<span class="num ${t.dir === 'in' ? 'good-t' : ''}">${t.dir === 'in' ? '+' : '−'}${money(t.amount)}</span>`;
   function impDraw() {
     if (!imp) return;
     const sh = sheetOpen && sheetOpen.querySelector('.sheet'); if (!sh) return;
     const steps = [1, imp.isOfx || imp.skipCols ? null : 2, 3].filter(Boolean);
     const cur = steps.indexOf(imp.step);
-    let body = `<div class="imp-steps">${steps.map((s, i) => `<span class="${i === cur ? 'on' : i < cur ? 'done' : ''}">${i + 1}. ${STEP_NAMES[s]}</span>`).join('')}</div><p class="muted small" style="margin:0 0 8px">${esc(imp.name)}${imp.acct ? ` · account ${esc(imp.acct)}` : ''}</p>`;
+    let body = `<div class="imp-steps">${steps.map((s, i) => `<span class="${i === cur ? 'on' : i < cur ? 'done' : ''}">${i + 1}. ${STEP_NAMES[s]}</span>`).join('')}</div><p class="muted small" style="margin:0 0 8px">${imp.step === 3 && impFiles().length > 1 ? `${impFiles().length} statements, sorted together` : `${impB.total > 1 ? `File ${imp.fileNo || 1} of ${impB.total} · ` : ''}${esc(imp.name)}${imp.acct ? ` · account ${esc(imp.acct)}` : ''}`}</p>`;
     if (imp.step === 1) {
       const cnt = Scrub.count(imp.hits);
       const list = imp.isOfx ? imp.clean.map((t) => ({ o: t.before, h: t.rh, t: t.payee })) : imp.cleanRows.slice(imp.map.hasHeader ? 1 : 0).map((r) => { const cells = r.filter((c) => c.o !== undefined && c.o !== ''); return { o: cells.map((c) => c.o).join(' · '), h: cells.flatMap((c) => c.h), t: cells.map((c) => c.t).join(' · ') }; }).filter((x) => x.o);
@@ -4342,21 +4389,21 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <div class="sheet-actions"><button class="btn" data-act="imp-back">Back</button><button class="btn primary" data-act="imp-next" ${tx.length ? '' : 'disabled'}>Next</button></div>`;
     } else {
       const mode = S.ui.impMode || (window.matchMedia('(max-width: 700px)').matches ? 'cards' : 'list');
-      const on = imp.txs.filter((t) => t.on && t.target && t.target !== 'skip');
+      const on = imp.txs.filter((t) => t.on && t.target && !isSkipT(t.target));
       const counted = imp.txs.filter((t) => t.counted).length;
       body += `<div class="row between wrap" style="gap:8px;margin-bottom:8px"><div class="seg" role="group" aria-label="How to sort"><button data-act="imp-mode" data-v="cards" aria-pressed="${mode === 'cards'}">One by one</button><button data-act="imp-mode" data-v="list" aria-pressed="${mode === 'list'}">See the list</button></div>
-        ${imp.isOfx ? '' : `<button type="button" class="linkish small" data-act="imp-cols">Fix columns</button>`}</div>
-        <div class="imp-acct small"><label for="impAcct">This is a</label> <select id="impAcct" data-impacct="1" aria-label="Kind of account">${Object.entries(ACCT).map(([k, v]) => `<option value="${k}" ${imp.kindOf === k ? 'selected' : ''}>${v}</option>`).join('')}</select>${imp.kindOf === 'bank' ? '' : ` <span class="muted">· payments to it are skipped, your bank statement counts them</span>`}</div>
+        ${imp.isOfx || impFiles().length > 1 ? '' : `<button type="button" class="linkish small" data-act="imp-cols">Fix columns</button>`}</div>
+        ${impFiles().map((o, fi) => `<div class="imp-acct small"><label for="impAcct${fi || ''}">${impFiles().length > 1 ? `${esc(o.name.replace(/\.[^.]+$/, '').slice(0, 28))}${o.acct ? ` ${esc(o.acct)}` : ''} is a` : 'This is a'}</label> <select id="impAcct${fi || ''}" data-impacct="${fi}" aria-label="Kind of account">${Object.entries(ACCT).map(([k, v]) => `<option value="${k}" ${o.kindOf === k ? 'selected' : ''}>${v}</option>`).join('')}</select>${o.kindOf === 'bank' || impFiles().length > 1 ? '' : ` <span class="muted">· payments to it are counted from your bank statement</span>`}</div>`).join('')}
         ${counted ? `<p class="small muted" style="margin:0 0 8px">${counted} already counted (imported before, logged by hand or already paid) ${counted > 1 ? 'are' : 'is'} left out. ${mode === 'cards' ? 'See the list to check them.' : ''}</p>` : ''}`;
       body += mode === 'cards' ? impCards() : impList();
       body += `${changesCard(on)}
-        <div class="sheet-actions"><button class="btn" data-act="imp-back">Back</button><button class="btn primary" data-act="imp-do" ${on.length ? '' : 'disabled'}>Import ${on.length}</button></div>`;
+        <div class="sheet-actions">${impFiles().length > 1 ? '<button class="btn" data-act="close">Cancel</button>' : '<button class="btn" data-act="imp-back">Back</button>'}<button class="btn primary" data-act="imp-do" ${on.length ? '' : 'disabled'}>Import ${on.length}</button></div>`;
     }
     sh.innerHTML = `<div class="grab"></div>${sheetHead('Upload a statement')}${body}`;
   }
   // One card at a time: big buttons for the likeliest homes, "+N more like this", and an offer to make a rule.
   function impCards() {
-    const q = queue(), total = imp.txs.filter((t) => !t.counted && t.target !== 'skip').length, sure = sureOnes();
+    const q = queue(), total = imp.txs.filter((t) => !t.counted && !isSkipT(t.target)).length, sure = sureOnes();
     let h = '';
     if (imp.offer) { const o = imp.offer; h += `<div class="notice info imp-offer">${icon('info')}<div><b>Always put "${esc(o.contains)}" in ${esc(tName(o.target))}?</b> <span class="small">It matches ${o.n} in this file${o.n > 1 ? '' : ' so far'} and future statements.</span>
       <div class="row wrap" style="gap:8px;margin-top:8px"><button class="btn primary" data-act="imp-rule-yes">Make it a rule</button><button class="btn" data-act="imp-rule-no">Not now</button></div></div></div>`; }
@@ -4365,14 +4412,21 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       return h;
     }
     const t = q[0], k = Stmt.payKey(t.payee), more = q.filter((x) => x !== t && x.dir === t.dir && Stmt.payKey(x.payee) === k).length;
-    const sug = Stmt.suggest(t, { items: impItems(t.ym), rules: [...(S.importRules || []), ...imp.newRules] }, 3, imp.used || {});
+    if (imp.kindFor !== t) { imp.kindFor = t; imp.kindPick = null; }
+    const cur = imp.kindPick || tKind(t.target) || (t.dir === 'in' ? 'income' : 'spending');
+    const sug = imp.kindPick ? impItems(t.ym).filter((x) => x.kind === imp.kindPick).map((x) => `${x.kind}|${x.name}`).slice(0, 8)
+      : Stmt.suggest(t, { items: impItems(t.ym), rules: [...(S.importRules || []), ...imp.newRules] }, 3, imp.used || {});
+    const KINDS = [['spending', 'Spending'], ['bills', 'Bill'], ['income', 'Income'], ['debt', 'Debt payment'], ['transfer', 'Transfer']];
     if (sure.length > 1) h += `<button class="btn block imp-sure" data-act="imp-sure">${icon('check')} Accept the ${sure.length} sure ones</button>`;
     h += `<div class="card imp-card" aria-live="polite"><div class="row between small muted"><span>${total - q.length + 1} of ${total}</span><span>${dateLabel(t.date)}</span></div>
       <div class="imp-payee">${markAfter(t.payee) || '(no description)'}</div>
       <div class="imp-big">${amtHtml(t)} <span class="small muted">${t.dir === 'in' ? 'money in' : 'money out'}</span></div>
       <div class="small">${dot(t.conf)} ${esc(t.why)}${t.target ? `: <b>${esc(tName(t.target))}</b>` : ''}</div>
+      ${impFiles().length > 1 ? `<div class="small muted">${esc(impFiles()[t.file].name.replace(/\.[^.]+$/, '').slice(0, 32))}</div>` : ''}
       ${t.twin ? '<div class="small warn-t">Same as the one before it. Is it a real second one? Skip it if not.</div>' : ''}
       ${more ? `<div class="chip" style="margin-top:6px">+${more} more like this, sorted together</div>` : ''}
+      <div class="seg imp-kinds" role="group" aria-label="What is it">${KINDS.filter(([k]) => k !== 'debt' || (S.debts || []).length).map(([k, l]) => `<button type="button" data-act="imp-kind" data-k="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div>
+      ${imp.kindPick && imp.kindPick !== 'debt' ? `<div class="row imp-new" style="gap:6px;margin-top:8px"><input type="text" id="impNewName" placeholder="New ${KLBL[imp.kindPick].toLowerCase()} name" aria-label="New ${KLBL[imp.kindPick].toLowerCase()} name" autocomplete="off"><button type="button" class="btn" data-act="imp-newitem">Add</button></div>` : ''}
       <div class="imp-btns">${sug.map((s, n) => `<button class="btn ${n === 0 && s === t.target ? 'primary' : ''} big" data-act="imp1-pick" data-t="${esc(s)}"><span>${esc(tName(s))}</span><small>${KLBL[tKind(s)]}</small></button>`).join('')}</div>
       <div class="row wrap imp-other" style="gap:8px"><select data-imp1-other="1" aria-label="Other home"><option value="">Other…</option>${optList({ ...t, target: '__' }).replace('<option value="" >Needs a home</option>', '')}</select>
         <button class="btn" data-act="imp1-pick" data-t="skip">Skip</button>${imp.hist.length ? `<button class="btn" data-act="imp1-back" aria-label="Back to the last one">${icon('back')} Back</button>` : ''}</div></div>`;
@@ -4381,16 +4435,16 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function impList() {
     const groups = {};
     for (const t of imp.txs) { const g = t.counted ? 'counted' : t.target || 'none'; (groups[g] = groups[g] || []).push(t); }
-    const rank = (g) => (g === 'none' ? 0 : g === 'counted' ? 3 : g === 'skip' ? 2 : 1);
+    const rank = (g) => (g === 'none' ? 0 : g === 'counted' ? 3 : isSkipT(g) ? 2 : 1);
     const order = Object.keys(groups).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-    const gl = (g) => (g === 'none' ? '⚠️ Needs a home' : g === 'skip' ? 'Skipped (payments and transfers)' : g === 'counted' ? 'Already counted' : `${KLBL[tKind(g)]}: ${esc(tName(g))}`);
+    const gl = (g) => (g === 'none' ? '⚠️ Needs a home' : g === 'transfer' ? 'Transfers between your accounts (not counted)' : isSkipT(g) ? 'Skipped (not part of the budget)' : g === 'counted' ? 'Already counted' : `${KLBL[tKind(g)]}: ${esc(tName(g))}`);
     const LIM = 100;
     return `<p class="small">Amounts are <b>added</b> to that item's Actual for the month of the transaction (refunds take away).</p>
       ${order.map((g) => `<div class="imp-group"><h3>${gl(g)} <span class="muted small">(${groups[g].length})</span></h3>${groups[g].slice(0, imp.showAll ? 1e9 : LIM).map((t) => `<div class="imp-tx ${t.on ? '' : 'off'}"><label class="imp-chk"><input type="checkbox" data-impon="${t.i}" ${t.on ? 'checked' : ''} aria-label="Import this"></label>
         <div class="main"><div class="title small">${markAfter(t.payee) || '(no description)'}</div><div class="meta">${dateLabel(t.date)} · ${amtHtml(t)}</div>
         <div class="small muted">${t.counted ? esc(t.note) : `${dot(t.conf)} ${esc(t.why)}`}${t.twin ? ' · same as the one above: a real second one?' : ''}</div>
         <select data-impt="${t.i}" aria-label="Where it goes">${optList(t)}</select>
-        ${t.target && t.target !== 'skip' && t.changed ? `<label class="small imp-rem"><input type="checkbox" data-imprem="${t.i}" ${t.remember ? 'checked' : ''}> Remember: "${esc(Stmt.ruleText(t.payee))}" goes here</label>` : ''}</div></div>`).join('')}
+        ${t.target && !isSkipT(t.target) && t.changed ? `<label class="small imp-rem"><input type="checkbox" data-imprem="${t.i}" ${t.remember ? 'checked' : ''}> Remember: "${esc(Stmt.ruleText(t.payee))}" goes here</label>` : ''}</div></div>`).join('')}
         ${groups[g].length > LIM && !imp.showAll ? `<button class="btn block" data-act="imp-more">Show ${groups[g].length - LIM} more</button>` : ''}</div>`).join('')}`;
   }
   function impPick(target) {
@@ -4398,12 +4452,12 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const k = Stmt.payKey(t.payee);
     const same = q.filter((x) => x !== t && x.dir === t.dir && Stmt.payKey(x.payee) === k);
     imp.hist.push({ rows: [t, ...same].map((x) => ({ x, target: x.target, on: x.on, done: x.done, why: x.why, conf: x.conf })), offer: imp.offer });
-    for (const x of [t, ...same]) { x.target = target; x.on = target !== 'skip'; x.done = true; if (target !== t.target || x !== t) { x.why = 'You picked this'; x.conf = 'high'; } }
-    imp.used = imp.used || {}; if (target !== 'skip') imp.used[target] = (imp.used[target] || 0) + 1;
+    for (const x of [t, ...same]) { x.target = target; x.on = !isSkipT(target); x.done = true; if (target !== t.target || x !== t) { x.why = 'You picked this'; x.conf = 'high'; } }
+    imp.used = imp.used || {}; if (!isSkipT(target)) imp.used[target] = (imp.used[target] || 0) + 1;
     imp.offer = null;
     const c = Stmt.ruleText(t.payee);
     const hasRule = [...(S.importRules || []), ...imp.newRules].some((r) => r.contains === c && `${r.kind}|${r.name}` === target);
-    if (target !== 'skip' && c && !hasRule && !/^your rule/i.test(t.why)) imp.offer = { contains: c, target, n: imp.txs.filter((x) => Stmt.norm(x.payee).includes(Stmt.norm(c))).length };
+    if (!isSkipT(target) && c && !hasRule && !/^your rule/i.test(t.why)) imp.offer = { contains: c, target, n: imp.txs.filter((x) => Stmt.norm(x.payee).includes(Stmt.norm(c))).length };
     impDraw();
   }
   function impBack1() {
@@ -4422,10 +4476,10 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       const w = document.getElementById('scrubWords');
       if (w) { const list = w.value.split(',').map((x) => x.trim()).filter(Boolean); if (list.join('|') !== (S.settings.scrubWords || []).join('|')) { S.settings.scrubWords = list; save(); impScrub(); impDraw(); toast('Cleaned again with your words. Check, then tap Next.'); return; } }
       if (imp.left.length && !imp.leftOk) return;
-      if (imp.isOfx || imp.skipCols) { impMatch(); imp.step = 3; } else imp.step = 2;
+      if (imp.isOfx || imp.skipCols) { impFileDone(); return; } else imp.step = 2;
     } else if (imp.step === 2) {
       S.importMaps = S.importMaps || {}; S.importMaps[imp.sig] = { ...imp.map, ...(imp.kindAuto ? {} : { acctKind: imp.kindOf }) }; save();
-      impMatch(); imp.step = 3;
+      impFileDone(); return;
     }
     impDraw(); const sh = sheetOpen && sheetOpen.querySelector('.sheet'); if (sh) sh.scrollTop = 0;
   }
@@ -4435,15 +4489,16 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     download(`cleaned-${imp.name.replace(/\.[^.]+$/, '')}.csv`, '﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n'), 'text/csv');
   }
   function impDo() {
-    const list = imp.txs.filter((t) => t.on && t.target && t.target !== 'skip');
+    const list = imp.txs.filter((t) => t.on && t.target && !isSkipT(t.target));
     if (!list.length) return;
-    let count = 0; const months = new Set(), changes = [], hashes = [], rulesAdded = [], seenAdd = [];
-    const dates = list.map((t) => t.date).sort();
+    let count = 0; const months = new Set(), rulesAdded = [], files = impFiles(), per = files.map(() => ({ changes: [], hashes: [], seen: [], dates: [], count: 0, months: new Set() }));
+    let changes, hashes, seenAdd;
     withUndo('Import', () => {
       S.imported = S.imported || {}; S.importRules = S.importRules || []; S.importLog = S.importLog || [];
       const addRule = (r) => { if (r.contains && !S.importRules.some((x) => x.contains === r.contains)) { S.importRules.push(r); rulesAdded.push(r.contains); } };
       imp.newRules.forEach(addRule);
       for (const t of list) {
+        const F = per[t.file || 0]; ({ changes, hashes, seen: seenAdd } = F); F.dates.push(t.date); F.months.add(t.ym);
         if (!S.months[t.ym]) startMonth(t.ym, latestBefore(t.ym));
         if ((S.imported[t.ym] || []).includes(t.h)) continue;
         const kind = tKind(t.target), name = tName(t.target);
@@ -4458,7 +4513,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
           seenAdd.push([t.date, t.amount, t.dir, Stmt.payKey(t.payee)]);
           changes.push({ ym: t.ym, kind, name, id: dt.id, d: r2(d), paid: !was && a.paid });
           if (t.remember) addRule({ contains: Stmt.ruleText(t.payee), kind, name });
-          count++; months.add(t.ym); continue;
+          count++; F.count++; months.add(t.ym); continue;
         }
         let it = m[kind].find((x) => Stmt.norm(x.name) === Stmt.norm(name)), made = false;
         if (!it) { it = { id: uid(kind[0]), name, planned: null, actual: null, ...(kind === 'bills' ? { due: null, paid: false } : {}) }; m[kind].push(it); made = true; }
@@ -4471,17 +4526,53 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         seenAdd.push([t.date, t.amount, t.dir, Stmt.payKey(t.payee)]);
         changes.push({ ym: t.ym, kind, name, d: r2(d), paid, made });
         if (t.remember) addRule({ contains: Stmt.ruleText(t.payee), kind, name });
-        count++; months.add(t.ym);
+        count++; F.count++; months.add(t.ym);
       }
       if (!count) return false;
       const short = (d) => dateLabel(d).replace(/, \d{4}$/, '');
-      const label = `${imp.name.replace(/\.[^.]+$/, '').slice(0, 32)}${imp.acct ? ` ${imp.acct}` : ''}`, range = `${short(dates[0])} to ${dateLabel(dates[dates.length - 1])}`;
-      S.importLog.unshift({ id: uid('imp'), at: Date.now(), label, acctKind: imp.kindOf || 'bank', range, count, months: [...months].sort(), changes, hashes, rules: rulesAdded, seen: seenAdd });
+      files.forEach((o, fi) => {
+        const F = per[fi]; if (!F.count) return; const dates = F.dates.sort();
+        const label = `${o.name.replace(/\.[^.]+$/, '').slice(0, 32)}${o.acct ? ` ${o.acct}` : ''}`, range = `${short(dates[0])} to ${dateLabel(dates[dates.length - 1])}`;
+        S.importLog.unshift({ id: uid('imp'), at: Date.now(), label, acctKind: o.kindOf || 'bank', range, count: F.count, months: [...F.months].sort(), changes: F.changes, hashes: F.hashes, rules: fi === files.length - 1 ? rulesAdded : [], seen: F.seen });
+      });
       S.importLog = S.importLog.slice(0, 30);
     });
-    imp = null; closeSheet(); save(); render();
+    const recs = count ? impRecFind(list) : [];
+    imp = null; impB = { queue: [], files: [], newRules: [], total: 1 }; closeSheet(); save(); render();
+    if (recs.length) impRecOpen(recs);
     toast(count ? `Imported ${count} transaction${count > 1 ? 's' : ''} into ${[...months].sort().map((m) => ymLabel(m, true)).join(', ')}` : 'Nothing new to import', { undo: !!count });
   }
+  // After an import: payees that look like a monthly bill (from every import so far) and aren't a bill yet.
+  let impRec = null;
+  function impRecFind(list) {
+    const no = new Set(S.importNotBills || []), keys = {};
+    for (const t of imp.txs) { const k = Stmt.payKey(t.payee); if (!k || t.dir !== 'out') continue; const x = (keys[k] = keys[k] || { payee: t.payee, bad: false }); if (['bills', 'debt', 'income'].includes(tKind(t.target)) || isSkipT(t.target)) x.bad = true; }
+    const bills = new Set(Object.values(S.months).flatMap((m) => (m.bills || []).map((b) => Stmt.norm(b.name))));
+    const seen = (S.importLog || []).flatMap((l) => l.seen || []);
+    return Stmt.recurring(seen).filter((r) => keys[r.key] && !keys[r.key].bad && !no.has(r.key) && !bills.has(r.key)).slice(0, 5)
+      .map((r) => ({ ...r, name: r.key.split(' ').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') }));
+  }
+  function impRecOpen(recs) {
+    impRec = recs;
+    const ord = (d) => `${d}${d % 10 === 1 && d !== 11 ? 'st' : d % 10 === 2 && d !== 12 ? 'nd' : d % 10 === 3 && d !== 13 ? 'rd' : 'th'}`;
+    openSheet(`${sheetHead('Looks like monthly bills')}<p class="small">These came up about once a month in your statements. Add them as bills and the app will expect them each month.</p>
+      <div class="card imp-rec">${recs.map((r, i) => r.done ? `<div class="item"><div class="main"><div class="title small">${esc(r.name)}</div><div class="meta">${r.done === 'add' ? 'Added as a bill' : 'Not a bill'}</div></div></div>` : `<div class="item"><div class="main"><div class="title small">${esc(r.name)}</div><div class="meta">${money(r.amount)} around the ${ord(r.day)} · seen ${r.count} months${r.change ? ` · ${r.change > 0 ? 'up' : 'down'} ${Math.round(Math.abs(r.change) * 1000) / 10}% last time` : ''}</div></div>
+        <div class="btns"><button class="btn primary" data-act="imp-rec-add" data-i="${i}">Add bill</button><button class="btn" data-act="imp-rec-no" data-i="${i}">Not a bill</button></div></div>`).join('')}</div>
+      <div class="sheet-actions"><button class="btn" data-act="close">Done</button></div>`, true);
+  }
+  function impRecAdd(i) {
+    const r = impRec[i]; if (!r || r.done) return;
+    withUndo('Add bill', () => {
+      // Added to this month and every month after that already exists; new months copy it from the plan.
+      for (const ym of Object.keys(S.months).filter((x) => x >= S.current)) {
+        const m = S.months[ym]; if (m.bills.some((b) => Stmt.norm(b.name) === Stmt.norm(r.name))) continue;
+        m.bills.push({ id: uid('b'), name: r.name, planned: r.amount, actual: null, due: r.day, paid: false });
+      }
+      S.importRules = S.importRules || []; if (!S.importRules.some((x) => x.contains === r.key)) S.importRules.push({ contains: r.key, kind: 'bills', name: r.name });
+    });
+    r.done = 'add'; save(); render(); impRecOpen(impRec); toast(`${r.name} added as a bill, due around the ${r.day}`, { undo: true });
+  }
+  function impRecNo(i) { const r = impRec[i]; if (!r) return; S.importNotBills = [...new Set([...(S.importNotBills || []), r.key])]; r.done = 'no'; save(); impRecOpen(impRec); }
   // Reverses exactly what one import added. Edits made since are kept (amounts are taken away, not reset).
   function undoImport(id) {
     const log = (S.importLog || []).find((l) => l.id === id); if (!log) return;
@@ -4971,7 +5062,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const flags = sm ? homeFlags(sm) : [];
     try {
       if (typeof Stmt.recurring === 'function' && S.importLog && S.importLog.length) {
-        const up = Stmt.recurring(S.importLog.flatMap((l) => l.seen || [])).filter((r) => r.change >= 0.05).sort((a, b) => b.change - a.change)[0];
+        const up = Stmt.recurring(S.importLog.flatMap((l) => l.seen || [])).filter((r) => r.change >= 0.05 && !(S.importNotBills || []).includes(r.key)).sort((a, b) => b.change - a.change)[0];
         if (up) flags.push(`<button class="flag warn" data-act="go" data-v="bills">${icon('bills')}<span><b>${esc(up.key)}</b> went up ${Math.round(up.change * 100)}% (now ${money(up.amount)}).</span><span class="go" aria-hidden="true">›</span></button>`);
       }
     } catch (e) {}
@@ -5008,7 +5099,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   function billsFoundCard() {
     if (typeof Stmt.recurring !== 'function' || !M() || !(S.importLog || []).length) return '';
     let list = []; try { list = Stmt.recurring(S.importLog.flatMap((l) => l.seen || [])) || []; } catch (e) { return ''; }
-    const have = new Set([...M().bills, ...M().spending, ...M().income].map((b) => Stmt.norm(b.name))), skip = new Set(S.ui.recSkip || []);
+    const have = new Set([...M().bills, ...M().spending, ...M().income].map((b) => Stmt.norm(b.name))), skip = new Set([...(S.ui.recSkip || []), ...(S.importNotBills || [])]);
     const nu = list.filter((r) => r.count >= 2 && !skip.has(r.key) && ![...have].some((h) => h && (h.includes(Stmt.norm(r.key)) || Stmt.norm(r.key).includes(h))));
     if (!nu.length) return '';
     const r = nu[0];
@@ -7092,6 +7183,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'imp-word': if (imp) { const w = t.dataset.w.replace(/^[^\w]+|[^\w]+$/g, ''); if (w && !imp.words.includes(w)) { imp.words.push(w); impScrub(); impDraw(); } } break;
       case 'imp-save-clean': if (imp) impSaveClean(); break;
       case 'imp-do': if (imp) impDo(); break;
+      case 'imp-skipfile': impFileDone(); break;
+      case 'imp-kind': if (imp) { if (t.dataset.k === 'transfer') impPick('transfer'); else { imp.kindPick = t.dataset.k; impDraw(); } } break;
+      case 'imp-newitem': if (imp) { const box = document.getElementById('impNewName'), n = box && box.value.trim(); if (n) { imp.extra = imp.extra || []; if (!imp.extra.some((x) => x.kind === imp.kindPick && Stmt.norm(x.name) === Stmt.norm(n))) imp.extra.push({ kind: imp.kindPick, name: n }); impPick(`${imp.kindPick}|${n}`); } } break;
+      case 'imp-rec-add': if (impRec) impRecAdd(+t.dataset.i); break;
+      case 'imp-rec-no': if (impRec) impRecNo(+t.dataset.i); break;
       case 'imp-pick-again': { openImport(); const f = document.getElementById('stmtFile'); if (f) f.click(); break; }
       case 'imp-leftok': if (imp) { imp.leftOk = t.checked; impDraw(); } break;
       case 'imp-mode': if (imp) { S.ui.impMode = t.dataset.v; save(); impDraw(); } break;
@@ -7197,7 +7293,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'lo-mort': go('mortgage'); break;
       case 'lo-save': go('savings'); break;
       case 'rec-add': { const k = t.dataset.k, a = r2(num(t.dataset.a)), d = t.dataset.d ? +t.dataset.d : null; withUndo('Add bill', () => { M().bills.push({ id: uid('b'), name: k, planned: a, actual: null, due: d, paid: false }); }); save(); render(); toast(`${k} added as a bill`, { undo: true }); break; }
-      case 'rec-skip': S.ui.recSkip = [...(S.ui.recSkip || []), t.dataset.k].slice(-200); save(); render(); break;
+      case 'rec-skip': S.importNotBills = [...new Set([...(S.importNotBills || []), t.dataset.k])]; save(); render(); break;
       case 'hide-welcome': S.ui.hideWelcome = true; save(); render(); break;
       case 'theme': S.ui.theme = t.dataset.t; save(); render(); break;
       case 'warnat': { const w = +t.dataset.w; if ([0.7, 0.8, 0.9].includes(w)) { S.settings.warnAt = w; save(); render(); } break; }
@@ -7331,11 +7427,11 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   document.addEventListener('change', (e) => {
     const d = e.target.dataset || {}; if (!imp) return;
     if (d.imp) { const k = d.imp; imp.map[k] = k === 'fmt' ? e.target.value : k === 'flip' ? e.target.checked : k === 'hasHeader' ? e.target.value === '1' : +e.target.value; if (k === 'amount' && imp.map.amount >= 0) { imp.map.debit = -1; imp.map.credit = -1; } impScrub(); impDraw(); }
-    else if (d.impt !== undefined) { const t = imp.txs[+d.impt]; t.target = e.target.value; t.on = !!t.target && t.target !== 'skip'; t.done = true; t.changed = true; t.remember = t.on; t.why = 'You picked this'; t.conf = 'high'; impDraw(); }
+    else if (d.impt !== undefined) { const t = imp.txs[+d.impt]; t.target = e.target.value; t.on = !!t.target && !isSkipT(t.target); t.done = true; t.changed = true; t.remember = t.on; t.why = 'You picked this'; t.conf = 'high'; impDraw(); }
     else if (d.imp1Other !== undefined) { if (e.target.value) impPick(e.target.value); }
     else if (d.impacct !== undefined) {
-      imp.kindOf = e.target.value; imp.kindAuto = false;
-      if (!imp.isOfx) { impSign(); S.importMaps = S.importMaps || {}; S.importMaps[imp.sig] = { ...imp.map, acctKind: imp.kindOf }; save(); }
+      const o = impFiles()[+d.impacct] || imp; o.kindOf = e.target.value; o.kindAuto = false;
+      if (!o.isOfx) { impSign(o); S.importMaps = S.importMaps || {}; S.importMaps[o.sig] = { ...o.map, acctKind: o.kindOf }; save(); }
       impMatch(); impDraw();
     }
     else if (d.impsheet !== undefined) { const sh = (imp.allSheets || []).find((x) => x.name === e.target.value); if (sh) startRows(imp.name, sh.rows, { ...imp.meta, sheet: sh.name, all: imp.allSheets }); }
