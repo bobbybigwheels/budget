@@ -994,6 +994,15 @@ body.fab-tucked .fab { transform: translateY(140%); opacity: 0; pointer-events: 
 .lo-res b { font-size: 1.25rem; color: var(--good); }
 .found-bill { background: var(--primary-soft); border-color: transparent; }
 .found-bill .label { color: var(--primary); }
+.history-card { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.history-card > span { display: flex; }
+.hist-bars { position: relative; height: 120px; align-items: flex-end; gap: 6px; margin: 12px 0 10px; }
+.hb { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.hb-bar { width: 100%; max-width: 34px; border-radius: 5px 5px 2px 2px; background: var(--primary); opacity: .55; display: block; }
+.hb-bar.hi { opacity: 1; }
+.hb-l { font-size: .75rem; color: var(--muted); line-height: 14px; }
+.hb-avg { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--text); opacity: .4; }
+.hist-facts { flex-direction: column; gap: 4px; font-size: .92rem; }
 </style>
 </head>
 <body>
@@ -4964,7 +4973,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const all = new Set(); for (const l of S.importLog || []) for (const ym of l.months || []) if (S.months[ym]) all.add(ym);
     let list = [...all].sort(); const done = list.filter((ym) => ym < todayYm());
     if (done.length) list = done;
-    return list.slice(-3);
+    return list.slice(-12);
   }
   // Average of what actually came in and went out over those months.
   function ymData(yms) {
@@ -4995,7 +5004,47 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       ${row('−', 'Spending', names('spending'), d.spending, 'spending')}
       ${d.savings ? row('−', 'Savings', '', d.savings, 'savings') : ''}
       <div class="ym-total"><span class="ym-sign" aria-hidden="true">=</span><b class="grow">Left over</b><b class="num ${d.left >= 0 ? 'good-t' : 'bad-t'}">${d.left >= 0 ? money(d.left) : `${money(-d.left)} short`}</b></div>
-      <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary grow" data-act="ym-ok">Looks right</button><button class="btn grow" data-act="imp-settings">Something's off</button></div></div>`;
+      ${needsPlan() ? `<p class="small" style="margin:12px 0 0">Your budget for ${ymLabel(S.current)} isn't set up yet. The app can use these ${yms.length > 1 ? `${yms.length} months'` : "month's"} averages as your plan (limits rounded up to the next $10). You can change any of it after.</p>` : ''}
+      <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary grow" data-act="${needsPlan() ? 'ym-plan' : 'ym-ok'}">${needsPlan() ? 'Set up my budget from this' : 'Looks right'}</button><button class="btn grow" data-act="imp-settings">Something's off</button></div></div>`;
+  }
+
+  // Your history (1.34.0): every month the app has, from uploads or typed in. Spending and left over per month, the highest month and what's rising.
+  function homeHistory() {
+    const yms = Object.keys(S.months).filter((ym) => ym < todayYm()).sort().filter((ym) => { const sm = monthSummary(ym); return sm.income.actual > 0 || sm.spending.actual > 0; }).slice(-12);
+    if (yms.length < 3) return '';
+    const pts = yms.map((ym) => { const sm = monthSummary(ym); return { ym, sp: r2(num(sm.spending.actual)), left: sm.income.actual > 0 ? r2(sm.left.actual) : null }; });
+    const avg = r2(pts.reduce((a, x) => a + x.sp, 0) / pts.length), hi = [...pts].sort((a, b) => b.sp - a.sp)[0], lo = [...pts].sort((a, b) => a.sp - b.sp)[0], big = Math.max(...pts.map((x) => x.sp), 1);
+    let rise = null; try { rise = Insights.trends(doneHist(insHist(120))).filter((x) => x.change > 0.1 && x.kind === 'Spending')[0]; } catch (e) {}
+    const lefts = pts.filter((x) => x.left !== null), lavg = lefts.length ? r2(lefts.reduce((a, x) => a + x.left, 0) / lefts.length) : null;
+    return `<button class="card history-card" data-act="go" data-v="insights"><span class="row between"><strong>Your history</strong><span class="muted small">${yms.length} months</span></span>
+      <span class="hist-bars" role="img" aria-label="${esc(pts.map((x) => `${ymLabel(x.ym, true)} ${money(x.sp)}`).join(', '))}">${pts.map((x) => `<span class="hb"><span class="hb-bar${x.ym === hi.ym ? ' hi' : ''}" style="height:${Math.max(4, Math.round((x.sp / big) * 96))}px"></span><span class="hb-l">${MONTHS[+x.ym.slice(5) - 1].slice(0, 1)}</span></span>`).join('')}<span class="hb-avg" style="bottom:${18 + Math.round((avg / big) * 96)}px"></span></span>
+      <span class="hist-facts">
+        <span><b class="num">${moneyW(avg)}</b> spent in an average month${lavg !== null ? `, <b class="num ${lavg >= 0 ? 'good-t' : 'bad-t'}">${moneyW(Math.abs(lavg))}</b> ${lavg >= 0 ? 'left over' : 'short'}` : ''}.</span>
+        <span>Highest: <b>${ymLabel(hi.ym, true)}</b> (${moneyW(hi.sp)}). Lowest: ${ymLabel(lo.ym, true)} (${moneyW(lo.sp)}).</span>
+        ${rise ? `<span><b>${esc(rise.name)}</b> is rising: ${moneyW(rise.before)} → ${moneyW(rise.recent)} a month.</span>` : ''}
+      </span><span class="bu-more" style="color:var(--primary)">All trends and habits ›</span></button>`;
+  }
+  // "Set up my budget from this": this month's plan from the uploaded months' averages (only items with no plan yet).
+  const needsPlan = () => { const m = M(); if (!m) return true; return ![...m.income, ...m.bills, ...m.spending].some((x) => num(x.planned) > 0); };
+  function planFromHistory() {
+    const yms = ymMonths(); if (!yms.length) return 0;
+    let n = 0;
+    withUndo('Set up budget', () => {
+      if (!M()) startMonth(S.current, latestBefore(S.current));
+      const m = M();
+      for (const coll of ['income', 'bills', 'spending']) {
+        const by = {};
+        for (const ym of yms) for (const x of S.months[ym][coll] || []) { if (x.off) continue; const k = Stmt.norm(x.name); const o = (by[k] = by[k] || { name: x.name, t: 0, due: null }); o.t += coll === 'spending' ? spentOf(x, ym) : num(x.actual); if (has(x.due)) o.due = x.due; }
+        for (const o of Object.values(by)) {
+          const avg = coll === 'spending' ? Math.ceil(o.t / yms.length / 10) * 10 : r2(o.t / yms.length); if (!(avg > 0)) continue;
+          let it = m[coll].find((x) => Stmt.norm(x.name) === Stmt.norm(o.name));
+          if (!it) { it = { id: uid(coll[0]), name: o.name, planned: null, actual: null, ...(coll === 'bills' ? { due: o.due, paid: false } : {}) }; m[coll].push(it); }
+          if (!(num(it.planned) > 0)) { it.planned = avg; n++; }
+        }
+      }
+      if (!n) return false;
+    });
+    return n;
   }
   // Monthly left over used for ideas: the plan for this month, or what the statements showed.
   function leftoverBase() {
@@ -5046,7 +5095,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   }
   // Where the money goes: spending per category, averaged over the last 3 months that have any.
   function homeWhere() {
-    const yms = Object.keys(S.months).filter((ym) => ym <= todayYm()).sort().filter((ym) => (S.months[ym].spending || []).some((x) => spentOf(x, ym) > 0)).slice(-3);
+    const yms = Object.keys(S.months).filter((ym) => ym <= todayYm()).sort().filter((ym) => (S.months[ym].spending || []).some((x) => spentOf(x, ym) > 0)).slice(-6);
     if (!yms.length) return '';
     const by = {};
     for (const ym of yms) for (const x of S.months[ym].spending || []) { if (x.off) continue; const k = String(x.name).trim().toLowerCase(); (by[k] = by[k] || { name: x.name, t: 0 }).t += spentOf(x, ym); }
@@ -5114,7 +5163,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const top = head('Home', ymLabel(S.current), homeTopBtns());
     if (!hasAnyData()) return top + homeEmpty();
     const ym = yourMonthCard(ymForce);
-    if (!M()) return top + ym + needMonth() + bestUseCard() + homeWhere() + statementsCard() + budgetLinks();
+    if (!M()) return top + ym + (ym ? '' : needMonth()) + bestUseCard() + homeWhere() + homeHistory() + statementsCard() + budgetLinks();
     const sm = monthSummary(), L = sm.left;
     const steps = [
       [M().income.length > 0, 'add', 'income', 'income', 'Add income'],
@@ -5136,7 +5185,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <div class="row between small"><span>Spent ${money(lt.spent)}</span><span class="muted">of ${money(lt.planned)}</span></div>
         ${sm.income.planned > 0 ? `<div class="home-left small">After bills, mortgage, debts and savings your plan leaves <b class="${L.planned >= 0 ? 'good-t' : 'bad-t'}">${money(L.planned)}</b>.</div>` : ''}</div>`
       : `<div class="card hero leftover"><div class="label">Left over this month</div><div class="big num ${L.planned >= 0 ? 'good-t' : 'bad-t'}">${money(L.planned)}</div><div class="muted small">Add spending categories with a limit to see what's left to spend each day.</div></div>`;
-    return top + pastRecap + ym + welcome + hero + bestUseCard() + homeWhere() + worthKnowing(sm) + homeDue() + statementsCard() + budgetLinks() +
+    return top + pastRecap + ym + welcome + hero + bestUseCard() + homeWhere() + homeHistory() + worthKnowing(sm) + homeDue() + statementsCard() + budgetLinks() +
       `<button class="btn block ins-link" data-act="go" data-v="insights">${icon('insights')}<span>All insights: trends, debt-free date, savings</span><span aria-hidden="true">›</span></button>`;
   }
 
@@ -7284,6 +7333,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'entry-del': confirmBox('Delete entry?', 'Delete this entry? You can undo this right after.', 'Delete', () => entryDel(t.dataset.day, t.dataset.id)); break;
       case 'calmode': S.ui.calMode = t.dataset.m; save(); render(); break;
       case 'calday': S.ui.calDay = +t.dataset.d === S.ui.calDay ? null : +t.dataset.d; render(); break;
+      case 'ym-plan': { const n = planFromHistory(); S.ui.ymSeen = ((S.importLog || [])[0] || {}).id || null; ymForce = false; save(); render(); window.scrollTo(0, 0); toast(n ? `Budget set up: ${n} amount${n > 1 ? 's' : ''} from your statements` : 'Nothing to set up', { undo: !!n }); break; }
       case 'ym-ok': ymForce = false; S.ui.ymSeen = ((S.importLog || [])[0] || {}).id || null; save(); render(); break;
       case 'ym-show': ymForce = true; render(); window.scrollTo(0, 0); break;
       case 'home-by-hand': if (!M()) startMonth(S.current, latestBefore(S.current)); save(); render(); openItem('income'); break;
