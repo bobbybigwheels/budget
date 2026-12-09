@@ -947,6 +947,49 @@ body.fab-tucked .fab { transform: translateY(140%); opacity: 0; pointer-events: 
 .mtools summary .muted { font-weight: 400; }
 .sm-select { min-height: 44px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .9rem; }
 .slide-card .mdetails { margin-top: 10px; }
+/* 1.34.0 Start with your statements: dashboard Home */
+.home-top-btns { display: flex; gap: 8px; align-items: center; }
+.home-top-btns .btn.sm { min-height: 44px; border-radius: 999px; padding: 0 14px; }
+.home-empty { text-align: center; padding: 28px 20px; }
+.home-empty .he-ic { width: 68px; height: 68px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); display: inline-grid; place-items: center; }
+.home-empty .he-ic svg { width: 32px; height: 32px; }
+.home-empty h2 { margin: 12px 0 6px; font-size: 1.3rem; }
+.home-empty p.muted { margin: 0 0 16px; line-height: 1.45; }
+.home-empty svg { vertical-align: -3px; width: 16px; height: 16px; }
+.your-month h2 { font-size: 1.3rem; }
+.ym-row { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; padding: 11px 0; cursor: pointer; }
+.ym-row .grow { display: flex; flex-direction: column; }
+.ym-k { font-weight: 650; }
+.ym-row .go { color: var(--muted); font-weight: 700; }
+.ym-sign { width: 16px; flex: none; color: var(--muted); font-weight: 800; text-align: center; }
+.ym-total { display: flex; align-items: center; gap: 10px; padding: 12px 0 0; border-top: 2px solid var(--text); margin-top: -1px; font-size: 1.1rem; }
+.best-use { display: block; width: 100%; text-align: left; font: inherit; cursor: pointer; background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+.best-use .label { color: inherit; opacity: .85; }
+.best-use span { display: block; }
+.bu-title { font-size: 1.1rem; font-weight: 750; margin-top: 6px; }
+.bu-sub { margin-top: 4px; opacity: .95; }
+.bu-more { margin-top: 10px; font-weight: 700; }
+.where-goes { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.where-goes > span { display: flex; }
+.wg-rows { flex-direction: column; gap: 10px; margin-top: 12px; }
+.wg-row { display: grid !important; grid-template-columns: 96px 1fr auto; gap: 8px; align-items: center; font-size: .92rem; }
+.wg-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wg-track { height: 12px; display: block; }
+.wg-fill { display: block; height: 12px; border-radius: 4px; background: var(--primary); }
+.wg-fill.hot { background: var(--warn); }
+.worth .flags { margin: 10px 0 0; }
+.stmt-card .sc-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; flex: none; }
+.stmt-card .sc-ic svg { width: 22px; height: 22px; }
+.budget-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.budget-links .btn { padding: 0 6px; min-height: 46px; font-size: .92rem; }
+.back-link { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--primary); font: inherit; font-weight: 650; padding: 8px 0; min-height: 44px; cursor: pointer; }
+.back-link svg { width: 20px; height: 20px; }
+.seg.wrap { flex-wrap: wrap; }
+.lo-opt.best { border: 2px solid var(--primary); }
+.lo-res { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 10px 0 6px; padding: 10px 12px; border-radius: 12px; background: var(--good-soft); }
+.lo-res b { font-size: 1.25rem; color: var(--good); }
+.found-bill { background: var(--primary-soft); border-color: transparent; }
+.found-bill .label { color: var(--primary); }
 </style>
 </head>
 <body>
@@ -3001,13 +3044,19 @@ const Sync = (() => {
 if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
-const APP_VERSION = '1.33.0';
+const APP_VERSION = '1.34.0';
 const BUILD = 'b7'; // test-build stamp, shown in error details
 /* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
    the top of UPDATES for the new version (plain words, 2-4 items,
    no dates). The app shows the newest 5. Keep at most 10 entries;
    delete the oldest when adding past that. */
 const UPDATES = [
+  { v: '1.34.0', title: 'Start with your statements', items: [
+    'Home is your dashboard, with Upload and Settings at the top. With nothing in the app yet, it asks you to upload a statement (or set up by hand).',
+    'After an upload, Your month shows money in, minus bills, mortgage, debt payments and spending, equals left over. Tap a line to change it.',
+    'Best use of your left over compares paying down debt, extra on the mortgage, saving and investing. Where the money goes shows your top 5 categories.',
+    'Bills found in your statements can be added in one tap, and Home reminds you before a bill is due. Settings starts with Your budget.',
+  ] },
   { v: '1.33.0', title: 'Upload a statement', items: [
     'Upload a statement from your bank: PDF, Excel or CSV. No bank connection, nothing leaves your phone.',
     'Account and card numbers, names, addresses, phone numbers, cheque and payroll numbers are blacked out first, and a final check makes sure nothing private is left.',
@@ -3361,7 +3410,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
   const VIEWS = [
     ['overview', 'Home', 'home'], ['today', 'Daily log', 'today'], ['income', 'Income', 'income'], ['bills', 'Bills', 'bills'],
     ['spending', 'Spending', 'spending'], ['debts', 'Debts', 'debts'], ['mortgage', 'Mortgage', 'mortgage'], ['savings', 'Savings', 'savings'],
-    ['calendar', 'Bill calendar', 'calendar'], ['networth', 'Net worth', 'networth'], ['insights', 'Insights', 'insights'], ['glance', 'Left to spend', 'today'], ['search', 'Search', 'search'], ['settings', 'Settings', 'settings'],
+    ['calendar', 'Bill calendar', 'calendar'], ['networth', 'Net worth', 'networth'], ['insights', 'Insights', 'insights'], ['glance', 'Left to spend', 'today'], ['leftover', 'Left over ideas', 'insights'], ['search', 'Search', 'search'], ['settings', 'Settings', 'settings'],
   ];
   const bottomTabs = () => S.ui.navTabs;
   let view = (location.hash || '').slice(1);
@@ -3382,7 +3431,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     fabTuck(d > 0 && y > 40); fabY = y;
   }, { passive: true });
   function renderNav() {
-    const side = VIEWS.filter(([k]) => k !== 'glance').map(([k, l, i]) => `<button class="navbtn" data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></button>`).join('') + `<button type="button" class="version-tag" data-act="updates" aria-label="Latest updates, version ${APP_VERSION}">Version ${APP_VERSION}</button>`;
+    const side = VIEWS.filter(([k]) => k !== 'glance' && k !== 'leftover').map(([k, l, i]) => `<button class="navbtn" data-act="go" data-v="${k}" ${view === k ? 'aria-current="page"' : ''}>${icon(i)}<span>${l}</span></button>`).join('') + `<button type="button" class="version-tag" data-act="updates" aria-label="Latest updates, version ${APP_VERSION}">Version ${APP_VERSION}</button>`;
     document.getElementById('sidenav').innerHTML = side;
     const tabs = bottomTabs(), inMore = !tabs.includes(view), nav = document.getElementById('bottomnav');
     nav.style.gridTemplateColumns = `repeat(${tabs.length + 1}, minmax(0, 1fr))`;
@@ -4749,7 +4798,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     else if (hot.length) flag('warn', 'spending', `<b>${esc(hot[0].x.name)}</b> is at ${hot[0].c.pct}% with ${money(hot[0].c.left)} left.`, 'spending');
     if (S.current === t) {
       const day = new Date().getDate(), open = calItems().filter((x) => !x.paid && has(x.due));
-      const late = open.filter((x) => num(x.due) < day), soon = open.filter((x) => num(x.due) >= day && num(x.due) - day <= 3).sort((a, b) => a.due - b.due);
+      const late = open.filter((x) => num(x.due) < day), soon = open.filter((x) => num(x.due) >= day && num(x.due) - day <= (S.settings.remindDays || 0)).sort((a, b) => a.due - b.due);
       if (late.length) flag('bad', 'warn', `<b>${esc(late[0].name)}</b>${late.length > 1 ? ` and ${late.length - 1} more` : ''} ${late.length > 1 ? 'are' : 'is'} past due.`, 'calendar');
       else if (soon.length) flag('', 'bills', `<b>${esc(soon[0].name)}</b> (${money(soon[0].amount)}) is due ${num(soon[0].due) === day ? 'today' : num(soon[0].due) - day === 1 ? 'tomorrow' : `in ${num(soon[0].due) - day} days`}.`, 'calendar');
     }
@@ -4802,17 +4851,186 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     return `<div class="card"><div class="row between"><strong>Coming up</strong><span class="muted small">${paid} of ${all.length} paid</span></div>
       ${next.length ? `<div class="next-due">${next.map((x) => { const od = isOverdue(x.due, x.paid); return `<div class="item"><div class="dueday">${has(x.due) ? x.due : '–'}<small>day</small></div><div class="main"><div class="title">${esc(x.name)}${x.mort ? ' <span class="chip blue">Mortgage</span>' : ''}</div><div class="meta num">${money(x.amount)}</div></div>
         <button class="paid-toggle ${od ? 'overdue' : ''}" data-act="paid" data-k="${x.kind}" data-id="${esc(x.id)}" aria-pressed="false">${icon(od ? 'warn' : 'check')} ${od ? 'Overdue' : 'Mark paid'}</button></div>`; }).join('')}</div>` : '<p class="good-t small" style="margin:8px 0 0;font-weight:650">Everything is paid this month.</p>'}
-      <button class="btn block sm" data-act="go" data-v="calendar" style="margin-top:10px">${icon('calendar')} Bill calendar</button></div>`;
+      <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm grow" data-act="go" data-v="calendar">${icon('calendar')} Bill calendar</button><button class="btn sm grow" data-act="ics">${icon('calplus')} Reminders</button></div>
+      <div class="muted small" style="margin-top:6px">Home reminds you ${S.settings.remindDays || 0 ? `${S.settings.remindDays} day${S.settings.remindDays > 1 ? 's' : ''}` : 'on the day'} before a bill is due. Reminders adds them to your phone's calendar too.</div></div>`;
   }
+  const moneyW = (x) => money(Math.round(num(x))).replace(/\.00$/, '');
+  /* ---------- 1.34.0 "Start with your statements": Home is the dashboard ---------- */
+  // Anything to show? (a month with something in it, a mortgage, a debt, or an upload)
+  const hasAnyData = () => (S.importLog || []).length > 0 || S.mortgages.length > 0 || S.debts.length > 0 ||
+    Object.values(S.months || {}).some((m) => (m.income || []).length || (m.bills || []).length || (m.spending || []).length);
+  const homeTopBtns = () => `<div class="home-top-btns"><button class="btn primary sm" data-act="import-stmt">${icon('upload')} Upload</button><button class="top-icon" data-act="go" data-v="settings" aria-label="Settings" title="Settings">${icon('settings')}</button></div>`;
+  function homeEmpty() {
+    return `<div class="card home-empty"><span class="he-ic" aria-hidden="true">${icon('upload')}</span>
+      <h2>Your dashboard shows up here</h2>
+      <p class="muted">Upload a statement or two from your bank: chequing, credit card or a loan. The app reads what came in and what went out, and you label anything it isn't sure about.</p>
+      <button class="btn primary big block" data-act="import-stmt">${icon('upload')} Upload a statement</button>
+      <button class="btn block" data-act="home-by-hand" style="margin-top:8px">Or set up by hand</button>
+      <p class="good-t small" style="margin:12px 0 0;font-weight:650">${icon('lock')} Read on your phone only. Names and account numbers are removed first.</p></div>`;
+  }
+  // Months an upload covered (newest import first), finished months preferred, at most the last 3.
+  function ymMonths() {
+    const all = new Set(); for (const l of S.importLog || []) for (const ym of l.months || []) if (S.months[ym]) all.add(ym);
+    let list = [...all].sort(); const done = list.filter((ym) => ym < todayYm());
+    if (done.length) list = done;
+    return list.slice(-3);
+  }
+  // Average of what actually came in and went out over those months.
+  function ymData(yms) {
+    const n = yms.length || 1, t = { income: 0, bills: 0, mort: 0, debt: 0, spending: 0, savings: 0 };
+    for (const ym of yms) {
+      const sm = monthSummary(ym), a = (p) => num((sm[p] || {}).actual);
+      t.income += a('income'); t.bills += a('bills'); t.mort += a('mort'); t.debt += a('debt'); t.spending += a('spending'); t.savings += a('savings');
+    }
+    for (const k in t) t[k] = r2(t[k] / n);
+    t.left = r2(t.income - t.bills - t.mort - t.debt - t.spending - t.savings);
+    return t;
+  }
+  const ymRange = (yms) => (yms.length > 1 ? `average of ${ymLabel(yms[0], true)} to ${ymLabel(yms[yms.length - 1], true)}` : ymLabel(yms[0]));
+  // "Your month": shown on Home right after an upload, until "Looks right".
+  function yourMonthCard(forced) {
+    const last = (S.importLog || [])[0];
+    if (!last || (!forced && S.ui.ymSeen === last.id)) return '';
+    const yms = ymMonths(); if (!yms.length) return '';
+    const d = ymData(yms), n = new Set((S.importLog || []).map((l) => l.label)).size;
+    const row = (sign, label, sub, v, page, cls = '') => `<button class="ym-row" data-act="go" data-v="${page}"><span class="ym-sign" aria-hidden="true">${sign}</span><span class="grow"><span class="ym-k">${label}</span>${sub ? `<span class="muted small">${sub}</span>` : ''}</span><span class="num ${cls}">${money(v)}</span><span class="go" aria-hidden="true">›</span></button>`;
+    const names = (coll) => { const s = new Set(); for (const ym of yms) for (const x of (S.months[ym][coll] || [])) if (num(x.actual) > 0 && !x.off) s.add(x.name); const a = [...s]; return a.length ? `${a.slice(0, 3).join(', ')}${a.length > 3 ? '…' : ''}` : ''; };
+    return `<div class="card your-month"><div class="label">From your statement${n > 1 ? 's' : ''} · ${ymRange(yms)}</div>
+      <div class="row between" style="align-items:baseline"><h2 style="margin:4px 0 6px">Your month</h2><span class="muted small">Tap a line to change it</span></div>
+      ${row('', 'Money in', names('income'), d.income, 'income', 'good-t')}
+      ${row('−', 'Bills', names('bills'), d.bills, 'bills')}
+      ${d.mort ? row('−', 'Mortgage', '', d.mort, 'mortgage') : ''}
+      ${d.debt ? row('−', 'Debt payments', '', d.debt, 'debts') : ''}
+      ${row('−', 'Spending', names('spending'), d.spending, 'spending')}
+      ${d.savings ? row('−', 'Savings', '', d.savings, 'savings') : ''}
+      <div class="ym-total"><span class="ym-sign" aria-hidden="true">=</span><b class="grow">Left over</b><b class="num ${d.left >= 0 ? 'good-t' : 'bad-t'}">${d.left >= 0 ? money(d.left) : `${money(-d.left)} short`}</b></div>
+      <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary grow" data-act="ym-ok">Looks right</button><button class="btn grow" data-act="imp-settings">Something's off</button></div></div>`;
+  }
+  // Monthly left over used for ideas: the plan for this month, or what the statements showed.
+  function leftoverBase() {
+    if (M()) { const sm = monthSummary(); if (sm.income.planned > 0) return { amt: r2(sm.left.planned), from: 'your plan for this month' }; }
+    const yms = ymMonths(); if (yms.length) { const d = ymData(yms); return { amt: d.left, from: `your statements (${ymRange(yms)})` }; }
+    return { amt: 0, from: '' };
+  }
+  // What a monthly amount does in each place. Every option is worked out with the app's own debt and mortgage maths.
+  function leftoverOptions(amt) {
+    const out = [];
+    const ds = budgetDebts().filter((d) => num(d.balance) > 0);
+    if (ds.length && amt > 0) {
+      const top = [...ds].sort((a, b) => num(b.apr) - num(a.apr))[0];
+      const m = S.settings.method || 'avalanche';
+      const a = Calc.simulate(budgetDebts(), S.settings.extraDebt, m, S.current, 600), b = Calc.simulate(budgetDebts(), num(S.settings.extraDebt) + amt, m, S.current, 600);
+      const sooner = typeof a.months === 'number' && typeof b.months === 'number' ? a.months - b.months : null;
+      out.push({ k: 'debt', rate: num(top.apr) * 100, title: ds.length > 1 ? 'Pay down your debts' : `Pay off ${esc(top.name)}`, sub: `${num(top.apr) ? `${pct(top.apr)} interest` : 'No rate entered'} · ${money(r2(ds.reduce((s, d) => s + num(d.balance), 0)))} owing`,
+        big: sooner ? `${durLabel(sooner)} sooner` : 'Sooner', big2: `${money(Math.max(0, r2(a.totalInterest - b.totalInterest)))} less interest`, note: b.date ? `Debt-free by ${/^\d{4}-\d{2}$/.test(b.date) ? ymLabel(b.date) : b.date}.` : '', act: 'lo-debt' });
+    }
+    const mo = S.mortgages.find((x) => num(x.balance) > 0);
+    if (mo && amt > 0) {
+      try {
+        const per = r2((amt * 12) / Mortgage.perYear(mo.frequency)), c = Mortgage.compare(mo, { extraPerPayment: per, oneTime: null, yearly: null });
+        if (!c.error) out.push({ k: 'mort', rate: num(mo.rate) * 100, title: 'Extra on the mortgage', sub: `${pct(mo.rate)} · ${money(mo.balance)} left`, big: c.timeSaved ? `${durLabel(c.timeSaved)} sooner` : 'Sooner', big2: `${money(c.interestSaved)} less interest`, note: 'Over the whole mortgage. Check your yearly prepayment limit.', act: 'lo-mort' });
+      } catch (e) {}
+    }
+    const fv = (rate, months) => { let v = 0; for (let i = 0; i < months; i++) v = v * (1 + rate / 12) + amt; return r2(v); };
+    if (amt > 0) {
+      out.push({ k: 'save', rate: 3, title: 'Save it', sub: 'In a savings account at about 3%', big: `${money(fv(0.03, 12))}`, big2: 'in a year', note: 'Best first if you have less than a month of bills put aside.', act: 'lo-save' });
+      out.push({ k: 'inv', rate: 6, title: 'Invest it', sub: 'If it grows about 6% a year', big: `${money(fv(0.06, 120))}`, big2: `in 10 years (from ${money(amt * 120)})`, note: 'Not guaranteed. It can go down too.', act: '' });
+    }
+    // Best first: a safety net if there isn't one, then the debt that costs the most, then mortgage vs investing.
+    const ef = S.goals.find((g) => /emergenc|safety|rainy/i.test(g.name || ''));
+    const sm = M() ? monthSummary() : null, monthBills = sm ? sm.bills.planned + num((sm.mort || {}).planned) : 0;
+    let best;
+    if (ef && monthBills > 0 && num(ef.saved) < monthBills) best = 'save';
+    else { const debt = out.find((o) => o.k === 'debt' && o.rate >= 6); best = debt ? 'debt' : (out.find((o) => o.k === 'debt') || out.find((o) => o.k === 'mort') || out.find((o) => o.k === 'save') || {}).k; }
+    for (const o of out) o.best = o.k === best;
+    return out.sort((a, b) => b.best - a.best);
+  }
+  function bestUseCard() {
+    const base = leftoverBase(); if (!(base.amt > 0)) return '';
+    const amt = r2(Math.max(50, Math.round((base.amt * 0.5) / 50) * 50)), o = leftoverOptions(Math.min(amt, base.amt)).find((x) => x.best); if (!o) return '';
+    return `<button class="card best-use" data-act="go" data-v="leftover"><span class="label">Best use of your ${money(base.amt)} left over</span>
+      <span class="bu-title">${o.k === 'debt' ? `Put ${money(Math.min(amt, base.amt))} a month toward debt` : o.k === 'mort' ? `Put ${money(Math.min(amt, base.amt))} a month on the mortgage` : `Save ${money(Math.min(amt, base.amt))} a month`}</span>
+      <span class="bu-sub">${o.big}${o.k === 'save' || o.k === 'inv' ? ` ${o.big2}` : `, ${o.big2}`}.</span>
+      <span class="bu-more">Compare paying debt, mortgage, saving and investing ›</span></button>`;
+  }
+  // Where the money goes: spending per category, averaged over the last 3 months that have any.
+  function homeWhere() {
+    const yms = Object.keys(S.months).filter((ym) => ym <= todayYm()).sort().filter((ym) => (S.months[ym].spending || []).some((x) => spentOf(x, ym) > 0)).slice(-3);
+    if (!yms.length) return '';
+    const by = {};
+    for (const ym of yms) for (const x of S.months[ym].spending || []) { if (x.off) continue; const k = String(x.name).trim().toLowerCase(); (by[k] = by[k] || { name: x.name, t: 0 }).t += spentOf(x, ym); }
+    const rows = Object.values(by).map((o) => ({ name: o.name, v: r2(o.t / yms.length) })).filter((o) => o.v > 0).sort((a, b) => b.v - a.v).slice(0, 5);
+    if (!rows.length) return '';
+    let hot = null; try { const tr = Insights.trends(doneHist(insHist(120))).filter((x) => x.change > 0.15 && x.kind === 'Spending')[0]; if (tr) hot = String(tr.name).trim().toLowerCase(); } catch (e) {}
+    const big = rows[0].v;
+    return `<button class="card where-goes" data-act="go" data-v="spending"><span class="row between"><strong>Where the money goes</strong><span class="muted small">${yms.length > 1 ? `a month, last ${yms.length}` : ymLabel(yms[0], true)}</span></span>
+      <span class="wg-rows">${rows.map((o) => `<span class="wg-row"><span class="wg-n">${esc(o.name)}</span><span class="wg-track"><span class="wg-fill${String(o.name).trim().toLowerCase() === hot ? ' hot' : ''}" style="width:${Math.max(3, (o.v / big) * 100)}%"></span></span><span class="num">${moneyW(o.v)}</span></span>`).join('')}</span></button>`;
+  }
+  // Worth knowing: at most 2 things, the ones that need you first.
+  function worthKnowing(sm) {
+    const flags = sm ? homeFlags(sm) : [];
+    try {
+      if (typeof Stmt.recurring === 'function' && S.importLog && S.importLog.length) {
+        const up = Stmt.recurring(S.importLog.flatMap((l) => l.seen || [])).filter((r) => r.change >= 0.05).sort((a, b) => b.change - a.change)[0];
+        if (up) flags.push(`<button class="flag warn" data-act="go" data-v="bills">${icon('bills')}<span><b>${esc(up.key)}</b> went up ${Math.round(up.change * 100)}% (now ${money(up.amount)}).</span><span class="go" aria-hidden="true">›</span></button>`);
+      }
+    } catch (e) {}
+    if (!flags.length) return sm && sm.income.planned > 0 ? `<div class="flags"><div class="flag good">${icon('check')}<span>All on track. Nothing needs you right now.</span></div></div>` : '';
+    return `<div class="card worth"><strong>Worth knowing</strong><div class="flags">${flags.slice(0, 2).join('')}</div></div>`;
+  }
+  function statementsCard() {
+    const last = (S.importLog || [])[0];
+    return `<div class="card stmt-card"><div class="row" style="gap:10px;align-items:center"><span class="sc-ic" aria-hidden="true">${icon('upload')}</span><div class="grow"><strong>Statements</strong><div class="muted small">${last ? `Last: ${esc(last.label)} · ${dateLabel(new Date(last.at).toISOString().slice(0, 10))}` : 'Fill in a whole month at once from your bank statement'}</div></div></div>
+      <button class="btn primary block" data-act="import-stmt" style="margin-top:10px">${icon('upload')} Upload a statement</button>
+      ${last ? `<div class="row between small" style="margin-top:8px"><button class="linkish" data-act="ym-show">See your month</button><button class="linkish" data-act="imp-settings">Past uploads and Undo</button></div>` : ''}</div>`;
+  }
+  function budgetLinks() {
+    const L = [['income', 'Income'], ['bills', 'Bills'], ['mortgage', 'Mortgage'], ['debts', 'Debts'], ['savings', 'Savings'], ['spending', 'Spending']];
+    return `<div class="card"><strong>Your budget</strong><div class="muted small">Tap to add or change anything</div><div class="budget-links">${L.map(([v, l]) => `<button class="btn" data-act="go" data-v="${v}">${l}</button>`).join('')}</div></div>`;
+  }
+  // Best use of your leftover (1.34.0): the same monthly amount, four places it could go.
+  let loAmt = null;
+  function vLeftover() {
+    const base = leftoverBase();
+    const back = `<button class="back-link" data-act="go" data-v="overview">${icon('left')} Home</button>`;
+    if (!(base.amt > 0)) return back + head('Your left over') + `<div class="card"><p style="margin:0">${base.from ? `Nothing is left over in ${base.from}, so there's nothing to place yet.` : 'Upload a statement or set up your income, bills and spending first.'}</p></div>`;
+    const choices = [...new Set([100, 200, 400].filter((x) => x < base.amt).concat([r2(base.amt)]))];
+    const amt = loAmt && loAmt > 0 ? loAmt : choices.includes(400) ? 400 : choices[Math.min(1, choices.length - 1)];
+    const opts = leftoverOptions(amt);
+    return back + head(`Your ${money(base.amt)} left over`, `A month, from ${base.from}`) + `
+      <div class="field"><label>If I put this much a month</label><div class="seg wrap" role="group" aria-label="Amount a month">${choices.map((c) => `<button data-act="lo-amt" data-v="${c}" aria-pressed="${c === amt}">${c === r2(base.amt) ? `All ${moneyW(c)}` : moneyW(c)}</button>`).join('')}<button data-act="lo-other" aria-pressed="${!choices.includes(amt)}">${choices.includes(amt) ? 'Other' : moneyW(amt)}</button></div></div>
+      ${opts.map((o) => `<div class="card lo-opt${o.best ? ' best' : ''}"><div class="row between"><strong>${o.title}</strong>${o.best ? '<span class="chip blue">BEST FIRST</span>' : ''}</div><div class="muted small">${o.sub}</div>
+        <div class="lo-res"><div><b class="num">${o.big}</b></div><div class="small">${o.big2}</div></div>${o.note ? `<div class="muted small">${o.note}</div>` : ''}
+        ${o.act ? `<button class="btn ${o.best ? 'primary' : ''} block sm" data-act="${o.act}" data-v="${amt}" style="margin-top:10px">${o.k === 'debt' ? `Make ${moneyW(amt)} extra to debt my plan` : o.k === 'mort' ? 'Try it on the Mortgage page' : 'Go to Savings'}</button>` : ''}</div>`).join('')}
+      <p class="muted small">Estimates from your own numbers, with the app's debt and mortgage maths. Ideas, not financial advice.</p>`;
+  }
+  // Bills found in your statements (Stmt.recurring, from the statement thread) that aren't bills yet.
+  function billsFoundCard() {
+    if (typeof Stmt.recurring !== 'function' || !M() || !(S.importLog || []).length) return '';
+    let list = []; try { list = Stmt.recurring(S.importLog.flatMap((l) => l.seen || [])) || []; } catch (e) { return ''; }
+    const have = new Set([...M().bills, ...M().spending, ...M().income].map((b) => Stmt.norm(b.name))), skip = new Set(S.ui.recSkip || []);
+    const nu = list.filter((r) => r.count >= 2 && !skip.has(r.key) && ![...have].some((h) => h && (h.includes(Stmt.norm(r.key)) || Stmt.norm(r.key).includes(h))));
+    if (!nu.length) return '';
+    const r = nu[0];
+    return `<div class="card found-bill"><div class="label">New from your statements</div>
+      <p style="margin:6px 0 10px"><b>${esc(r.key)} ${money(r.amount)}</b> came out ${has(r.day) ? `around the ${ordinal(r.day)} ` : ''}${r.count} months in a row. Add it as a bill?</p>
+      <div class="row" style="gap:8px"><button class="btn primary grow" data-act="rec-add" data-k="${esc(r.key)}" data-a="${r.amount}" data-d="${has(r.day) ? r.day : ''}">Add bill</button><button class="btn grow" data-act="rec-skip" data-k="${esc(r.key)}">Not a bill</button></div>
+      ${nu.length > 1 ? `<div class="muted small" style="margin-top:8px">${nu.length - 1} more to check after this one.</div>` : ''}</div>`;
+  }
+
+  let ymForce = false;
   function vOverview() {
-    if (!M()) return head('Home', ymLabel(S.current)) + needMonth();
+    const top = head('Home', ymLabel(S.current), homeTopBtns());
+    if (!hasAnyData()) return top + homeEmpty();
+    const ym = yourMonthCard(ymForce);
+    if (!M()) return top + ym + needMonth() + bestUseCard() + homeWhere() + statementsCard() + budgetLinks();
     const sm = monthSummary(), L = sm.left;
     const steps = [
       [M().income.length > 0, 'add', 'income', 'income', 'Add income'],
       [M().bills.length > 0 || S.mortgages.length > 0, 'add', 'bills', 'bills', 'Add bills'],
       [M().spending.length > 0, 'add', 'spending', 'spending', 'Add spending categories'],
     ];
-    const setupDone = steps.every((x) => x[0]) || S.ui.hideWelcome;
+    const setupDone = steps.every((x) => x[0]) || S.ui.hideWelcome || (S.importLog || []).length > 0;
     const welcome = setupDone ? '' : `<div class="card hero"><div class="label">Welcome</div><h2 style="margin:6px 0 4px;font-size:1.3rem">Let's set up your budget</h2>
       <p class="muted" style="margin-top:0">Three steps, about 10 minutes.</p>
       <div class="quick" style="margin-bottom:0">${steps.map(([done, act, c, ic, label], i) => `<button class="btn" data-act="${act}" ${c ? `data-c="${c}"` : ''}>${icon(done ? 'check' : ic)}<span class="${done ? 'good-t' : ''}">${i + 1}. ${label}${done ? ' ✓' : ''}</span></button>`).join('')}</div>
@@ -4827,11 +5045,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <div class="row between small"><span>Spent ${money(lt.spent)}</span><span class="muted">of ${money(lt.planned)}</span></div>
         ${sm.income.planned > 0 ? `<div class="home-left small">After bills, mortgage, debts and savings your plan leaves <b class="${L.planned >= 0 ? 'good-t' : 'bad-t'}">${money(L.planned)}</b>.</div>` : ''}</div>`
       : `<div class="card hero leftover"><div class="label">Left over this month</div><div class="big num ${L.planned >= 0 ? 'good-t' : 'bad-t'}">${money(L.planned)}</div><div class="muted small">Add spending categories with a limit to see what's left to spend each day.</div></div>`;
-    const flags = homeFlags(sm);
-    return head('Home', ymLabel(S.current), `<button class="top-icon theme-btn" data-act="theme-pick" aria-label="Change theme" title="Theme">${icon('palette')}</button>`) + pastRecap + welcome + hero +
-      homeMoneyGoes(sm) + (flags.length ? `<div class="flags">${flags.join('')}</div>` : (sm.income.planned > 0 ? `<div class="flags"><div class="flag good">${icon('check')}<span>All on track. Nothing needs you right now.</span></div></div>` : '')) +
-      `<div class="grid-2"><div>${homeChart()}${homeRecent()}</div><div>${homeDue()}${upcomingCard()}</div></div>
-      <button class="btn block ins-link" data-act="go" data-v="insights">${icon('insights')}<span>All insights: trends, debt-free date, savings</span><span aria-hidden="true">›</span></button>`;
+    return top + pastRecap + ym + welcome + hero + bestUseCard() + homeWhere() + worthKnowing(sm) + homeDue() + statementsCard() + budgetLinks() +
+      `<button class="btn block ins-link" data-act="go" data-v="insights">${icon('insights')}<span>All insights: trends, debt-free date, savings</span><span aria-hidden="true">›</span></button>`;
   }
 
   function moneyListView(coll, title, sub, nameLabel, addLabel, emptyText, isIncome) {
@@ -5005,7 +5220,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         <button class="paid-toggle ${b.paid ? 'on' : od ? 'overdue' : ''}" data-act="paid" data-k="bill" data-id="${b.id}" aria-pressed="${!!b.paid}">${icon(b.paid ? 'check' : od ? 'warn' : 'check')} ${b.paid ? 'Paid' : od ? 'Overdue' : 'Mark paid'}</button></div>${adjSlider('bills', b)}${reorderOn === 'bills' ? acts : dupB}</div>`;
     });
     const sortSeg = list.length > 1 ? `<div class="seg" role="group" aria-label="Sort bills"><button data-act="billsort" data-m="due" aria-pressed="${!mine}">By due date</button><button data-act="billsort" data-m="mine" aria-pressed="${mine}">My order</button></div>` : '';
-    return head('Bills', 'Fixed bills that are about the same every month', `<div class="reorder-tools">${sortSeg}${adjBtn('bills', list.length)}${reorderBtn('bills', list.length)}</div>`) + reorderNote('bills', ' Bills now show in <b>My order</b>.') + adjBar('bills') + (adjOn === 'bills' ? '' : addBtn('bills', 'Add a bill')) +
+    return head('Bills', 'Fixed bills that are about the same every month', `<div class="reorder-tools">${sortSeg}${adjBtn('bills', list.length)}${reorderBtn('bills', list.length)}</div>`) + (adjOn || reorderOn ? '' : billsFoundCard()) + reorderNote('bills', ' Bills now show in <b>My order</b>.') + adjBar('bills') + (adjOn === 'bills' ? '' : addBtn('bills', 'Add a bill')) +
       (list.length && !adjOn ? `<button class="btn block" data-act="ics" style="margin-bottom:12px">${icon('calplus')} Add all bills to my calendar</button>` : '') +
       (list.length && !adjOn ? `<div class="totals"><div class="row between"><span class="label">Total planned</span><strong class="num">${money(tp)}</strong></div><div class="row between"><span class="label">Total actual</span><strong class="num ${ta ? varianceClass(tp, ta) : 'gray-t'}">${ta ? money(ta) : '—'}</strong></div>${paySplit(list)}</div>` + cards : list.length ? cards : empty('bills', 'No bills yet. Tap <b>+ Add a bill</b> to start.')) +
       (adjOn ? '' : mortPointer() + `<p class="muted small">Debt minimum payments are listed on the Debts tab and appear on the Bill calendar automatically.</p>` + sectionInsights('bills') + irregSection());
@@ -5876,6 +6091,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     return head('Settings') + `
       ${window.MP_PREVIEW ? `<div class="notice info">${icon('info')}<div>This is a preview. Install the app from the zip file to save backups and export to Excel.</div></div>` : ''}
       ${!storageOK ? `<div class="notice warn">${icon('warn')}<div>This browser isn't letting the app save. Your changes will be lost when you close it, so use <b>Save a backup file</b> below.</div></div>` : ''}
+      ${budgetLinks()}
       ${group('budget', 'Budget', 'income', `
         ${set('Currency', cur, 'edit-currency')}
         ${set('Paydays', `${has(S.settings.payday1) ? ordinal(S.settings.payday1) : 'not set'}${has(S.settings.payday2) ? ` and ${ordinal(S.settings.payday2)}` : ''} of the month`, 'edit-paydays')}
@@ -6107,7 +6323,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       income: () => moneyListView('income', 'Income', 'Money coming in this month', 'Income source', 'Add income', 'No income yet. Tap <b>+ Add income</b> to start.', true),
       bills: vBills,
       spending: () => moneyListView('spending', 'Spending', 'Everyday spending that changes month to month', 'Category', 'Add a spending category', 'No spending categories yet. Tap <b>+ Add a spending category</b>, for example Groceries or Eating out.'),
-      today: vToday, networth: vNetWorth, insights: vInsights, glance: vGlance, debts: vDebts, mortgage: vMortgage, savings: vSavings, calendar: vCalendar, search: vSearch, settings: vSettings,
+      today: vToday, leftover: vLeftover, networth: vNetWorth, insights: vInsights, glance: vGlance, debts: vDebts, mortgage: vMortgage, savings: vSavings, calendar: vCalendar, search: vSearch, settings: vSettings,
     }[view];
     applyTheme();
     document.body.classList.toggle('glance-mode', view === 'glance');
@@ -6972,6 +7188,16 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       case 'entry-del': confirmBox('Delete entry?', 'Delete this entry? You can undo this right after.', 'Delete', () => entryDel(t.dataset.day, t.dataset.id)); break;
       case 'calmode': S.ui.calMode = t.dataset.m; save(); render(); break;
       case 'calday': S.ui.calDay = +t.dataset.d === S.ui.calDay ? null : +t.dataset.d; render(); break;
+      case 'ym-ok': ymForce = false; S.ui.ymSeen = ((S.importLog || [])[0] || {}).id || null; save(); render(); break;
+      case 'ym-show': ymForce = true; render(); window.scrollTo(0, 0); break;
+      case 'home-by-hand': if (!M()) startMonth(S.current, latestBefore(S.current)); save(); render(); openItem('income'); break;
+      case 'lo-amt': loAmt = +t.dataset.v; render(); break;
+      case 'lo-other': openForm({ title: 'Amount a month', fields: [{ k: 'amt', label: 'Amount a month', type: 'money', req: true }], values: { amt: loAmt }, saveLabel: 'Show me', onSave: (o) => { if (!(num(o.amt) > 0)) return 'Enter an amount above $0.'; loAmt = r2(num(o.amt)); closeSheet(); render(); return false; } }); break;
+      case 'lo-debt': { const a = +t.dataset.v; withUndo('Extra to debt', () => { S.settings.extraDebt = r2(num(S.settings.extraDebt) + a); }); save(); toast(`${moneyW(a)} a month added to your extra debt payment`, { undo: true }); go('debts'); break; }
+      case 'lo-mort': go('mortgage'); break;
+      case 'lo-save': go('savings'); break;
+      case 'rec-add': { const k = t.dataset.k, a = r2(num(t.dataset.a)), d = t.dataset.d ? +t.dataset.d : null; withUndo('Add bill', () => { M().bills.push({ id: uid('b'), name: k, planned: a, actual: null, due: d, paid: false }); }); save(); render(); toast(`${k} added as a bill`, { undo: true }); break; }
+      case 'rec-skip': S.ui.recSkip = [...(S.ui.recSkip || []), t.dataset.k].slice(-200); save(); render(); break;
       case 'hide-welcome': S.ui.hideWelcome = true; save(); render(); break;
       case 'theme': S.ui.theme = t.dataset.t; save(); render(); break;
       case 'warnat': { const w = +t.dataset.w; if ([0.7, 0.8, 0.9].includes(w)) { S.settings.warnAt = w; save(); render(); } break; }

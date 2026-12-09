@@ -1,0 +1,39 @@
+MONEY PLANNER 1.34.0 - WHAT'S NEW ("Start with your statements")
+TEST BUILD - not live until D approves. Built on 1.33.0 b7 (statement upload).
+
+HOME IS YOUR DASHBOARD
+- Upload and Settings buttons at the top of Home.
+- Nothing in the app yet: Home says "Your dashboard shows up here" with
+  Upload a statement, or Or set up by hand.
+- Order: Left to spend, Best use of your left over, Where the money goes
+  (top 5 categories, a month, last 3 months), Worth knowing (the 1 or 2
+  things that need you), Coming up (with Reminders), Statements, Your
+  budget (Income, Bills, Mortgage, Debts, Savings, Spending).
+
+YOUR MONTH (right after an upload)
+- Money in - bills - mortgage - debt payments - spending (- savings) =
+  left over, from the months your statements cover (finished months, the
+  last 3, averaged). Tap any line to open and change it. Looks right
+  hides it; Statements > See your month brings it back.
+
+BEST USE OF YOUR LEFT OVER
+- Pick an amount a month. Compares paying down debt (how much sooner,
+  interest saved), extra on the mortgage, saving (1 year at about 3%)
+  and investing (10 years at about 6%, not guaranteed). One is marked
+  Best first: a safety net if your emergency fund is under a month of
+  bills, then the dearest debt. "Make it my plan" adds it to your extra
+  debt payment (Undo works).
+
+BILLS AND REMINDERS
+- Bills found in your statements (paid 2+ months in a row) can be added
+  in one tap, or dismissed. Needs the statement thread's monthly-bill
+  finder, coming in the next build.
+- Home flags a bill as soon as it's within your reminder days (Settings
+  > Reminders, default 3). Reminders on Home adds bills to your phone's
+  calendar with alerts.
+
+SETTINGS
+- Starts with Your budget: one tap to income, bills, mortgage, debts,
+  savings or spending.
+
+THEMES: no change (Standard, Professional, Marathon, Cat).
