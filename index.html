@@ -2107,6 +2107,19 @@ const Pdf = (() => {
     if (sub === 'Type0') {
       const df = get(doc, (get(doc, f.DescendantFonts) || [])[0]) || {};
       if (typeof df.DW === 'number') F.dw = df.DW;
+      // No ToUnicode map: read the embedded TrueType font's own character table (glyph -> letter).
+      if (!F.map) {
+        try {
+          const fd = get(doc, df.FontDescriptor) || {}, ff = fd.FontFile2 && fd.FontFile2.ref !== undefined ? doc.objs[fd.FontFile2.ref] : null;
+          if (ff) {
+            const rev = ttfReverse(await stream(doc, ff));
+            let c2g = null; const cg = df.CIDToGIDMap && df.CIDToGIDMap.ref !== undefined ? doc.objs[df.CIDToGIDMap.ref] : null;
+            if (cg) { const b = await stream(doc, cg); c2g = (cid) => (b[cid * 2] << 8) | b[cid * 2 + 1]; }
+            F.map = new Proxy({}, { get: (t, cid) => rev[c2g ? c2g(+cid) : +cid] });
+            F.viaFont = true;
+          }
+        } catch (e) {}
+      }
       const W = get(doc, df.W) || [];
       for (let i = 0; i < W.length;) {
         const a = get(doc, W[i]), b = get(doc, W[i + 1]);
@@ -2120,7 +2133,36 @@ const Pdf = (() => {
       if (Array.isArray(diff)) { F.diff = {}; let c = 0; for (const d of diff) { const x = get(doc, d); if (typeof x === 'number') c = x; else if (x && x.name) F.diff[c++] = x.name; } }
     }
     if (key !== null) cache[key] = F;
+    doc.diag.fonts.add(`${sub || '?'}${F.viaFont ? '+ttf' : F.map ? '+map' : ''}`);
     return F;
+  }
+  // TrueType 'cmap' table -> { glyphId: character }, so fonts without a ToUnicode map can still be read.
+  function ttfReverse(b) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), rev = {};
+    const n = dv.getUint16(4); let cmapOff = -1;
+    for (let i = 0; i < n; i++) { const r = 12 + i * 16; if (String.fromCharCode(b[r], b[r + 1], b[r + 2], b[r + 3]) === 'cmap') cmapOff = dv.getUint32(r + 8); }
+    if (cmapOff < 0) return rev;
+    const subs = dv.getUint16(cmapOff + 2), list = [];
+    for (let i = 0; i < subs; i++) { const r = cmapOff + 4 + i * 8; list.push({ pid: dv.getUint16(r), eid: dv.getUint16(r + 2), off: cmapOff + dv.getUint32(r + 4) }); }
+    list.sort((x, y) => (y.pid === 3) - (x.pid === 3) || (y.eid === 10) - (x.eid === 10));
+    for (const t of list) {
+      const fmt = dv.getUint16(t.off), sym = t.pid === 3 && t.eid === 0;
+      const put = (cp, g) => { if (g && rev[g] === undefined) rev[g] = String.fromCodePoint(sym && cp >= 0xf000 ? cp - 0xf000 : cp); };
+      if (fmt === 4) {
+        const seg = dv.getUint16(t.off + 6) / 2, ends = t.off + 14, starts = ends + seg * 2 + 2, deltas = starts + seg * 2, ranges = deltas + seg * 2;
+        for (let i = 0; i < seg; i++) {
+          const e = dv.getUint16(ends + i * 2), st = dv.getUint16(starts + i * 2), d = dv.getInt16(deltas + i * 2), ro = dv.getUint16(ranges + i * 2);
+          for (let c = st; c <= e && c !== 0xffff; c++) {
+            let g; if (!ro) g = (c + d) & 0xffff; else { const at = ranges + i * 2 + ro + (c - st) * 2; g = at + 1 < b.length ? dv.getUint16(at) : 0; if (g) g = (g + d) & 0xffff; }
+            put(c, g);
+          }
+        }
+      } else if (fmt === 12) {
+        const groups = dv.getUint32(t.off + 12);
+        for (let i = 0; i < groups; i++) { const r = t.off + 16 + i * 12, a = dv.getUint32(r), e = dv.getUint32(r + 4), g0 = dv.getUint32(r + 8); for (let c = a; c <= e && c - a < 65536; c++) put(c, g0 + c - a); }
+      } else if (fmt === 0) { for (let c = 0; c < 256; c++) put(c, b[t.off + 6 + c]); }
+    }
+    return rev;
   }
   const GLYPH = { space: ' ', hyphen: '-', period: '.', comma: ',', dollar: '$', slash: '/', colon: ':', parenleft: '(', parenright: ')', ampersand: '&', quoteright: '’', quotesingle: "'", numbersign: '#', asterisk: '*', at: '@', percent: '%', plus: '+', minus: '-', endash: '–', emdash: '—', zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', eacute: 'é', egrave: 'è', agrave: 'à', ccedilla: 'ç', Eacute: 'É' };
   function decodeStr(F, str) {
@@ -2140,7 +2182,7 @@ const Pdf = (() => {
       if (!F) return;
       const m = mul([fs * th, 0, 0, fs, 0, rise], mul(tm, gs.ctm)); const size = Math.hypot(m[2], m[3]) || fs;
       let txt = '', adv = 0;
-      for (const [code, ch] of decodeStr(F, str)) { const w = (F.widths[code] ?? F.dw) / 1000; txt += ch; const a = (w * fs + tc + (!F.two && code === 32 ? tw : 0)) * th; adv += a; tm = mul([1, 0, 0, 1, a, 0], tm); }
+      for (const [code, ch] of decodeStr(F, str)) { const w = (F.widths[code] ?? F.dw) / 1000; txt += ch; doc.diag.chars++; if (!ch) doc.diag.blank++; const a = (w * fs + tc + (!F.two && code === 32 ? tw : 0)) * th; adv += a; tm = mul([1, 0, 0, 1, a, 0], tm); }
       const sc = Math.hypot(gs.ctm[0], gs.ctm[1]) * Math.hypot(tm[0], tm[1]);
       if (txt) items.push({ x: m[4], y: m[5], w: adv * sc, size, str: txt });
     };
@@ -2283,11 +2325,13 @@ const Pdf = (() => {
   }
   // Bytes -> { rows, count, outside, card }. Throws { code: 'locked' } or 'notext' when it can't be read.
   async function read(u8, password) {
-    const doc = await load(u8, password);
+    const doc = await load(u8, password); doc.diag = { chars: 0, blank: 0, fonts: new Set() };
     const ps = await pages(doc);
     const lns = ps.flatMap((p) => lines(p.items));
-    if (!lns.length) { const e = new Error('notext'); e.code = 'notext'; throw e; }
-    return toRows(lns);
+    // A short, non-private summary of what was found, for when a PDF can't be read.
+    const why = () => `pages ${ps.length}, glyphs ${doc.diag.chars}, unreadable ${doc.diag.blank}, fonts ${[...doc.diag.fonts].join('/') || 'none'}, lock ${doc.crypt ? (doc.crypt.aes === 3 ? 'aes256' : doc.crypt.aes ? 'aes128' : 'rc4') : 'no'}, objects ${Object.keys(doc.objs).length}`;
+    if (!lns.length) { const e = new Error('notext'); e.code = 'notext'; e.why = why(); throw e; }
+    const out = toRows(lns); out.why = `${why()}, lines ${lns.length}, heading ${out.hasHead ? 'yes' : 'no'}`; return out;
   }
   return { read, load, pages, lines, toRows, leadDate, cmap };
 })();
@@ -2870,7 +2914,7 @@ if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
 const APP_VERSION = '1.33.0';
-const BUILD = 'b3'; // test-build stamp, shown in error details
+const BUILD = 'b4'; // test-build stamp, shown in error details
 /* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
    the top of UPDATES for the new version (plain words, 2-4 items,
    no dates). The app shows the newest 5. Keep at most 10 entries;
@@ -3969,7 +4013,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if (kind === 'pdf') {
         impBusy('Reading your PDF statement on this device…');
         const r = await Pdf.read(u8, password); impPw = null;
-        if (r.count < 1) { impFail('No transactions were found in this PDF. Some banks lay out PDFs in a way the app can\'t read yet. Download the same statement as <b>CSV</b> or <b>Excel</b> from your bank\'s website instead.'); return; }
+        if (r.count < 1) { impFail(`No transactions were found in this PDF. Some banks lay out PDFs in a way the app can't read yet. Download the same statement as <b>CSV</b> or <b>Excel</b> from your bank's website instead.<br><span class="small muted">Details (nothing private): ${esc(r.why || '')} · build ${APP_VERSION}-${BUILD}</span>`); return; }
         startRows(name, r.rows, { kind: 'pdf', card: r.card, outside: r.outside, headed: r.hasHead });
       } else if (kind === 'xlsx') {
         impBusy('Reading your Excel file on this device…');
@@ -3990,7 +4034,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     } catch (e) {
       if (e && (e.code === 'password' || e.code === 'badpassword')) { impAskPw(name, u8, e.code === 'badpassword'); return; }
       impFail(e && e.code === 'locked' ? `This PDF uses a kind of lock the app can't open. Download the statement as <b>CSV</b> or <b>Excel</b> from your bank's website instead.<br><span class="small muted">Details (nothing private): ${esc(e.why || 'unknown')} · build ${APP_VERSION}-${BUILD}</span>`
-        : e && e.code === 'notext' ? 'This PDF has no text in it (it\'s probably a scan or a picture). Download the statement as <b>CSV</b> or <b>Excel</b> from your bank\'s website instead.'
+        : e && e.code === 'notext' ? `The app couldn't find any text in this PDF. Download the statement as <b>CSV</b> or <b>Excel</b> from your bank's website instead.<br><span class="small muted">Details (nothing private): ${esc(e.why || '')} · build ${APP_VERSION}-${BUILD}</span>`
         : `Couldn't read that file. Try the CSV or Excel download from your bank's website.<br><span class="small muted">Details (nothing private): ${esc(String((e && (e.code || e.name)) || 'error').slice(0, 40))} · build ${APP_VERSION}-${BUILD}</span>`);
     }
   }
