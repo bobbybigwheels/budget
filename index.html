@@ -1997,15 +1997,17 @@ const Pdf = (() => {
         return eq(x, U, 16);
       };
       const cf = E.CF && E.StmF && E.CF[E.StmF.name]; const aes = V === 4 && cf && cf.CFM && cf.CFM.name === 'AESV2' ? 2 : 0;
-      let k = userKey(password || ''); if (check(k)) return { key: k, aes };
+      const none = V === 4 && (!E.StmF || E.StmF.name === 'Identity' || (cf && cf.CFM && cf.CFM.name === 'None'));
+      let k = userKey(password || ''); if (check(k)) return { key: k, aes, none };
       // Maybe it's the owner password: it unlocks the user password.
       let ok = md5(padPw(password || '')); if (R >= 3) for (let i = 0; i < 50; i++) ok = md5(ok); ok = ok.subarray(0, n);
       let upw = R === 2 ? rc4(ok, O) : O; if (R >= 3) for (let i = 19; i >= 0; i--) upw = rc4(ok.map((b) => b ^ i), upw);
-      k = userKey(String.fromCharCode(...upw)); if (check(k)) return { key: k, aes };
+      k = userKey(String.fromCharCode(...upw)); if (check(k)) return { key: k, aes, none };
       return null;
     }
     // Decrypts one stream of object num/gen.
     async function stream(c, num, gen, data) {
+      if (c.none) return data;
       if (c.aes === 3) return aesDec(c.key, data);
       const k = md5(cat(c.key, Uint8Array.from([num & 255, (num >> 8) & 255, (num >> 16) & 255, gen & 255, (gen >> 8) & 255]), c.aes ? latin('sAlT') : new Uint8Array(0))).subarray(0, Math.min(c.key.length + 5, 16));
       return c.aes ? aesDec(k, data) : rc4(k, data);
@@ -2034,10 +2036,14 @@ const Pdf = (() => {
     const encM = [...s.matchAll(/\/Encrypt\s+(\d+)\s+\d+\s+R/g)].pop();
     if (encM || /\/Encrypt\s*<</.test(s)) {
       const E = encM ? get(doc, { ref: +encM[1] }) : parser(s, s.search(/\/Encrypt\s*<</) + 8).value();
-      const idAt = s.lastIndexOf('/ID'); const ids = idAt >= 0 ? parser(s, idAt + 3).value() : null;
+      const idM = [...s.matchAll(/\/ID\s*\[/g)].pop(); const ids = idM ? parser(s, idM.index + 3).value() : null;
       const id0 = Array.isArray(ids) && ids[0] && ids[0].str !== undefined ? ids[0].str : '';
-      const lock = (code) => { const e = new Error(code); e.code = code; return e; };
-      if (!E || !E.Filter || E.Filter.name !== 'Standard' || !E.O || !E.U) throw lock('locked');
+      const lock = (code, why) => { const e = new Error(code); e.code = code; e.why = why || ''; return e; };
+      // A safe, non-private reason, so a person can tell us why without sending the file.
+      if (!E) throw lock('locked', `no lock details found (obj ${encM ? encM[1] : 'inline'})`);
+      const handler = E.Filter && E.Filter.name;
+      if (handler && handler !== 'Standard') throw lock('locked', `lock type ${String(handler).replace(/[^\w.-]/g, '').slice(0, 30)} (needs a certificate)`);
+      if (!E.O || !E.U) throw lock('locked', `lock V${E.V || 0} R${E.R || 0} without key data`);
       const c = await Crypt.fileKey(E, id0, password || '');
       if (!c) throw lock(password ? 'badpassword' : 'password');
       doc.crypt = c; doc.encNum = encM ? +encM[1] : -1;
@@ -2864,6 +2870,7 @@ if (typeof module !== 'undefined') module.exports = Sync;
 
 /* App version and the blank starting state used the first time the app opens. */
 const APP_VERSION = '1.33.0';
+const BUILD = 'b3'; // test-build stamp, shown in error details
 /* LATEST UPDATES: whenever you bump APP_VERSION, add one entry at
    the top of UPDATES for the new version (plain words, 2-4 items,
    no dates). The app shows the newest 5. Keep at most 10 entries;
@@ -3982,9 +3989,9 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       }
     } catch (e) {
       if (e && (e.code === 'password' || e.code === 'badpassword')) { impAskPw(name, u8, e.code === 'badpassword'); return; }
-      impFail(e && e.code === 'locked' ? 'This PDF is locked (password-protected), so the app can\'t read it. Download the statement as <b>CSV</b> or <b>Excel</b> from your bank\'s website instead.'
+      impFail(e && e.code === 'locked' ? `This PDF uses a kind of lock the app can't open. Download the statement as <b>CSV</b> or <b>Excel</b> from your bank's website instead.<br><span class="small muted">Details (nothing private): ${esc(e.why || 'unknown')} · build ${APP_VERSION}-${BUILD}</span>`
         : e && e.code === 'notext' ? 'This PDF has no text in it (it\'s probably a scan or a picture). Download the statement as <b>CSV</b> or <b>Excel</b> from your bank\'s website instead.'
-        : "Couldn't read that file. Try the CSV or Excel download from your bank's website.");
+        : `Couldn't read that file. Try the CSV or Excel download from your bank's website.<br><span class="small muted">Details (nothing private): ${esc(String((e && (e.code || e.name)) || 'error').slice(0, 40))} · build ${APP_VERSION}-${BUILD}</span>`);
     }
   }
   // Some bank PDFs need a password to open. It's used only on this device, only to open this file, and never saved.
