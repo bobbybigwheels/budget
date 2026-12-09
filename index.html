@@ -1909,11 +1909,113 @@ const Pdf = (() => {
   }
   const bin = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return s; };
   const toU8 = (s) => { const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; };
+  /* Opening bank PDFs that are encrypted. Most are locked only against editing or printing (empty open password),
+     so they open without asking. If one needs a password to open, the person types it; it's only used here, in memory. */
+  const Crypt = (() => {
+    // MD5 (WebCrypto has no MD5; PDF keys need it).
+    function md5(bytes) {
+      const K = new Int32Array(64), Sx = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+      for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296);
+      const n = bytes.length, len = (((n + 8) >>> 6) + 1) * 64, m = new Uint8Array(len); m.set(bytes); m[n] = 0x80;
+      const bits = n * 8; for (let i = 0; i < 8; i++) m[len - 8 + i] = i < 4 ? (bits >>> (8 * i)) & 255 : Math.floor(bits / 4294967296) >>> (8 * (i - 4)) & 255;
+      let a0 = 0x67452301, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476;
+      const W = new Int32Array(16);
+      for (let o = 0; o < len; o += 64) {
+        for (let i = 0; i < 16; i++) W[i] = m[o + i * 4] | (m[o + i * 4 + 1] << 8) | (m[o + i * 4 + 2] << 16) | (m[o + i * 4 + 3] << 24);
+        let A = a0, B = b0, C = c0, D = d0;
+        for (let i = 0; i < 64; i++) {
+          let F, g;
+          if (i < 16) { F = (B & C) | (~B & D); g = i; } else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; } else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; } else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+          const s = Sx[(i >> 4) * 4 + (i % 4)]; const t = (A + F + K[i] + W[g]) | 0;
+          A = D; D = C; C = B; B = (B + ((t << s) | (t >>> (32 - s)))) | 0;
+        }
+        a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+      }
+      const out = new Uint8Array(16); [a0, b0, c0, d0].forEach((v, k) => { for (let i = 0; i < 4; i++) out[k * 4 + i] = (v >>> (8 * i)) & 255; });
+      return out;
+    }
+    function rc4(key, data) {
+      const S = new Uint8Array(256); for (let i = 0; i < 256; i++) S[i] = i;
+      for (let i = 0, j = 0; i < 256; i++) { j = (j + S[i] + key[i % key.length]) & 255; [S[i], S[j]] = [S[j], S[i]]; }
+      const out = new Uint8Array(data.length);
+      for (let k = 0, i = 0, j = 0; k < data.length; k++) { i = (i + 1) & 255; j = (j + S[i]) & 255; [S[i], S[j]] = [S[j], S[i]]; out[k] = data[k] ^ S[(S[i] + S[j]) & 255]; }
+      return out;
+    }
+    const cat = (...a) => { const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of a) { out.set(x, o); o += x.length; } return out; };
+    const eq = (a, b, n) => { for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false; return true; };
+    const PAD = Uint8Array.from([0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41, 0x64, 0x00, 0x4e, 0x56, 0xff, 0xfa, 0x01, 0x08, 0x2e, 0x2e, 0x00, 0xb6, 0xd0, 0x68, 0x3e, 0x80, 0x2f, 0x0c, 0xa9, 0xfe, 0x64, 0x53, 0x69, 0x7a]);
+    const subtle = () => (globalThis.crypto && globalThis.crypto.subtle) || null;
+    const aesKey = (k, use) => subtle().importKey('raw', k, 'AES-CBC', false, [use]);
+    // AES-CBC encrypt without padding (input is whole blocks).
+    async function aesEnc(key, iv, data) { const r = new Uint8Array(await subtle().encrypt({ name: 'AES-CBC', iv }, await aesKey(key, 'encrypt'), data)); return r.subarray(0, data.length); }
+    // AES-CBC decrypt without padding: add a block that decrypts to valid padding, then drop it.
+    async function aesDecNoPad(key, iv, data) {
+      const last = data.subarray(data.length - 16), fill = new Uint8Array(16).fill(16);
+      const extra = (await aesEnc(key, last, fill)).subarray(0, 16);
+      return new Uint8Array(await subtle().decrypt({ name: 'AES-CBC', iv }, await aesKey(key, 'decrypt'), cat(data, extra)));
+    }
+    async function aesDec(key, data) {
+      if (data.length < 32 || data.length % 16) return new Uint8Array(0);
+      try { return new Uint8Array(await subtle().decrypt({ name: 'AES-CBC', iv: data.subarray(0, 16) }, await aesKey(key, 'decrypt'), data.subarray(16))); } catch (e) { return aesDecNoPad(key, data.subarray(0, 16), data.subarray(16)); }
+    }
+    const sha = async (alg, d) => new Uint8Array(await subtle().digest(alg, d));
+    // PDF 2.0 password hash (revision 6).
+    async function hash6(pw, salt, udata) {
+      let K = await sha('SHA-256', cat(pw, salt, udata));
+      for (let i = 0; ; i++) {
+        const one = cat(pw, K, udata), K1 = new Uint8Array(one.length * 64); for (let r = 0; r < 64; r++) K1.set(one, r * one.length);
+        const E = await aesEnc(K.subarray(0, 16), K.subarray(16, 32), K1);
+        let sum = 0; for (let k = 0; k < 16; k++) sum += E[k];
+        K = await sha(['SHA-256', 'SHA-384', 'SHA-512'][sum % 3], E);
+        if (i >= 63 && E[E.length - 1] <= i - 31) break;
+      }
+      return K.subarray(0, 32);
+    }
+    const latin = (s) => Uint8Array.from(String(s), (c) => c.charCodeAt(0) & 255);
+    // Works out the file key from the /Encrypt dictionary. Returns null if this password doesn't open it.
+    async function fileKey(E, id0, password) {
+      const V = E.V || 0, R = E.R || 2, O = latin(E.O.str), U = latin(E.U.str);
+      if (V >= 5) {
+        if (!subtle()) return null;
+        const pw = new TextEncoder().encode(String(password || '')).subarray(0, 127);
+        const h = R >= 6 ? (p, s, u) => hash6(p, s, u) : (p, s, u) => sha('SHA-256', cat(p, s, u));
+        if (eq(await h(pw, U.subarray(32, 40), new Uint8Array(0)), U, 32)) return { key: await aesDecNoPad(await h(pw, U.subarray(40, 48), new Uint8Array(0)), new Uint8Array(16), latin(E.UE.str)), aes: 3 };
+        if (eq(await h(pw, O.subarray(32, 40), U.subarray(0, 48)), O, 32)) return { key: await aesDecNoPad(await h(pw, O.subarray(40, 48), U.subarray(0, 48)), new Uint8Array(16), latin(E.OE.str)), aes: 3 };
+        return null;
+      }
+      const n = V === 1 ? 5 : (E.Length || 40) / 8, P = E.P | 0;
+      const padPw = (p) => { const b = latin(p).subarray(0, 32); return cat(b, PAD.subarray(0, 32 - b.length)); };
+      const userKey = (upw) => {
+        let k = md5(cat(padPw(upw), O, Uint8Array.from([P & 255, (P >> 8) & 255, (P >> 16) & 255, (P >>> 24) & 255]), latin(id0), R >= 4 && E.EncryptMetadata === false ? Uint8Array.from([255, 255, 255, 255]) : new Uint8Array(0))).subarray(0, n);
+        if (R >= 3) for (let i = 0; i < 50; i++) k = md5(k).subarray(0, n);
+        return k;
+      };
+      const check = (k) => {
+        if (R === 2) return eq(rc4(k, PAD), U, 32);
+        let x = rc4(k, md5(cat(PAD, latin(id0))));
+        for (let i = 1; i <= 19; i++) x = rc4(k.map((b) => b ^ i), x);
+        return eq(x, U, 16);
+      };
+      const cf = E.CF && E.StmF && E.CF[E.StmF.name]; const aes = V === 4 && cf && cf.CFM && cf.CFM.name === 'AESV2' ? 2 : 0;
+      let k = userKey(password || ''); if (check(k)) return { key: k, aes };
+      // Maybe it's the owner password: it unlocks the user password.
+      let ok = md5(padPw(password || '')); if (R >= 3) for (let i = 0; i < 50; i++) ok = md5(ok); ok = ok.subarray(0, n);
+      let upw = R === 2 ? rc4(ok, O) : O; if (R >= 3) for (let i = 19; i >= 0; i--) upw = rc4(ok.map((b) => b ^ i), upw);
+      k = userKey(String.fromCharCode(...upw)); if (check(k)) return { key: k, aes };
+      return null;
+    }
+    // Decrypts one stream of object num/gen.
+    async function stream(c, num, gen, data) {
+      if (c.aes === 3) return aesDec(c.key, data);
+      const k = md5(cat(c.key, Uint8Array.from([num & 255, (num >> 8) & 255, (num >> 16) & 255, gen & 255, (gen >> 8) & 255]), c.aes ? latin('sAlT') : new Uint8Array(0))).subarray(0, Math.min(c.key.length + 5, 16));
+      return c.aes ? aesDec(k, data) : rc4(k, data);
+    }
+    return { fileKey, stream, md5 };
+  })();
   // Reads every object (including ones packed in object streams).
-  async function load(u8) {
+  async function load(u8, password) {
     const s = bin(u8);
     if (!/^%PDF/.test(s.slice(0, 1024).replace(/^[\s\S]*?(?=%PDF)/, ''))) throw new Error('notpdf');
-    if (/\/Encrypt\s/.test(s)) { const e = new Error('locked'); e.code = 'locked'; throw e; }
     const objs = {}, re = /(\d+)\s+(\d+)\s+obj\b/g; let m;
     while ((m = re.exec(s))) {
       const P = parser(s, m.index + m[0].length); const v = P.value(); P.skip();
@@ -1925,9 +2027,21 @@ const Pdf = (() => {
         o.raw = u8.subarray(st, st + len);
         re.lastIndex = st + len;
       }
-      objs[+m[1]] = o;
+      o.num = +m[1]; o.gen = +m[2]; objs[+m[1]] = o;
     }
     const doc = { objs, s };
+    // Encrypted PDF: find the key (empty open password first, which is what most bank statements use).
+    const encM = [...s.matchAll(/\/Encrypt\s+(\d+)\s+\d+\s+R/g)].pop();
+    if (encM || /\/Encrypt\s*<</.test(s)) {
+      const E = encM ? get(doc, { ref: +encM[1] }) : parser(s, s.search(/\/Encrypt\s*<</) + 8).value();
+      const idAt = s.lastIndexOf('/ID'); const ids = idAt >= 0 ? parser(s, idAt + 3).value() : null;
+      const id0 = Array.isArray(ids) && ids[0] && ids[0].str !== undefined ? ids[0].str : '';
+      const lock = (code) => { const e = new Error(code); e.code = code; return e; };
+      if (!E || !E.Filter || E.Filter.name !== 'Standard' || !E.O || !E.U) throw lock('locked');
+      const c = await Crypt.fileKey(E, id0, password || '');
+      if (!c) throw lock(password ? 'badpassword' : 'password');
+      doc.crypt = c; doc.encNum = encM ? +encM[1] : -1;
+    }
     for (const o of Object.values(objs)) if (o.v && o.v.Type && o.v.Type.name === 'ObjStm' && o.raw) {
       try {
         const d = bin(await stream(doc, o)); const n = o.v.N || 0, first = o.v.First || 0;
@@ -1940,6 +2054,7 @@ const Pdf = (() => {
   const get = (doc, v) => { let k = 0; while (v && v.ref !== undefined && k++ < 20) v = doc.objs[v.ref] ? doc.objs[v.ref].v : null; return v; };
   async function stream(doc, o) {
     let data = o.raw || new Uint8Array(0);
+    if (doc.crypt && o.num !== undefined && o.num !== doc.encNum && !(o.v && o.v.Type && o.v.Type.name === 'XRef')) data = await Crypt.stream(doc.crypt, o.num, o.gen || 0, data);
     const f = get(doc, o.v.Filter), fl = Array.isArray(f) ? f.map((x) => get(doc, x)) : f ? [f] : [];
     for (const x of fl) {
       const n = x && x.name;
@@ -2161,8 +2276,8 @@ const Pdf = (() => {
     return { rows: out, count: kept, outside, card, hasHead: !!head, end };
   }
   // Bytes -> { rows, count, outside, card }. Throws { code: 'locked' } or 'notext' when it can't be read.
-  async function read(u8) {
-    const doc = await load(u8);
+  async function read(u8, password) {
+    const doc = await load(u8, password);
     const ps = await pages(doc);
     const lns = ps.flatMap((p) => lines(p.items));
     if (!lns.length) { const e = new Error('notext'); e.code = 'notext'; throw e; }
@@ -2760,6 +2875,7 @@ const UPDATES = [
     'Sort one by one: big buttons for the likeliest category, "+N more like this", and "Make it a rule" so the same store sorts itself next time.',
     'Purchases you already logged by hand, bills already marked paid and statements uploaded twice are left out, so nothing counts twice.',
     'Settings > Backup and data > Statement imports: undo any past import and see your sorting rules.',
+    'PDFs that are locked for editing open by themselves. If one needs a password to open, you type it in; it\'s only used on your phone and never saved.',
   ] },
   { v: '1.32.0', title: 'Simple', items: [
     'Home is now your insights: what\'s left to spend this month, up to 3 things worth knowing, spending by category, recent spending and what\'s coming up.',
@@ -3821,7 +3937,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     f.onchange = () => { const file = f.files[0]; f.value = ''; if (!file) return; const rd = new FileReader(); rd.onload = () => startImportFile(file.name, new Uint8Array(rd.result)); rd.readAsArrayBuffer(file); };
     openSheet(`${sheetHead('Upload a statement')}<div class="imp">
       <p>Pick a statement you downloaded from your bank or credit card website. The app blacks out account and card numbers, names, addresses and other private details <b>on this device</b>, shows you what it removed, then sorts the transactions into your budget.</p>
-      <ul class="help" style="padding-left:20px"><li><b>PDF</b> statements (the kind you download, not scanned or locked ones)</li><li><b>CSV</b> or <b>Excel</b> (.xlsx): most banks' "Download transactions"</li><li><b>OFX / QFX</b> (Quicken or Money format)</li></ul>
+      <ul class="help" style="padding-left:20px"><li><b>PDF</b> statements (the kind you download, not scans; locked ones are fine)</li><li><b>CSV</b> or <b>Excel</b> (.xlsx): most banks' "Download transactions"</li><li><b>OFX / QFX</b> (Quicken or Money format)</li></ul>
       <button class="btn primary big block" data-act="imp-pick">${icon('upload')} Choose a statement</button>
       <p class="muted small">Nothing is uploaded or sent anywhere, and no bank connection is used. The original file is never saved; only the cleaned-up amounts you import go into your budget.</p>
       ${(S.importLog || []).length ? `<button type="button" class="linkish small" data-act="imp-settings">Import history and sorting rules</button>` : ''}</div>`, true);
@@ -3836,7 +3952,8 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     const sh = sheetOpen.querySelector('.sheet');
     if (sh) sh.innerHTML = `<div class="grab"></div>${sheetHead('Upload a statement')}<div class="notice warn">${icon('info')}<div>${msg}</div></div><div class="sheet-actions"><button class="btn" data-act="close">Close</button><button class="btn primary" data-act="imp-pick-again">Choose another file</button></div>`;
   }
-  async function startImportFile(name, u8) {
+  let impPw = null; // a PDF waiting for its open password (in memory only)
+  async function startImportFile(name, u8, password) {
     const head = String.fromCharCode(...u8.subarray(0, 8));
     const kind = /%PDF/.test(String.fromCharCode(...u8.subarray(0, 1024))) || /\.pdf$/i.test(name) ? 'pdf' : head.startsWith('PK') ? 'xlsx' : (u8[0] === 0xd0 && u8[1] === 0xcf) || /\.xls$/i.test(name) ? 'xls' : 'text';
     try {
@@ -3844,7 +3961,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
       if ((kind === 'pdf' || kind === 'xlsx') && !Unzip.supported()) { impFail(`This browser can't open ${kind === 'pdf' ? 'PDF' : 'Excel'} files yet (it needs iOS 16.4 or newer). Download the statement as <b>CSV</b> instead.`); return; }
       if (kind === 'pdf') {
         impBusy('Reading your PDF statement on this device…');
-        const r = await Pdf.read(u8);
+        const r = await Pdf.read(u8, password); impPw = null;
         if (r.count < 1) { impFail('No transactions were found in this PDF. Some banks lay out PDFs in a way the app can\'t read yet. Download the same statement as <b>CSV</b> or <b>Excel</b> from your bank\'s website instead.'); return; }
         startRows(name, r.rows, { kind: 'pdf', card: r.card, outside: r.outside, headed: r.hasHead });
       } else if (kind === 'xlsx') {
@@ -3864,10 +3981,23 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
         startRows(name, Stmt.parseCsv(text), { kind: 'csv' });
       }
     } catch (e) {
+      if (e && (e.code === 'password' || e.code === 'badpassword')) { impAskPw(name, u8, e.code === 'badpassword'); return; }
       impFail(e && e.code === 'locked' ? 'This PDF is locked (password-protected), so the app can\'t read it. Download the statement as <b>CSV</b> or <b>Excel</b> from your bank\'s website instead.'
         : e && e.code === 'notext' ? 'This PDF has no text in it (it\'s probably a scan or a picture). Download the statement as <b>CSV</b> or <b>Excel</b> from your bank\'s website instead.'
         : "Couldn't read that file. Try the CSV or Excel download from your bank's website.");
     }
+  }
+  // Some bank PDFs need a password to open. It's used only on this device, only to open this file, and never saved.
+  function impAskPw(name, u8, wrong) {
+    impPw = { name, u8 };
+    if (!sheetOpen) openSheet(`${sheetHead('Upload a statement')}`, true);
+    const sh = sheetOpen.querySelector('.sheet'); if (!sh) return;
+    sh.innerHTML = `<div class="grab"></div>${sheetHead('Upload a statement')}<form id="impPwForm"><div class="notice info">${icon('info')}<div><b>This PDF needs a password to open.</b> Banks often use something like part of your account number, your birth date or your postal code; their website or the email with the statement says which. It's used only on this phone to open this file, and it's never saved.</div></div>
+      <div class="field"><label for="impPw">PDF password</label><input type="text" id="impPw" style="-webkit-text-security:disc;text-security:disc" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${wrong ? '<div class="hint bad-t">That password didn\'t open it. Try again.</div>' : ''}</div>
+      <div class="sheet-actions"><button type="button" class="btn" data-act="close">Cancel</button><button type="submit" class="btn primary">Open</button></div></form>`;
+    const f = sh.querySelector('#impPwForm'), box = sh.querySelector('#impPw');
+    f.onsubmit = (ev) => { ev.preventDefault(); const pw = box.value; box.value = ''; const p = impPw; if (!p) return; startImportFile(p.name, p.u8, pw); };
+    setTimeout(() => box.focus(), 50);
   }
   // Shared by CSV, Excel and PDF: find the table, drop private columns, guess the columns.
   function startRows(name, rows, meta) {
@@ -5856,7 +5986,7 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
     if (f && window.matchMedia('(pointer:fine)').matches) f.focus();
     return scrim;
   }
-  function closeSheet() { imp = null; if (sheetOpen) { sheetOpen.remove(); sheetOpen = null; document.body.style.overflow = ''; document.body.classList.remove('sheet-open'); } }
+  function closeSheet() { imp = null; impPw = null; if (sheetOpen) { sheetOpen.remove(); sheetOpen = null; document.body.style.overflow = ''; document.body.classList.remove('sheet-open'); } }
   const sheetHead = (t) => `<div class="sheet-head"><h2>${t}</h2><button class="close" data-act="close" aria-label="Close">${icon('x')}</button></div>`;
 
   function confirmBox(title, msg, yesLabel, onYes, danger = true) {

@@ -7,9 +7,13 @@ Before installing: Settings > Save a backup file. Your data carries over.
 
 UPLOAD A STATEMENT (Spending > Upload a statement, the round + sheet, or
 Settings > Backup and data)
-- Reads PDF statements (the kind you download from your bank, not scans
-  or password-locked ones), Excel (.xlsx), CSV (comma, semicolon, tab),
+- Reads PDF statements (the kind you download from your bank, not scans),
+  Excel (.xlsx), CSV (comma, semicolon, tab),
   and OFX/QFX. Everything happens on your phone; nothing is uploaded.
+- Locked PDFs: most bank PDFs are encrypted only against editing or
+  printing; those open by themselves. If one needs a password to open,
+  the app asks for it (used only on your phone to open that file, never
+  saved). Works with all the standard PDF locks (RC4 and AES).
 - Finds the transactions by itself: skips lines above the headings and
   totals below, works out the year for "NOV 07" style dates, joins
   2-line descriptions, and knows card statements list purchases as
@@ -84,6 +88,8 @@ CHECK YOUR WORK (in the test link, on your iPhone)
    Telus $121.84 "already marked paid", the payment is skipped, the
    refund takes $15.99 off Household.
 7. "3 - partner chequing (Excel)" and "5 - chequing (PDF, another bank)".
+   "7 - ... locked for editing only" opens with no questions; "6 - ...
+   needs password 1234" asks for the password (try a wrong one first).
 8. Settings > Backup and data > Statement imports > Undo this import on
    the first one. Power goes back to unpaid; the other imports stay.
 9. Try a real statement from your bank: Spending > Upload a statement.
