@@ -16,6 +16,20 @@ YOUR MONTH (right after an upload)
   last 3, averaged). Tap any line to open and change it. Looks right
   hides it; Statements > See your month brings it back.
 
+UPLOAD MONTHS OF STATEMENTS AT ONCE (d3)
+- Pick several files, or one file covering many months. A brand-new app
+  offers starter categories (Pay, Groceries, Takeout, Gas, Power,
+  Internet, Phone...) so everything can be sorted on the first upload.
+- Your month averages every finished month uploaded (up to 12).
+- "Set up my budget from this" (when this month has no plan yet): your
+  income, bills and spending limits come from those averages (limits
+  rounded up to the next $10), and bills get their due day from the
+  statements. Undo works.
+- Your history on Home (3+ months): spending per month as bars with the
+  average, money left over in an average month, highest and lowest
+  month, and what's rising. Insights and Worth knowing use every month
+  too.
+
 BEST USE OF YOUR LEFT OVER
 - Pick an amount a month. Compares paying down debt (how much sooner,
   interest saved), extra on the mortgage, saving (1 year at about 3%)

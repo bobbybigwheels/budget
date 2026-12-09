@@ -5045,6 +5045,15 @@ if (typeof module !== 'undefined') module.exports = { seedState, APP_VERSION };
           if (!(num(it.planned) > 0)) { it.planned = avg; n++; }
         }
       }
+      // Due days for bills that have none, from the statements: same payee (your sorting rules) or the one monthly charge with that amount.
+      let rec = []; try { if (typeof Stmt.recurring === 'function') rec = Stmt.recurring((S.importLog || []).flatMap((l) => l.seen || [])) || []; } catch (e) {}
+      for (const b of m.bills) {
+        if (has(b.due) || !(num(b.planned) > 0)) continue;
+        const keys = (S.importRules || []).filter((r) => r.kind === 'bills' && Stmt.norm(r.name) === Stmt.norm(b.name)).map((r) => Stmt.payKey(r.contains));
+        let r = rec.find((x) => keys.includes(x.key) || (Stmt.norm(b.name).length > 3 && Stmt.norm(x.key).includes(Stmt.norm(b.name))));
+        if (!r) { const near = rec.filter((x) => Math.abs(num(x.amount) - num(b.planned)) <= Math.max(2, num(b.planned) * 0.1)); if (near.length === 1) r = near[0]; }
+        if (r && has(r.day)) { b.due = r.day; n++; }
+      }
       if (!n) return false;
     });
     return n;
